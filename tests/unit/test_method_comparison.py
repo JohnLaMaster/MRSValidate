@@ -242,19 +242,18 @@ def test_passing_bablok_recovers_exact_noiseless_slope_and_intercept():
     ref = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
     cand = 2.0 * ref + 1.0
     ids = _ids(5)
-    for estimator in ("passing_bablok_1983", "manuscript_literal"):
-        r = mc.passing_bablok(ref, cand, ids, estimator=estimator, n_bootstrap=50, n_cusum_permutations=50, seed=0)
+    for fit in (mc.passing_bablok, mc.theil_sen):
+        r = fit(ref, cand, ids, n_bootstrap=50, n_cusum_permutations=50, seed=0)
         assert r.slope == pytest.approx(2.0)
         assert r.intercept == pytest.approx(1.0)
 
 
-def test_passing_bablok_recovers_negative_slope_noiseless():
+def test_theil_sen_recovers_negative_slope_noiseless():
     ref = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
     cand = -2.0 * ref + 3.0
     ids = _ids(6)
-    r = mc.passing_bablok(
-        ref, cand, ids, estimator="manuscript_literal", n_bootstrap=50, n_cusum_permutations=50, seed=0
-    )
+    r = mc.theil_sen(ref, cand, ids, n_bootstrap=50, n_cusum_permutations=50, seed=0)
+    assert not any("clamped" in w for w in r.meta.warnings)
     assert r.slope == pytest.approx(-2.0)
     assert r.intercept == pytest.approx(3.0)
 
@@ -276,15 +275,17 @@ def test_passing_bablok_identity_gives_unit_slope_zero_intercept():
     assert r.intercept == pytest.approx(0.0, abs=1e-9)
 
 
-def test_passing_bablok_excludes_equal_reference_pairs():
+def test_theil_sen_excludes_equal_reference_pairs():
     ref = np.array([1.0, 1.0, 2.0, 3.0])  # first pair (0,1) has equal reference
     cand = np.array([1.0, 1.5, 2.0, 3.0])
     ids = np.array(["a", "b", "c", "d"])
-    r = mc.passing_bablok(
-        ref, cand, ids, estimator="manuscript_literal", n_bootstrap=20, n_cusum_permutations=20, seed=0
-    )
+    r = mc.theil_sen(ref, cand, ids, n_bootstrap=20, n_cusum_permutations=20, seed=0)
+    assert isinstance(r, mc.TheilSenResult)
+    assert r.estimator == "theil_sen"
+    assert r.meta.method == "theil_sen"
     assert r.n_excluded_equal_reference_pairs == 1
     assert r.n_pairwise_slopes == 5
+    assert r.n_infinite_slopes == 0 and r.shift_k == 0
 
 
 def test_passing_bablok_1983_keeps_infinite_slopes_and_drops_identical_points():
@@ -421,8 +422,6 @@ def test_passing_bablok_permutation_cusum_option():
 def test_passing_bablok_invalid_option_raises():
     ref = np.arange(1.0, 6.0)
     with pytest.raises(ValueError):
-        mc.passing_bablok(ref, ref, _ids(5), estimator="bogus")
-    with pytest.raises(ValueError):
         mc.passing_bablok(ref, ref, _ids(5), cusum_method="bogus")
     with pytest.raises(ValueError):
         mc.passing_bablok(ref, ref, _ids(5), cusum_method="bootstrap", n_cusum_bootstrap=0)
@@ -531,7 +530,7 @@ def test_passing_bablok_workspace_fit_matches_sorted_estimate(monkeypatch, max_p
         if trial % 10 == 0:
             cand = ref.copy()
         ws = mc._PBWorkspace(n)
-        for estimator in ("passing_bablok_1983", "manuscript_literal"):
+        for estimator in ("passing_bablok_1983", "theil_sen"):
             expected = mc._pb_estimate(ref, cand, estimator)
             got = ws.fit(ref, cand, estimator)
             np.testing.assert_array_equal(got, (expected["slope"], expected["intercept"]))

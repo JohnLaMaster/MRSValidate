@@ -1,4 +1,4 @@
-"""Method comparison: Bland-Altman, Passing-Bablok, and Deming regression.
+"""Method comparison: Bland-Altman, Passing-Bablok, Theil-Sen, and Deming regression.
 
 Implements spec eqs. 56-64 (manuscript ``ba_loa_heteroscedastic``,
 ``pb_slopes``/``pb_slope``/``pb_intercept``,
@@ -39,12 +39,14 @@ __all__ = [
     "EquivalenceTest2Result",
     "EquivalenceTest3Result",
     "PassingBablokResult",
+    "TheilSenResult",
     "bland_altman",
     "deming",
     "equivalence_test_1",
     "equivalence_test_2",
     "equivalence_test_3",
     "passing_bablok",
+    "theil_sen",
 ]
 
 BAAxis = Literal["reference", "mean"]
@@ -52,7 +54,7 @@ BALocation = Literal["mean", "median"]
 BAScale = Literal["sd", "robust_sd"]
 BALoAMethod = Literal["normal", "quantile"]
 BACIMethod = Literal["bootstrap", "analytic", "none"]
-PBEstimator = Literal["passing_bablok_1983", "manuscript_literal"]
+RobustSlopeEstimator = Literal["passing_bablok_1983", "theil_sen"]
 PBCIMethod = Literal["analytic", "bootstrap"]
 PBCusumMethod = Literal["bootstrap", "passing_bablok_1983", "permutation"]
 
@@ -719,9 +721,8 @@ class PassingBablokResult(AnalysisResult):
         after the exclusions of the chosen `estimator`.
     n_excluded_equal_reference_pairs : int
         Number of sample pairs with equal reference values that were
-        excluded: all of them for ``"manuscript_literal"``; only those
-        that are also equal in `candidate` (identical points) for
-        ``"passing_bablok_1983"``.
+        excluded: only those that are also equal in `candidate`
+        (identical points) for Passing-Bablok; all of them for Theil-Sen.
     cusum_max_abs : float
         Observed maximum absolute cumulative sum of the linearity
         diagnostic (of the PB-1983 residual scores for
@@ -737,8 +738,9 @@ class PassingBablokResult(AnalysisResult):
     ci_method : {"analytic", "bootstrap"}
         Confidence-interval method used: the Passing & Bablok (1983)
         rank-based interval, or a paired percentile bootstrap.
-    estimator : {"passing_bablok_1983", "manuscript_literal"}
-        Which slope-estimator variant was used (see `passing_bablok`).
+    estimator : {"passing_bablok_1983", "theil_sen"}
+        Which slope estimator was used: :func:`passing_bablok` or
+        :func:`theil_sen`.
     n_infinite_slopes : int
         Number of ``+/-inf`` pairwise slopes included (pairs with equal
         reference but different candidate values; PB 1983 only).
@@ -774,7 +776,7 @@ class PassingBablokResult(AnalysisResult):
     cusum_p_value: float
     confidence_level: float
     ci_method: str
-    estimator: PBEstimator = "passing_bablok_1983"
+    estimator: RobustSlopeEstimator = "passing_bablok_1983"
     n_infinite_slopes: int = 0
     n_excluded_minus_one_slopes: int = 0
     shift_k: int = 0
@@ -850,7 +852,7 @@ class _PBWorkspace:
         """
         s = self.raw_slopes(ref, cand)
         excl, tmp = self.mask, self.mask2
-        if estimator == "manuscript_literal":
+        if estimator == "theil_sen":
             np.isfinite(s, out=excl)
             np.logical_not(excl, out=excl)
         else:
@@ -860,8 +862,9 @@ class _PBWorkspace:
         if m == 0:
             return float("nan"), float("nan")
         np.copyto(s, np.inf, where=excl)
-        k = int(np.count_nonzero(np.less(s, -1.0, out=tmp)))  # before reordering
-        positions = [_clamp_index(idx, m)[0] - 1 for idx in _pb_slope_indices(m, k, estimator)]
+        # K counted before reordering; no shift for Theil-Sen.
+        k = 0 if estimator == "theil_sen" else int(np.count_nonzero(np.less(s, -1.0, out=tmp)))
+        positions = [_clamp_index(idx, m)[0] - 1 for idx in _pb_slope_indices(m, k)]
         lo = positions[0]
         s.partition(lo)
         beta1 = float(s[lo])
@@ -886,7 +889,7 @@ def _pb_slopes(ref: NDArray[np.float64], cand: NDArray[np.float64], estimator: s
     raw = _raw_pairwise_slopes(ref, cand)
     n_inf = 0
     n_minus_one = 0
-    if estimator == "manuscript_literal":
+    if estimator == "theil_sen":
         keep = np.isfinite(raw)  # drops every equal-reference pair
         n_excl_equal_ref = int(raw.shape[0] - np.count_nonzero(keep))
         slopes = raw[keep]
@@ -897,7 +900,7 @@ def _pb_slopes(ref: NDArray[np.float64], cand: NDArray[np.float64], estimator: s
         n_minus_one = int(np.count_nonzero(minus_one))
         slopes = raw[~(identical | minus_one)]
         n_inf = int(np.count_nonzero(np.isinf(slopes)))
-    k = int(np.count_nonzero(slopes < -1))
+    k = 0 if estimator == "theil_sen" else int(np.count_nonzero(slopes < -1))
     slopes.sort()
     return {
         "slopes": slopes,
@@ -918,16 +921,8 @@ def _clamped(sorted_slopes: NDArray[np.float64], idx_1indexed: int) -> tuple[flo
     return float(sorted_slopes[clamped - 1]), was_clamped
 
 
-def _pb_slope_indices(m: int, k: int, estimator: str) -> list[int]:
-    """1-indexed order statistics of the slopes whose mean is the PB slope."""
-    if estimator == "manuscript_literal":
-        idx = m // 2 + k + 1
-        if idx > m:
-            # Wrap-around: the shifted index is taken modulo M; without
-            # this, a heavily negative-slope sample (K close to M) would
-            # index past the end of the array.
-            idx -= m
-        return [idx]
+def _pb_slope_indices(m: int, k: int) -> list[int]:
+    """1-indexed order statistics of the slopes whose mean is the slope (shift ``k``, 0 for Theil-Sen)."""
     if m % 2 == 1:
         return [(m + 1) // 2 + k]
     return [m // 2 + k, m // 2 + k + 1]
@@ -936,7 +931,7 @@ def _pb_slope_indices(m: int, k: int, estimator: str) -> list[int]:
 def _pb_estimate(
     ref: NDArray[np.float64], cand: NDArray[np.float64], estimator: str = "passing_bablok_1983"
 ) -> dict:
-    """Passing-Bablok slope/intercept plus the sorted slopes (for the analytic CI).
+    """Passing-Bablok or Theil-Sen slope/intercept plus the sorted slopes (for the analytic CI).
 
     Resampling loops use the faster, equivalent :meth:`_PBWorkspace.fit`.
     """
@@ -948,7 +943,7 @@ def _pb_estimate(
         info["slope"] = float("nan")
         info["intercept"] = float("nan")
         return info
-    picks = [_clamp_index(idx, m) for idx in _pb_slope_indices(m, k, estimator)]
+    picks = [_clamp_index(idx, m) for idx in _pb_slope_indices(m, k)]
     values = slopes[[p - 1 for p, _ in picks]]
     with np.errstate(invalid="ignore"):
         beta1 = float(values[0]) if len(values) == 1 else float(0.5 * (values[0] + values[1]))
@@ -963,12 +958,22 @@ def _pb_analytic_ci(
     cand: NDArray[np.float64],
     info: dict,
     confidence_level: float,
+    tie_corrected: bool = False,
 ) -> tuple[tuple[float, float], tuple[float, float], bool]:
+    """Rank-based slope/intercept CI: Passing & Bablok (1983), or Sen (1968) with ``k = 0``.
+
+    `tie_corrected` subtracts the tie term from the variance of Kendall's
+    S for groups of equal `ref` values (Sen 1968).
+    """
     n = ref.shape[0]
     slopes, k = info["slopes"], info["k"]
     m = slopes.shape[0]
     z = float(_stats.norm.ppf(0.5 + confidence_level / 2.0))
-    c_gamma = z * np.sqrt(n * (n - 1) * (2 * n + 5) / 18.0)
+    var_s = float(n * (n - 1) * (2 * n + 5))
+    if tie_corrected:
+        _, t = np.unique(ref, return_counts=True)
+        var_s -= float(np.sum(t * (t - 1) * (2 * t + 5)))
+    c_gamma = z * np.sqrt(max(var_s, 0.0) / 18.0)
     m1 = int(np.floor((m - c_gamma) / 2.0 + 0.5))  # round half up
     m2 = m - m1 + 1
     b_low, c1 = _clamped(slopes, m1 + k)
@@ -1061,7 +1066,6 @@ def passing_bablok(
     candidate: NDArray[np.float64],
     sample_ids: NDArray[np.str_],
     *,
-    estimator: PBEstimator = "passing_bablok_1983",
     ci_method: PBCIMethod = "analytic",
     confidence_level: float = 0.95,
     n_bootstrap: int = 2000,
@@ -1091,12 +1095,10 @@ def passing_bablok(
         variable of the fit.
     sample_ids : ndarray of str, shape (n_samples,)
         Per-sample identifiers, used for inclusion/exclusion bookkeeping.
-    estimator : {"passing_bablok_1983", "manuscript_literal"}, default "passing_bablok_1983"
-        Slope-estimator variant; see Notes.
     ci_method : {"analytic", "bootstrap"}, default "analytic"
         ``"analytic"``: the rank-based interval of Passing & Bablok
         (1983). ``"bootstrap"``: paired percentile bootstrap over
-        ``(reference, candidate)`` pairs (same `estimator` per replicate).
+        ``(reference, candidate)`` pairs.
     confidence_level : float, default 0.95
         Nominal two-sided confidence level for `slope_ci`/`intercept_ci`.
     n_bootstrap : int, default 2000
@@ -1144,25 +1146,24 @@ def passing_bablok(
 
     Notes
     -----
-    **Estimator.** For pairs :math:`i < j`, :math:`S_{ij} = (x_j - x_i) /
-    (y_j - y_i)` with :math:`x` = `candidate`, :math:`y` = `reference`.
-
-    * ``"passing_bablok_1983"`` (Passing & Bablok 1983): pairs with
-      :math:`\Delta y = 0` and :math:`\Delta x = 0` are discarded; pairs
-      with :math:`\Delta y = 0`, :math:`\Delta x \neq 0` give
-      :math:`S = \pm\infty` by the sign of :math:`\Delta x` and are kept;
-      slopes exactly equal to :math:`-1` are discarded. With the
-      :math:`N` remaining slopes sorted and :math:`K = \#\{S < -1\}`,
-      :math:`\hat\beta_1 = S_{((N+1)/2 + K)}` for odd :math:`N` and
-      :math:`\tfrac12 (S_{(N/2+K)} + S_{(N/2+K+1)})` for even :math:`N`
-      (1-indexed). The method assumes a positive slope; if the shifted
-      index falls outside ``1..N`` (strongly negative slopes) it is
-      clamped and a warning is recorded.
-    * ``"manuscript_literal"``: the manuscript's eq. ``pb_slope``,
-      :math:`S_{(\lfloor M/2 \rfloor + K + 1)}`, with every equal-reference
-      pair discarded and the shifted index wrapped modulo :math:`M`.
-
-    For both, :math:`\hat\beta_0 = \mathrm{median}(x_i - \hat\beta_1 y_i)`.
+    **Estimator** (Passing & Bablok 1983). For pairs :math:`i < j`,
+    :math:`S_{ij} = (x_j - x_i) / (y_j - y_i)` with :math:`x` =
+    `candidate`, :math:`y` = `reference`. Pairs with :math:`\Delta y = 0`
+    and :math:`\Delta x = 0` are discarded; pairs with :math:`\Delta y =
+    0`, :math:`\Delta x \neq 0` give :math:`S = \pm\infty` by the sign of
+    :math:`\Delta x` and are kept; slopes exactly equal to :math:`-1` are
+    discarded. With the :math:`N` remaining slopes sorted and :math:`K =
+    \#\{S < -1\}`, :math:`\hat\beta_1 = S_{((N+1)/2 + K)}` for odd
+    :math:`N` and :math:`\tfrac12 (S_{(N/2+K)} + S_{(N/2+K+1)})` for even
+    :math:`N` (1-indexed), and :math:`\hat\beta_0 = \mathrm{median}(x_i -
+    \hat\beta_1 y_i)`. The shift by :math:`K` makes the estimate the
+    median of the pairwise angles on :math:`(-45^\circ, 135^\circ]`, which
+    makes it symmetric in the two methods; it presumes measurement error in
+    both. The method assumes a positive slope; if the shifted index falls
+    outside ``1..N`` (strongly negative slopes) it is clamped and a warning
+    is recorded. When `reference` is exact (*in silico*), use
+    :func:`theil_sen` instead: with an error-free reference the shift
+    biases the slope upward.
 
     **Analytic CI** (Passing & Bablok 1983): with :math:`n` observations,
     :math:`C = z_{1-\gamma/2}\sqrt{n(n-1)(2n+5)/18}`,
@@ -1213,7 +1214,7 @@ def passing_bablok(
     \pm 1` and the point is placed at :math:`\mathrm{foot}_i + w_i
     e^\perp_i \nu`: data exactly linear around the fitted line, keeping
     each point's residual magnitude (hence heteroscedasticity). The line
-    is then *re-estimated* with the same `estimator` and :math:`H^*` is
+    is then *re-estimated* and :math:`H^*` is
     computed exactly as :math:`H` (same scores, ordering and
     normalisation), so the bootstrap reproduces the fitting effect that
     makes the asymptotic test conservative. The p-value is :math:`(1 +
@@ -1304,29 +1305,68 @@ def passing_bablok(
     >>> print(f"{classical.cusum_statistic:.4f} {classical.cusum_critical_value:.4f} {classical.cusum_p_value:.3f}")
     0.3780 1.3581 0.999
 
-    The manuscript-literal estimator with a bootstrap interval and the
-    permutation CUSUM variant:
+    A bootstrap interval and the permutation CUSUM variant:
 
-    >>> literal = passing_bablok(
-    ...     reference, candidate, ids, estimator="manuscript_literal",
-    ...     ci_method="bootstrap", cusum_method="permutation",
+    >>> boot = passing_bablok(
+    ...     reference, candidate, ids, ci_method="bootstrap", cusum_method="permutation",
     ...     n_bootstrap=200, n_cusum_permutations=200, seed=0,
     ... )
-    >>> print(f"{literal.slope:.4f} {literal.intercept:.4f}")
+    >>> print(f"{boot.slope:.4f} {boot.intercept:.4f}")
     1.0300 -0.0200
     """
 
-    _check_choice("estimator", estimator, ("passing_bablok_1983", "manuscript_literal"))
-    _check_choice("ci_method", ci_method, ("analytic", "bootstrap"))
-    _check_choice("cusum_method", cusum_method, ("bootstrap", "passing_bablok_1983", "permutation"))
-    if cusum_method == "bootstrap" and int(n_cusum_bootstrap) < 1:
-        raise ValueError(f"n_cusum_bootstrap must be >= 1, got {n_cusum_bootstrap!r}")
     if cusum_bootstrap_variance_ratio is not None and not (
         np.isfinite(cusum_bootstrap_variance_ratio) and cusum_bootstrap_variance_ratio > 0
     ):
         raise ValueError(
             f"cusum_bootstrap_variance_ratio must be positive and finite, got {cusum_bootstrap_variance_ratio!r}"
         )
+    return _robust_line_fit(
+        reference,
+        candidate,
+        sample_ids,
+        estimator="passing_bablok_1983",
+        result_cls=PassingBablokResult,
+        ci_method=ci_method,
+        confidence_level=confidence_level,
+        n_bootstrap=n_bootstrap,
+        cusum_method=cusum_method,
+        cusum_alpha=cusum_alpha,
+        n_cusum_permutations=n_cusum_permutations,
+        n_cusum_bootstrap=n_cusum_bootstrap,
+        variance_ratio=cusum_bootstrap_variance_ratio,
+        seed=seed,
+    )
+
+
+def _robust_line_fit(
+    reference: NDArray[np.float64],
+    candidate: NDArray[np.float64],
+    sample_ids: NDArray[np.str_],
+    *,
+    estimator: RobustSlopeEstimator,
+    result_cls: type,
+    ci_method: str,
+    confidence_level: float,
+    n_bootstrap: int,
+    cusum_method: str,
+    cusum_alpha: float,
+    n_cusum_permutations: int,
+    n_cusum_bootstrap: int,
+    variance_ratio: float | None,
+    seed: int | None,
+):
+    """Shared implementation of :func:`passing_bablok` and :func:`theil_sen`.
+
+    `variance_ratio` sets the bootstrap CUSUM residual direction (None:
+    perpendicular; 0: vertical, i.e. exact reference).
+    """
+    _check_choice("ci_method", ci_method, ("analytic", "bootstrap"))
+    _check_choice("cusum_method", cusum_method, ("bootstrap", "passing_bablok_1983", "permutation"))
+    if cusum_method == "bootstrap" and int(n_cusum_bootstrap) < 1:
+        raise ValueError(f"n_cusum_bootstrap must be >= 1, got {n_cusum_bootstrap!r}")
+    is_theil_sen = estimator == "theil_sen"
+    method = "theil_sen" if is_theil_sen else "passing_bablok"
 
     all_ids, included_ids, ref, cand = _finite_pairs(reference, candidate, sample_ids)
     n = len(ref)
@@ -1343,7 +1383,9 @@ def passing_bablok(
         "estimator": estimator,
         "ci_method": ci_method,
         "ci_construction": (
-            "passing_bablok_1983_rank" if ci_method == "analytic" else "paired_percentile_bootstrap"
+            "paired_percentile_bootstrap"
+            if ci_method == "bootstrap"
+            else ("sen_1968_kendall_tie_corrected" if is_theil_sen else "passing_bablok_1983_rank")
         ),
         "confidence_level": confidence_level,
         "n_bootstrap": n_bootstrap if ci_method == "bootstrap" else None,
@@ -1359,12 +1401,14 @@ def passing_bablok(
     }
     if cusum_method == "bootstrap":
         configuration["cusum_bootstrap_line_reestimated_per_replicate"] = True
-        configuration["cusum_bootstrap_variance_ratio"] = cusum_bootstrap_variance_ratio
-        configuration["cusum_bootstrap_residual_direction"] = (
-            "perpendicular"
-            if cusum_bootstrap_variance_ratio is None
-            else "error_covariance_conjugate (-lambda * slope, 1)"
-        )
+        configuration["cusum_bootstrap_variance_ratio"] = variance_ratio
+        if variance_ratio is None:
+            direction = "perpendicular"
+        elif variance_ratio == 0:
+            direction = "vertical (exact reference, lambda = 0)"
+        else:
+            direction = "error_covariance_conjugate (-lambda * slope, 1)"
+        configuration["cusum_bootstrap_residual_direction"] = direction
 
     if status is not ResultStatus.VALID:
         meta = build_meta(
@@ -1373,11 +1417,11 @@ def passing_bablok(
             included_ids=included_ids,
             exclusion_reasons={"nan_or_inf": n_invalid} if n_invalid else {},
             warnings=tuple(warnings),
-            method="passing_bablok",
+            method=method,
             configuration=configuration,
             random_seed=seed,
         )
-        return PassingBablokResult(
+        return result_cls(
             meta=meta,
             slope=float("nan"),
             intercept=float("nan"),
@@ -1403,7 +1447,9 @@ def passing_bablok(
 
     rng = np.random.default_rng(seed)
     if ci_method == "analytic":
-        slope_ci, intercept_ci, ci_clamped = _pb_analytic_ci(ref, cand, info, confidence_level)
+        slope_ci, intercept_ci, ci_clamped = _pb_analytic_ci(
+            ref, cand, info, confidence_level, tie_corrected=is_theil_sen
+        )
         if ci_clamped:
             warnings.append(
                 "analytic confidence-interval rank fell outside 1..N and was clamped "
@@ -1439,7 +1485,7 @@ def passing_bablok(
             reject_lin = False
             n_boot = int(n_cusum_bootstrap)
             n_valid = 0
-            if cusum_bootstrap_variance_ratio is None and n >= _CUSUM_LAMBDA_WARNING_N:
+            if variance_ratio is None and n >= _CUSUM_LAMBDA_WARNING_N:
                 warnings.append(
                     f"bootstrap CUSUM with n = {n} >= {_CUSUM_LAMBDA_WARNING_N} and no "
                     "cusum_bootstrap_variance_ratio: if the two methods' error variances "
@@ -1448,7 +1494,7 @@ def passing_bablok(
                 )
             if np.isfinite(cusum_stat):
                 h_star = _pb_cusum_wild_bootstrap(
-                    ref, cand, beta0, beta1, estimator, n_boot, rng, cusum_bootstrap_variance_ratio
+                    ref, cand, beta0, beta1, estimator, n_boot, rng, variance_ratio
                 )
                 h_star = h_star[np.isfinite(h_star)]
                 n_valid = int(h_star.shape[0])
@@ -1498,11 +1544,11 @@ def passing_bablok(
         included_ids=included_ids,
         exclusion_reasons={"nan_or_inf": n_invalid} if n_invalid else {},
         warnings=tuple(warnings),
-        method="passing_bablok",
+        method=method,
         configuration=configuration,
         random_seed=seed,
     )
-    return PassingBablokResult(
+    return result_cls(
         meta=meta,
         slope=beta1,
         intercept=beta0,
@@ -1524,6 +1570,161 @@ def passing_bablok(
         cusum_reject_linearity=reject_lin,
     )
 
+
+# ---------------------------------------------------------------------------
+# Theil-Sen
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class TheilSenResult(PassingBablokResult):
+    """Result of a :func:`theil_sen` regression.
+
+    Same fields as :class:`PassingBablokResult`, with `estimator` =
+    ``"theil_sen"``. Every pair with equal reference values is excluded
+    (`n_excluded_equal_reference_pairs`), so `n_infinite_slopes`,
+    `n_excluded_minus_one_slopes` and `shift_k` are always 0.
+    """
+
+
+def theil_sen(
+    reference: NDArray[np.float64],
+    candidate: NDArray[np.float64],
+    sample_ids: NDArray[np.str_],
+    *,
+    ci_method: PBCIMethod = "analytic",
+    confidence_level: float = 0.95,
+    n_bootstrap: int = 2000,
+    cusum_method: PBCusumMethod = "bootstrap",
+    cusum_alpha: float = 0.05,
+    n_cusum_permutations: int = 2000,
+    n_cusum_bootstrap: int = 1000,
+    seed: int | None = None,
+) -> TheilSenResult:
+    r"""Compute a Theil-Sen regression of `candidate` on an exact `reference`.
+
+    The robust estimator for the *in silico* regime, where `reference` is
+    the error-free ground truth. It is the median of the pairwise slopes
+    without the shift by :math:`K` of :func:`passing_bablok`, which
+    presumes measurement error in both methods and biases the slope upward
+    when the reference is exact. Theil-Sen is the robust counterpart of
+    the least-squares regression of `candidate` on `reference`, to which
+    Deming regression reduces for an exact reference (:math:`\lambda \to
+    0`).
+
+    Parameters
+    ----------
+    reference : ndarray of float, shape (n_samples,)
+        Ground-truth values; the error-free independent variable.
+    candidate : ndarray of float, shape (n_samples,)
+        Values from the model or method under evaluation; the dependent
+        variable of the fit.
+    sample_ids : ndarray of str, shape (n_samples,)
+        Per-sample identifiers, used for inclusion/exclusion bookkeeping.
+    ci_method : {"analytic", "bootstrap"}, default "analytic"
+        ``"analytic"``: Sen's (1968) rank-based interval with tie
+        correction. ``"bootstrap"``: paired percentile bootstrap over
+        ``(reference, candidate)`` pairs.
+    confidence_level : float, default 0.95
+        Nominal two-sided confidence level for `slope_ci`/`intercept_ci`.
+    n_bootstrap : int, default 2000
+        Number of paired bootstrap resamples (``ci_method="bootstrap"``
+        only).
+    cusum_method : {"bootstrap", "passing_bablok_1983", "permutation"}, default "bootstrap"
+        CUSUM linearity test, as in :func:`passing_bablok`. The bootstrap
+        flips residuals vertically (exact reference, :math:`\lambda = 0`)
+        and refits the Theil-Sen line in every replicate.
+    cusum_alpha : float, default 0.05
+        Significance level of the linearity decision
+        `cusum_reject_linearity`.
+    n_cusum_permutations : int, default 2000
+        Number of permutations (``cusum_method="permutation"`` only).
+    n_cusum_bootstrap : int, default 1000
+        Number of wild-bootstrap replicates (``cusum_method="bootstrap"``
+        only).
+    seed : int or None, default None
+        Seed for ``np.random.default_rng`` driving the bootstrap and
+        permutation resampling; None draws fresh entropy.
+
+    Returns
+    -------
+    TheilSenResult
+        Slope, intercept, their confidence intervals, and the CUSUM
+        linearity diagnostic.
+
+    Notes
+    -----
+    **Estimator** (Theil 1950; Sen 1968). For pairs :math:`i < j` with
+    :math:`y_i \neq y_j`, :math:`S_{ij} = (x_j - x_i) / (y_j - y_i)` with
+    :math:`x` = `candidate`, :math:`y` = `reference`. Pairs with equal
+    reference values are discarded: repeated ground-truth concentrations
+    carry no information about the slope. With the :math:`N` retained
+    slopes sorted, :math:`\hat\beta_1 = S_{((N+1)/2)}` for odd :math:`N`
+    and :math:`\tfrac12 (S_{(N/2)} + S_{(N/2+1)})` for even :math:`N`, and
+    :math:`\hat\beta_0 = \mathrm{median}(x_i - \hat\beta_1 y_i)`.
+
+    **Analytic CI** (Sen 1968): with :math:`n` observations and
+    :math:`t_g` the sizes of the groups of tied reference values,
+    :math:`V = [n(n-1)(2n+5) - \sum_g t_g(t_g-1)(2t_g+5)] / 18`,
+    :math:`C = z_{1-\gamma/2}\sqrt{V}`, :math:`M_1 = \mathrm{round}((N -
+    C)/2)` (half up) and :math:`M_2 = N - M_1 + 1`; the slope CI is
+    :math:`[S_{(M_1)}, S_{(M_2)}]` and the intercept CI is
+    :math:`[\mathrm{median}(x - b_U y), \mathrm{median}(x - b_L y)]`
+    (reported in ascending order).
+
+    **CUSUM linearity test**: the Passing-Bablok statistic :math:`H` (see
+    :func:`passing_bablok`) for the fitted Theil-Sen line. The bootstrap
+    variant splits each point into its fitted value and its vertical
+    residual, flips the residual signs, refits the line and recomputes
+    :math:`H`.
+
+    Fewer than 3 valid pairs yields a NaN-filled result with
+    ``meta.status = ResultStatus.INSUFFICIENT_DATA``; no pair with distinct
+    reference values yields ``ResultStatus.UNDEFINED``.
+
+    References
+    ----------
+    .. [1] Theil, H. (1950). A rank-invariant method of linear and
+       polynomial regression analysis, I-III. *Proc. Kon. Ned. Akad.
+       Wetensch. A* 53, 386-392, 521-525, 1397-1412.
+    .. [2] Sen, P. K. (1968). Estimates of the regression coefficient based
+       on Kendall's tau. *J. Amer. Statist. Assoc.* 63, 1379-1389.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from mrsvalidate.analysis.method_comparison import theil_sen
+    >>> reference = np.array([10.0, 12.0, 14.0, 16.0, 18.0, 20.0])
+    >>> candidate = np.array([10.6, 12.3, 13.7, 16.5, 18.1, 20.9])
+    >>> ids = np.array(["s1", "s2", "s3", "s4", "s5", "s6"])
+    >>> result = theil_sen(reference, candidate, ids, seed=0)
+    >>> print(f"{result.slope:.4f} {result.intercept:.4f}")
+    1.0300 -0.0200
+    >>> result.estimator, result.shift_k
+    ('theil_sen', 0)
+    """
+
+    return _robust_line_fit(
+        reference,
+        candidate,
+        sample_ids,
+        estimator="theil_sen",
+        result_cls=TheilSenResult,
+        ci_method=ci_method,
+        confidence_level=confidence_level,
+        n_bootstrap=n_bootstrap,
+        cusum_method=cusum_method,
+        cusum_alpha=cusum_alpha,
+        n_cusum_permutations=n_cusum_permutations,
+        n_cusum_bootstrap=n_cusum_bootstrap,
+        variance_ratio=0.0,
+        seed=seed,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Deming
+# ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
