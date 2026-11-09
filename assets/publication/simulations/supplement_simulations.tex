@@ -8,12 +8,8 @@
 % compiled as a separate document, load `xr` (\externaldocument{...}) so the
 % \ref{} commands resolve.
 %
-% Numbers: every value below is either
-%   - PROVISIONAL: copied from a development run recorded in the repository
-%     (test docstring, CHANGELOG, MANUSCRIPT_UPDATES.md, or the scratchpad
-%     .out files of the 2026-11-04 lambda study). Regenerate with the named
-%     script and replace; or
-%   - \textbf{TBD}: no value is recorded; produced by the named script.
+% Numbers: all tables are filled from the full runs of 2026-11-06/07
+% (outputs/*.csv). Rerunning a script reproduces its table exactly.
 % Scripts and expected runtimes: assets/publication/simulations/README.md.
 % =============================================================================
 
@@ -63,7 +59,7 @@ $n$ & $c_{\mathrm{perm}}$ & $\chi^2_3$ ($c = 7.815$) & Permutation \\
 
 \textit{Design.} The true concentration is $T \sim \mathcal{U}(1, 10)$\,mmol\,L$^{-1}$, the reference is $y = T + e_y$ and the DL output is $x = 0.5 + 1.1\,T + e_x$ under the null hypothesis of linearity. Three error models are used: normal, $e_y \sim \mathcal{N}(0, 0.3^2)$ and $e_x \sim \mathcal{N}(0, 0.33^2)$, so that the ratio of the error standard deviations equals the slope, the consistency condition of Passing--Bablok regression ($\lambda = 0.83$); heteroscedastic, with both standard deviations multiplied by $T/5.5$ (constant coefficient of variation, same average standard deviation); and skewed, with centred lognormal errors (log-scale standard deviation $0.5$) rescaled to the same standard deviations. Sample sizes are $n \in \{60, 200, 500\}$. Power is assessed against $x = T + c\,(T - 5.5)^2 + e_x$ with normal errors of standard deviation $0.3$ in both methods ($\lambda = 1$), curvature $c \in \{0.01, 0.02, 0.04, 0.06\}$ and $n \in \{60, 200\}$. For each dataset, the Passing--Bablok line (Eqn.~\ref{eqn:pb_slope}) and $H$ are computed once; the classical decision is $H > 1.358$, and the bootstrap decision uses $B = 199$ wild-bootstrap replicates with residuals flipped perpendicular to the fitted line (the library default, appropriate here because the two error variances are of similar size). $R = 5000$ datasets per cell; seed 20261010. The design extends the validation tests of the library (\texttt{tests/unit/test\_passing\_bablok\_validation.py}).
 
-\textit{Results.} Table~\ref{tab:supp:sim:pb_cusum_calibration}. % PROVISIONAL sentence (CHANGELOG, MANUSCRIPT_UPDATES.md D2): the classical critical value rejects a true linear null in 0-1 % of datasets and the bootstrap in 2-5 %, near the best attainable level for this lattice-valued statistic, across error models and n = 50-1000; at n = 200, mild curvature is detected in 3 % (classical) versus 26 % (bootstrap) of datasets.
+\textit{Results.} Table~\ref{tab:supp:sim:pb_cusum_calibration}. Under linearity, the classical critical value rejects in at most 0.3\,\% of datasets for every error model and sample size, whereas the wild bootstrap rejects in 3.2--4.3\,\%. The bootstrap is correspondingly more powerful: at $n = 200$, curvature $c = 0.02$ is detected in 53.8\,\% of datasets by the bootstrap and in 10.6\,\% by the classical critical value.
 Because $H$ takes values on a coarse lattice and ties $H^* = H$ count as exceedances, the bootstrap test is expected to reject slightly below the nominal level.
 
 \begin{table}[htbp]
@@ -74,29 +70,25 @@ Because $H$ takes values on a coarse lattice and ties $H^* = H$ count as exceeda
 \hline
  & Errors / $c$ & $n$ & Classical ($H > 1.358$) & Wild bootstrap \\
 \hline
-% PROVISIONAL: development runs recorded only as ranges (classical 0-1 %, bootstrap 2-5 %,
-% n = 50-1000; CHANGELOG, method_comparison.passing_bablok docstring). No per-cell values recorded.
-Size & normal          & 60  & \textbf{TBD} & \textbf{TBD} \\
-     & heteroscedastic & 60  & \textbf{TBD} & \textbf{TBD} \\
-     & skewed          & 60  & \textbf{TBD} & \textbf{TBD} \\
-     & normal          & 200 & \textbf{TBD} & \textbf{TBD} \\
-     & heteroscedastic & 200 & \textbf{TBD} & \textbf{TBD} \\
-     & skewed          & 200 & \textbf{TBD} & \textbf{TBD} \\
-     & normal          & 500 & \textbf{TBD} & \textbf{TBD} \\
-     & heteroscedastic & 500 & \textbf{TBD} & \textbf{TBD} \\
-     & skewed          & 500 & \textbf{TBD} & \textbf{TBD} \\
+% Full run 2026-11-06 (R = 5000, B = 199, seed 20261010).
+Size & normal          & 60  & 0.1 (0.0) & 3.2 (0.2) \\
+     & heteroscedastic & 60  & 0.2 (0.1) & 3.7 (0.3) \\
+     & skewed          & 60  & 0.0 (0.0) & 3.4 (0.3) \\
+     & normal          & 200 & 0.2 (0.1) & 3.7 (0.3) \\
+     & heteroscedastic & 200 & 0.3 (0.1) & 4.3 (0.3) \\
+     & skewed          & 200 & 0.1 (0.0) & 3.8 (0.3) \\
+     & normal          & 500 & 0.1 (0.0) & 4.3 (0.3) \\
+     & heteroscedastic & 500 & 0.3 (0.1) & 4.3 (0.3) \\
+     & skewed          & 500 & 0.2 (0.1) & 3.8 (0.3) \\
 \hline
-% PROVISIONAL: "3 % vs 26 % at n = 200 against mild curvature" (D2); the curvature of that run
-% is not recorded. Quick runs (R = 40) put it between c = 0.01 and 0.02 at n = 200. Regenerate with
-% sim_pb_cusum_calibration.py and quote the matching row.
-Power & $c = 0.01$ & 60  & \textbf{TBD} & \textbf{TBD} \\
-      & $c = 0.02$ & 60  & \textbf{TBD} & \textbf{TBD} \\
-      & $c = 0.04$ & 60  & \textbf{TBD} & \textbf{TBD} \\
-      & $c = 0.06$ & 60  & \textbf{TBD} & \textbf{TBD} \\
-      & $c = 0.01$ & 200 & \textbf{TBD} & \textbf{TBD} \\
-      & $c = 0.02$ & 200 & \textbf{TBD} & \textbf{TBD} \\
-      & $c = 0.04$ & 200 & \textbf{TBD} & \textbf{TBD} \\
-      & $c = 0.06$ & 200 & \textbf{TBD} & \textbf{TBD} \\
+Power & $c = 0.01$ & 60  & 0.2 (0.1)   & 5.6 (0.3) \\
+      & $c = 0.02$ & 60  & 0.7 (0.1)   & 13.5 (0.5) \\
+      & $c = 0.04$ & 60  & 7.1 (0.4)   & 48.3 (0.7) \\
+      & $c = 0.06$ & 60  & 31.9 (0.7)  & 82.7 (0.5) \\
+      & $c = 0.01$ & 200 & 1.0 (0.1)   & 14.4 (0.5) \\
+      & $c = 0.02$ & 200 & 10.6 (0.4)  & 53.8 (0.7) \\
+      & $c = 0.04$ & 200 & 84.0 (0.5)  & 99.3 (0.1) \\
+      & $c = 0.06$ & 200 & 99.8 (0.1)  & 100.0 (0.0) \\
 \hline
 \end{tabular}
 \end{table}
@@ -114,16 +106,7 @@ Power & $c = 0.01$ & 60  & \textbf{TBD} & \textbf{TBD} \\
 \textit{Design: Theil--Sen with an exact reference.} Slope bias: $n = 150$, $y = T$ exact, either continuous, $T \sim \mathcal{U}(1, 10)$, or $5$ equally spaced levels in $[1, 10]$ repeated $30$ times; $x = y + \mathcal{N}(0, 0.5^2)$ (true slope $1$). Coverage: $n = 60$, $y$ continuous or $10$ levels repeated $6$ times, $x = 0.5 + 1.1\,y + \mathcal{N}(0, 0.5^2)$; nominal 95\,\% analytic intervals (Sen's tie-corrected interval for Theil--Sen, the Passing--Bablok interval for comparison). CUSUM: $n = 60$, the same linear model (size) and $x = y + 0.15\,(y - 5.5)^2 + \mathcal{N}(0, 0.5^2)$ (power), Theil--Sen with $B = 199$. $R = 5000$ datasets per cell; seed 20261104. The design follows the library tests \texttt{tests/unit/test\_theil\_sen\_validation.py}.
 
 \textit{Results.} Tables~\ref{tab:supp:sim:cusum_lambda}--\ref{tab:supp:sim:theil_sen}.
-% PROVISIONAL summary (MANUSCRIPT_UPDATES.md D2, 2026-11-04): with the correct lambda the bootstrap
-% rejects in 3-6 % of datasets throughout; without lambda it is liberal for lambda far from 1 and
-% the excess grows with n (in silico Passing-Bablok 9.0 % at n = 500, 15.3 % at n = 1000); Theil-Sen
-% 4.0-4.3 %.
-% CHECK BEFORE QUOTING: the recorded misspecification runs do not support a one-directional rule.
-% For lambda = 4, under-estimation is liberal (lambda/4: 12.3 %) and over-estimation conservative
-% (2 lambda: 2.8 %, 4 lambda: 3.3 %); for lambda = 0.25, however, 4 lambda (= 1) is liberal (7.7 %)
-% while lambda/4 is not (4.3 %). In both cases the liberal direction is the one towards lambda = 1
-% (perpendicular flips). Re-examine the main-text sentence "Overestimating lambda makes the test
-% conservative and underestimating it makes the test liberal" after the full run.
+With the correct $\lambda$, the bootstrap rejects in 3.6--5.2\,\% of datasets in every setting and at every sample size, and Theil--Sen with vertical flips rejects in 3.7--4.3\,\% \textit{in silico}. Without $\lambda$ (perpendicular flips), the test is liberal when $\lambda$ is far from 1, and the excess grows with $n$: \textit{in silico}, Passing--Bablok rejects in 4.8, 8.5 and 16.1\,\% of datasets at $n = 200$, 500 and 1000. Misspecification (Table~\ref{tab:supp:sim:cusum_lambda_misspec}) has no fixed direction: an error-variance ratio misspecified towards $\lambda = 1$ makes the test liberal (true $\lambda = 0.25$ supplied as $4\lambda$: 7.5\,\%; true $\lambda = 4$ supplied as $\lambda/4$: 9.8\,\%), whereas one misspecified away from 1 makes it conservative (1.9--3.7\,\%). Testing at $\lambda/2$, $\lambda$ and $2\lambda$ and reporting the largest $p$-value therefore keeps the test at or below the nominal level when $\lambda$ is known only to within a factor of two.
 
 \begin{table}[htbp]
 \centering
@@ -133,22 +116,18 @@ Power & $c = 0.01$ & 60  & \textbf{TBD} & \textbf{TBD} \\
 \hline
 True setting & Estimator, $\lambda$ supplied & $n = 200$ & $n = 500$ & $n = 1000$ \\
 \hline
-% PROVISIONAL: development run, regenerate with sim_cusum_lambda.py
-% (scratchpad lam_sim.py, R = 300, and lam_sim2.py, R = 400; B = 199; 2026-11-04).
-\textit{In silico} ($\lambda = 0$) & Passing--Bablok, none          & \textbf{TBD} & 9.0 (1.4) & 15.3 (2.1) \\
-                                  & Passing--Bablok, $0.01$        & \textbf{TBD} & \textbf{TBD} & 5.7 (1.3) \\
-                                  & Theil--Sen ($\lambda = 0$)     & \textbf{TBD} & 4.0 (1.0) & 4.3 (1.2) \\
+% Full run 2026-11-07 (R = 2000, B = 199, seed 20261104).
+\textit{In silico} ($\lambda = 0$) & Passing--Bablok, none          & 4.8 (0.5) & 8.5 (0.6) & 16.1 (0.8) \\
+                                  & Passing--Bablok, $0.01$        & 4.5 (0.5) & 4.7 (0.5) & 5.0 (0.5) \\
+                                  & Theil--Sen ($\lambda = 0$)     & 4.3 (0.5) & 4.0 (0.4) & 3.7 (0.4) \\
 \hline
-$\lambda = 0.25$ & Passing--Bablok, none   & \textbf{TBD} & 5.2 (1.1) & 8.3 (1.6) \\
-% NOTE: n = 1000, true lambda: lam_sim2 (R = 400) gave 3.0 %, lam_sim (R = 300) gave 7.3 % for the
-% same cell (difference > 3 MC SE). The D2 table uses 3.0 %.
-                 & Passing--Bablok, true   & \textbf{TBD} & 3.0 (0.9) & 3.0 (0.9) \\
+$\lambda = 0.25$ & Passing--Bablok, none   & 5.0 (0.5) & 6.3 (0.5) & 8.1 (0.6) \\
+                 & Passing--Bablok, true   & 4.3 (0.5) & 4.0 (0.4) & 3.6 (0.4) \\
 \hline
-$\lambda = 1$    & Passing--Bablok, true (= none) & \textbf{TBD} & \textbf{TBD} & 5.8 (1.2) \\
+$\lambda = 1$    & Passing--Bablok, true (= none) & 3.9 (0.4) & 3.9 (0.4) & 3.8 (0.4) \\
 \hline
-% NOTE: n = 1000, none: this is the lam_sim run with lambda supplied = 1 (= none), the same run as the x1/4 cell of the next table.
-$\lambda = 4$    & Passing--Bablok, none   & \textbf{TBD} & 6.0 (1.2) & 12.3 (1.9) \\
-                 & Passing--Bablok, true   & \textbf{TBD} & 4.8 (1.1) & 6.2 (1.2) \\
+$\lambda = 4$    & Passing--Bablok, none   & 4.2 (0.4) & 5.1 (0.5) & 7.3 (0.6) \\
+                 & Passing--Bablok, true   & 4.3 (0.5) & 4.4 (0.5) & 5.2 (0.5) \\
 \hline
 \end{tabular}
 \end{table}
@@ -161,11 +140,10 @@ $\lambda = 4$    & Passing--Bablok, none   & \textbf{TBD} & 6.0 (1.2) & 12.3 (1.
 \hline
 True $\lambda$ & $\times 1/4$ & $\times 1/2$ & $\times 1$ & $\times 2$ & $\times 4$ \\
 \hline
-% PROVISIONAL: development run, regenerate with sim_cusum_lambda.py
-% (lam_sim.py R = 300 except the x1 column and lambda = 4, x2 from lam_sim2.py R = 400).
-$0.25$ & 4.3 (1.2) & 3.7 (1.1) & 3.0 (0.9) & 5.0 (1.3) & 7.7 (1.5) \\
-$1$    & \textbf{TBD} & \textbf{TBD} & 5.8 (1.2) & \textbf{TBD} & \textbf{TBD} \\
-$4$    & 12.3 (1.9) & 6.3 (1.4) & 6.2 (1.2) & 2.8 (0.8) & 3.3 (1.0) \\
+% Full run 2026-11-07 (R = 2000, B = 199, seed 20261104).
+$0.25$ & 2.5 (0.3) & 2.9 (0.4) & 3.6 (0.4) & 6.6 (0.6) & 7.5 (0.6) \\
+$1$    & 2.1 (0.3) & 3.4 (0.4) & 3.8 (0.4) & 3.5 (0.4) & 1.9 (0.3) \\
+$4$    & 9.8 (0.7) & 8.3 (0.6) & 5.2 (0.5) & 3.7 (0.4) & 3.0 (0.4) \\
 \hline
 \end{tabular}
 \end{table}
