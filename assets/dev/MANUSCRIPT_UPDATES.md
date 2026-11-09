@@ -492,6 +492,71 @@ Library follow-up (only if the optional *in silico* sentence is kept):
 reference error variance, so the $\lambda = 0$ (OLS) limit cannot currently be
 run through them.
 
+### 1.21 [ ] CUSUM: the $\lambda$ misspecification rule is wrong (Passing-Bablok Regression, CUSUM paragraph)
+The full simulation run (2026-11-07, R = 2000 per cell, Appendix
+`supp:sim:cusum_lambda`) contradicts the one-directional rule. True
+$\lambda = 0.25$: $\lambda/4$ 2.5 %, $\lambda/2$ 2.9 %, $2\lambda$ 6.6 %,
+$4\lambda$ 7.5 %. True $\lambda = 4$: $\lambda/4$ 9.8 %, $\lambda/2$ 8.3 %,
+$2\lambda$ 3.7 %, $4\lambda$ 3.0 %. True $\lambda = 1$: 1.9–3.5 % in every
+direction. The test turns liberal when the supplied $\lambda$ moves towards 1
+(perpendicular flips) and conservative when it moves away. The
+$\lambda/2$, $\lambda$, $2\lambda$ recommendation still holds.
+**Where:** CUSUM paragraph of "Passing-Bablok Regression" (~l. 4297).
+**Find:**
+```latex
+Overestimating $\lambda$ makes the test conservative and underestimating it makes the test liberal.
+```
+**Replace with:**
+```latex
+A $\lambda$ misspecified towards $1$ (perpendicular flips) makes the test liberal, and one misspecified away from $1$ makes it conservative (Appendix~\ref{supp:sim:cusum_lambda}).
+```
+Needs 2.12 (appendix included) or the reference compiles as "??".
+
+### 1.22 [ ] ECWAS: quote the simulated type-I error (optional)
+Supported by Appendix `supp:sim:ecwas_type1` (full run 2026-11-06). The
+earlier notes' 7.4 % / 4.6 % did not reproduce; use these values.
+**Where:** "Critical values for the composite statistics" paragraph (~l. 2242).
+**Find:**
+```latex
+using that reference distribution inflates the type-I error rate.
+```
+**Replace with:**
+```latex
+using that reference distribution inflates the type-I error rate (7.2--8.0\,\% at a nominal 5\,\% for 30--500 observations per group, against 5.0--5.4\,\% for permutation critical values; Appendix~\ref{supp:sim:ecwas_type1}).
+```
+
+### 1.23 [ ] Passing–Bablok with an exact reference: quote bias and coverage (optional)
+Full run 2026-11-06 (Appendix `supp:sim:cusum_lambda`, Theil–Sen table,
+R = 5000): slope bias +0.018 (continuous reference) and +0.049 (5 levels)
+for Passing–Bablok against < 0.001 for Theil–Sen; 95 % CI coverage 89.9 % and
+84.6 % for Passing–Bablok against 94.6 % and 95.4 % for Theil–Sen. The
+under-coverage is a second reason, not yet in the draft, for making
+Theil–Sen primary *in silico*.
+**Where:** end of the paragraph after `eqn:pb_intercept` (~l. 4285).
+**Find:**
+```latex
+potentially introducing a slight upward bias.
+```
+**Replace with:**
+```latex
+potentially introducing a slight upward bias. Because the confidence interval is centred on the biased estimate, it also under-covers: in simulation, nominal 95\,\% intervals covered the true slope in 85--90\,\% of datasets, against 95\,\% for the Theil--Sen interval (Appendix~\ref{supp:sim:cusum_lambda}).
+```
+
+### 1.24 [ ] Cluster-robust correction: quote the simulated rejection rates (optional)
+Full run 2026-11-06 (Appendix `supp:sim:cluster_robust`, R = 10 000). The
+2.7 paragraph is still inside a `\todo[inline]{…}` in the draft (l. 4499);
+remove the `\todo[inline]{` wrapper and its closing `}` when applying it.
+**Where:** 2.7 paragraph, after `eqn:sandwich mean` (~l. 4499).
+**Find:**
+```latex
+With few clusters, $\hat{V}$ is biased downwards and normal reference distributions over-reject.
+```
+**Replace with:**
+```latex
+With few clusters, $\hat{V}$ is biased downwards and normal reference distributions over-reject; with 10 clusters, a nominal 5\,\% test of a regression coefficient rejects a true null hypothesis in 12--17\,\% of datasets (Appendix~\ref{supp:sim:cluster_robust}).
+```
+If D4 is decided as "CR2 always", the CR1 sentence of 2.7 changes too (see D4).
+
 ---
 
 ## 2. New text needed (library behavior the manuscript does not yet describe)
@@ -499,8 +564,8 @@ run through them.
 ### 2.1 [x] ECWAS critical values — new paragraph after `eqn:funato` (Distributional Similarity, "Hypothesis Tests for DL-Based Studies")
 The three components are correlated under $H_0$ (Wilcoxon–AntiSavage
 $\approx -0.87 \to -\sqrt3/2$; Ansari-Bradley–AntiSavage $\approx -0.34$), so
-$\chi^2_3$ is anti-conservative (7.4 % type-I error at nominal 5 % for
-100 + 100 observations; permutation null 4.6 %). Library default:
+$\chi^2_3$ is anti-conservative (7.3 % type-I error at nominal 5 % for
+100 + 100 observations; permutation null 5.0 %; full run 2026-11-06, 1.22). Library default:
 joint permutation null, 10 000 relabelings.
 ```latex
 \paragraph{Critical values for the composite statistics.}
@@ -599,8 +664,10 @@ detected departure from linearity indicates…".
 ```latex
 The test classifies each observation by the sign of its residual $e_i = x_i - (\hat{\beta}_0 + \hat{\beta}_1 y_i)$ and assigns the score $r_i = \sqrt{n_-/n_+}$ if $e_i > 0$, $r_i = -\sqrt{n_+/n_-}$ if $e_i < 0$, and $r_i = 0$ otherwise, where $n_+$ and $n_-$ are the numbers of positive and negative residuals, so that $\sum_i r_i = 0$. The scores are ordered by the position of each observation along the fitted line, and the test statistic is $H = \max_k \bigl|\sum_{i \le k} r_{(i)}\bigr| / \sqrt{n_+ + n_- + 1}$. Because the line is estimated from the same data, the null distribution of $H$ is not the Kolmogorov distribution~\cite{Durbin1973}, and the classical critical value of $1.36$ at $\alpha = 0.05$~\cite{Passing1983} is strongly conservative. Critical values are therefore obtained by a wild bootstrap under the fitted linear model~\cite{Stute1998}: each residual is multiplied by a random sign along a direction set by the error variance ratio $\lambda$ (Eqn.~\ref{eqn:deming_lambda}) and added back to its fitted position, the line is re-estimated with the same estimator, and $H$ is recomputed. The $p$-value follows Eqn.~\ref{eqn:permutation_pval} with the bootstrap replicates in place of permutations.
 
-The bootstrap is calibrated only when this direction matches the error structure of the data. In the \textit{in silico} regime the reference is exact, $\lambda = 0$, and residuals are flipped vertically. In the \textit{in vivo} regime, $\lambda$ cannot be estimated from single paired measurements and is supplied as for Deming regression, from independent precision estimates of the two methods. Overestimating $\lambda$ makes the test conservative and underestimating it makes the test liberal; when $\lambda$ is known only approximately, the test is repeated at $\lambda/2$, $\lambda$, and $2\lambda$, and the largest $p$-value is reported.
+The bootstrap is calibrated only when this direction matches the error structure of the data. In the \textit{in silico} regime the reference is exact, $\lambda = 0$, and residuals are flipped vertically. In the \textit{in vivo} regime, $\lambda$ cannot be estimated from single paired measurements and is supplied as for Deming regression, from independent precision estimates of the two methods. A $\lambda$ misspecified towards $1$ (perpendicular flips) makes the test liberal, and one misspecified away from $1$ makes it conservative (Appendix~\ref{supp:sim:cusum_lambda}); when $\lambda$ is known only approximately, the test is repeated at $\lambda/2$, $\lambda$, and $2\lambda$, and the largest $p$-value is reported.
 ```
+*Corrected 2026-11-09 after the full simulation run (see 1.21, which carries
+the same fix as a Find/Replace against the draft).*
 New bibliography entries: `Durbin1973`, `Stute1998` (neither is in
 `mybibliography.bib`).
 
@@ -619,8 +686,8 @@ ChatGPT about the existing section when using the handover.
 - Optional: a helper or documented recipe for the $\lambda/2$, $\lambda$,
   $2\lambda$ sensitivity check (report the largest $p$-value).
 - Simulation supporting the calibration claims (D2 table, section 5 row g):
-  add the scratchpad scripts as a reproduction script under
-  `assets/publication/`.
+  **done 2026-11-06**, `assets/publication/simulations/sim_cusum_lambda.py`
+  and `sim_pb_cusum_calibration.py` (results in D2, 2026-11-09 update).
 
 ### 2.5 [x] Silveira Test 3: analytic intervals — "Equivalence Testing" (~l. 1590–1592)
 The manuscript requires analytic $p$-values and bootstrap bands for every test.
@@ -700,6 +767,11 @@ $\tfrac{G}{G-1}\tfrac{N-1}{N-p}$, where $p$ is the number of columns of $\mathbf
 $t_{G-1}$ reference is used~\cite{Cameron2015}.
 ```
 New bibliography entries: `BellMcCaffrey2002`, `Imbens2016`, `Cameron2015`.
+
+*Simulation 2026-11-06 (Appendix `supp:sim:cluster_robust`, R = 10 000):*
+CR1 + $t_{G-1}$ still over-rejects the slope at $G = 50$ (6.6 %; 8.2 % at
+$G = 20$), while CR2 + Bell–McCaffrey is 4.6–5.4 % at $G$ = 10, 20, 50. The
+$G \geq 50$ switch to CR1 is therefore only approximately adequate. See D4.
 
 ### 2.8 [x] Mixed-effects Test 2 also reports $\tau^2_\alpha$ (~l. 1726, optional)
 The Test 2 model has a random intercept as well as a random slope; the library
@@ -784,6 +856,34 @@ Related library issue: `normality_test_suite` runs the Kolmogorov–Smirnov test
 with the sample's own mean and SD, which is exactly the misuse the draft warns
 against. It should either drop KS from the suite or require the parameters to
 be supplied (decision pending).
+
+### 2.12 [ ] Include the simulation appendix
+The appendix is drafted, compiled and filled from the full runs:
+`assets/publication/simulations/supplement_simulations.tex` (no preamble;
+`\section` + 4 `\subsection`s, labels `supp:sim`, `supp:sim:ecwas_type1`,
+`supp:sim:pb_cusum_calibration`, `supp:sim:cusum_lambda`,
+`supp:sim:cluster_robust`). Upload it to the Overleaf project (e.g. as
+`appendix/app_simulations.tex`).
+**Where:** after `\appendix` (~l. 4649).
+**Find:**
+```latex
+\appendix
+% \input{appendix/app_dictionary}
+```
+**Replace with:**
+```latex
+\appendix
+\input{appendix/app_simulations}
+% \input{appendix/app_dictionary}
+```
+Also needed: bib entries `Morris2019`, `Durbin1973`, `Stute1998`,
+`BellMcCaffrey2002`, `Imbens2016`, `Cameron2015` (section 4); the
+appendix uses `\cite{Kossler2019,Good2005,Passing1983,Cameron2008}`, which
+are already in `mybibliography.bib`. If the journal wants a separate
+supplementary file instead, compile it on its own and load `xr`
+(`\externaldocument{…}`) so its `\ref`s to the main text resolve; then
+write "Supplementary Section~S\ref{…}" instead of "Appendix~\ref{…}" in
+1.21–1.24.
 
 ---
 
@@ -1035,10 +1135,10 @@ manuscript before acting: the author may have added numbers from the notes.
 | b | Unscaled-MAD limits cover ~81 %: $2\Phi(1.96 \times 0.6745) - 1 \approx 0.814$ | A | 1.11 | yes | — (closed form) |
 | c | $E\lvert Z\rvert = \sqrt{2/\pi}$, hence the $\sqrt{\pi/2}$ factor for absolute-residual scale models | A | 2.2 | yes | `bland_altman(conditional=True)` |
 | d | ECWAS null correlations: Wilcoxon–AntiSavage $\approx -0.87 \to -\sqrt{3}/2$; Ansari-Bradley–AntiSavage $\approx -0.34$; Wilcoxon–Ansari-Bradley $= 0$ | A (exact for finite $n$ from the score functions) | 2.1 | yes | `src/mrsvalidate/analysis/distribution.py` (module docstring, ~l. 42) |
-| e | ECWAS type-I error: $\chi^2_3$ critical value 7.4 %, permutation null 4.6 %, at nominal 5 % (100 + 100 obs.) | B | 2.1 | **no** (notes only) | `tests/unit/test_ecwas_critical_values.py::test_permutation_null_controls_type_one_error_where_chi2_does_not` (n = 100 per group, 4000 reps, seed 7, permutation critical value from 20 000 relabelings); CHANGELOG |
-| f | Passing–Bablok CUSUM: classical Kolmogorov critical value 0–1 % rejection, wild bootstrap 2–5 %, at nominal 5 %; power against mild curvature at n = 200: 3 % vs 26 % | B | 2.4, D2 | **no** (D2 draft text says only "strongly conservative") | `tests/unit/test_passing_bablok_validation.py` (n = 60, 300 reps, uniform truth 1–10, error SD 0.3); `method_comparison.py` docstrings ~l. 1112, 1231; CHANGELOG |
-| g | CUSUM bootstrap liberal (6–15 %) for unequal error variances at n ≥ 500 without $\lambda$; 4.6–5.8 % when $\lambda$ is supplied; 2026-11-04 rerun: 3–6 % with correct $\lambda$, 9–15 % *in silico* without $\lambda$, Theil–Sen 4.0–4.3 % (D2 table) | B | 2.4, D2 | partly: 2.4 draft says "can then be liberal" (qualitative) | `method_comparison.py` ~l. 1446 (warning text); CHANGELOG |
-| h | Cluster-robust inference with 10 clusters: CR0 + normal reference rejects a true null 11–18 %; CR2 + Bell–McCaffrey 4–5 % | B | 2.7 | **no** (2.7 draft is qualitative) | `tests/unit/test_mixed_effects.py::test_cr2_bell_mccaffrey_size_closer_to_nominal_than_cr0_with_10_clusters` (docstring records a reference run: R = 2000, seed 123, 10 clusters × 6 obs.: CR0+z 0.110 / 0.175, CR1+t 0.061 / 0.120, CR2+BM 0.044 / 0.051 for intercept / slope); CHANGELOG |
+| e | ECWAS type-I error at nominal 5 %: $\chi^2_3$ 7.2 / 7.3 / 8.0 %, permutation 5.0 / 5.0 / 5.4 % at n = 30 / 100 / 500 per group. The earlier 7.4 % / 4.6 % did not reproduce. | B | 2.1, 1.22 | optional (1.22) | `assets/publication/simulations/sim_ecwas_type1.py` → `outputs/ecwas_type1.csv` (R = 10 000, P = 20 000, seed 7); Appendix `supp:sim:ecwas_type1` |
+| f | Passing–Bablok CUSUM: classical 0.0–0.3 %, bootstrap 3.2–4.3 % at nominal 5 %; power at n = 200: c = 0.02 10.6 % vs 53.8 % | B | 2.4, D2 | no (draft qualitative: "strongly conservative") | `sim_pb_cusum_calibration.py` → `outputs/pb_cusum_calibration.csv` (R = 5000, B = 199, seed 20261010); Appendix `supp:sim:pb_cusum_calibration` |
+| g | CUSUM bootstrap and $\lambda$: correct $\lambda$ 3.6–5.2 %; no $\lambda$ up to 16.1 % *in silico* at n = 1000; Theil–Sen 3.7–4.3 %; misspecification towards $\lambda = 1$ liberal, away conservative. Also Theil–Sen vs PB bias and CI coverage (1.23) | B | 2.4, D2, 1.21, 1.23 | misspecification rule yes (1.21); rest qualitative | `sim_cusum_lambda.py --part lambda` → `outputs/cusum_lambda.csv` (R = 2000, seed 20261104); `--part theil_sen` → `outputs/theil_sen_validation.csv` (R = 5000, seed 20261104); Appendix `supp:sim:cusum_lambda` |
+| h | Cluster-robust, 6 obs./cluster: CR0 + normal 11.7 / 17.1 % (intercept / slope) at G = 10; CR1 + $t_{G-1}$ 6.2 / 10.4 % at G = 10, 5.3 / 6.6 % at G = 50; CR2 + Bell–McCaffrey 4.6–5.4 % at G = 10, 20, 50 | B | 2.7, 1.24, D4 | optional (1.24) | `sim_cluster_robust.py` → `outputs/cluster_robust.csv` (R = 10 000, seed 123); Appendix `supp:sim:cluster_robust` |
 | i | Old `eqn:deff_cc` gave deff 5.4 against a true ≈ 50 (≈ ten-fold overstatement of $N_\mathrm{eff}$) | B | 1.10 | **no** | `tests/unit/test_clustering.py::test_cross_classified_design_effect_equals_pooled_mean_variance_ratio_unbalanced` checks the corrected formula against the empirical variance ratio; the specific 5.4 vs 50 run is **not** stored |
 | j | Panel-conditional inference rejects a true *population* null in 33 % of cases | B | D1 | **no** | `tests/unit/test_mixed_effects.py::test_mixed_test3_panel_mode_rejects_more_under_population_null` and neighbouring `..._panel_mode_size_...` / `..._population_mode_size_...` tests; the 33 % run itself is **not** stored |
 | k | Translation correction leaves the Test 2 slope, SE and $p$ unchanged; intercept shifts by $-c(1-\hat\beta)$ | A (algebra; verified numerically) | 1.8 | algebra only | — (OLS invariance; can be shown in two lines) |
@@ -1092,6 +1192,16 @@ Caveats for B items:
    DOI (placeholder until the release is cut). Check the journal's
    required heading.
 6. Tick this section and the affected items here when done.
+
+*Status 2026-11-09:* steps 2–3 done for (e)–(h): scripts and full-run
+outputs in `assets/publication/simulations/`, appendix filled and compiling
+(include via 2.12). (i) and (j) are commented-out stubs (kept qualitative).
+Rows (e)–(h) above carry the full-run numbers; the notes elsewhere in this
+file that quote development-run values (2.1 intro, D2 table) are superseded.
+Open: step 1 (which numbers to quote: 1.22–1.24), step 4, step 5. Note the
+draft `\todo` at ~l. 3833 ("might need supporting material in the
+appendix") concerns rows (a) and (c), which are kind A: cite
+`Bland1999` / `Rousseeuw1993`; no appendix needed.
 
 ---
 
@@ -1187,6 +1297,39 @@ underestimating by 4× errs liberal. Recommendations (use the 2.4 text above):
 4. Uncertain $\lambda$: run at $\lambda/2$, $\lambda$, $2\lambda$ and report
    the largest $p$-value.
 
+*Update 2026-11-09: full simulation run supersedes the table above.*
+Scripts `assets/publication/simulations/sim_pb_cusum_calibration.py`
+(R = 5000) and `sim_cusum_lambda.py` (R = 2000, MC SE ≈ 0.5 percentage
+points); tables in Appendix `supp:sim:pb_cusum_calibration` and
+`supp:sim:cusum_lambda`.
+- Classical critical value: 0.0–0.3 % under linearity (n = 60–500; normal,
+  heteroscedastic, skewed errors). Bootstrap: 3.2–4.3 %.
+- Power at n = 200: curvature c = 0.01: 1.0 % vs 14.4 %; c = 0.02: 10.6 %
+  vs 53.8 % (classical vs bootstrap). The old "3 % vs 26 %" matches no
+  recorded setting; quote these rows instead.
+- Correct $\lambda$: 3.6–5.2 % in every setting, n = 200–1000. The earlier
+  conflicting 3.0 % / 7.3 % cell (true $\lambda = 0.25$, n = 1000) is 3.6 %.
+- Without $\lambda$: *in silico* PB 4.8 / 8.5 / 16.1 % at n = 200 / 500 /
+  1000; $\lambda = 0.25$: 5.0 / 6.3 / 8.1 %; $\lambda = 4$: 4.2 / 5.1 / 7.3 %.
+  PB with $\lambda = 0.01$ *in silico*: 4.5–5.0 %. Theil–Sen: 3.7–4.3 %.
+- Misspecification (n = 1000): towards $\lambda = 1$ is liberal (up to
+  9.8 %), away from 1 conservative (1.9–3.7 %). **The sentence "Overestimating
+  errs conservative, underestimating … errs liberal" above is wrong**; fix
+  in the draft via 1.21. Recommendations 1–4 above are unchanged.
+
 Library follow-up: see 2.4 ("Library (to do)").
 
 **D3. [ ] Figure 5 redesign.** *Decided and implemented 2026-10-10; see section 3.1.*
+
+**D4. [ ] Cluster-robust correction for $G \geq 50$.** The library (and the
+2.7 text) switch from CR2 + Bell–McCaffrey to CR1 + $t_{G-1}$ at
+$G \geq 50$. In the 2026-11-06 simulation (10 000 reps, 6 observations per
+cluster, clustered covariate), CR1 rejects a true slope null in 6.6 % at
+$G = 50$, while CR2 stays at 5.4 %. Options: (a) keep the switch (CR1 is
+cheaper and the excess shrinks with $G$); (b) use CR2 for every $G$
+(recommended; its cost is one $m \times m$ matrix square root per cluster).
+If (b): in 2.7 / the draft, replace "For $G < 50$, the bias-reduced
+estimator (CR2) … is used" with "The bias-reduced estimator (CR2) … is
+used", delete the CR1 sentence, and change the library default in
+`mixed_effects.py`.
+
