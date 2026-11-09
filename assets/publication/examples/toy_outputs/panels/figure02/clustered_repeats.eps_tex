@@ -1,4 +1,4 @@
-%% Creator: Inkscape 1.4.4 (dcaf3e7d9e, 2026-05-05), www.inkscape.org
+%% Creator: Inkscape inkscape 0.92.4, www.inkscape.org
 %% PDF/EPS/PS + LaTeX output extension by Johan Engelen, 2010
 %% Accompanies image file 'clustered_repeats.eps' (pdf, eps, ps)
 %%
@@ -54,5 +54,18 @@
     \lineheight{1}%
     \setlength\tabcolsep{0pt}%
     \put(0,0){\includegraphics[width=\unitlength]{images/updated_figures/clustered_repeats.eps}}%
+    \put(0.53730396,0.01618146){\makebox(0,0)[t]{\lineheight{1.25}\smash{\begin{tabular}[t]{c}Independent sampling unit\end{tabular}}}}%
+    \put(0.07515326,0.06847461){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[rt]{\lineheight{1.25}\smash{\begin{tabular}[t]{r}2\end{tabular}}}}%
+    \put(0.07515326,0.18715466){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[rt]{\lineheight{1.25}\smash{\begin{tabular}[t]{r}3\end{tabular}}}}%
+    \put(0.07515326,0.30583467){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[rt]{\lineheight{1.25}\smash{\begin{tabular}[t]{r}4\end{tabular}}}}%
+    \put(0.07515326,0.42451467){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[rt]{\lineheight{1.25}\smash{\begin{tabular}[t]{r}5\end{tabular}}}}%
+    \put(0.07515326,0.54319466){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[rt]{\lineheight{1.25}\smash{\begin{tabular}[t]{r}6\end{tabular}}}}%
+    \put(0.07515326,0.66187466){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[rt]{\lineheight{1.25}\smash{\begin{tabular}[t]{r}7\end{tabular}}}}%
+    \put(0.07515326,0.78055466){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[rt]{\lineheight{1.25}\smash{\begin{tabular}[t]{r}8\end{tabular}}}}%
+    \put(0.04034902,0.44090634){\rotatebox{90}{\makebox(0,0)[t]{\lineheight{1.25}\smash{\begin{tabular}[t]{c}Repeated measurement (mM)\end{tabular}}}}}%
+    \put(0.64191517,0.76169128){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}{\scriptsize Nominal N = 100.0}\end{tabular}}}}%
+    \put(0.6780862,0.73387391){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}{\scriptsize Clusters = \textcolor{white}{0}10.0}\end{tabular}}}}%
+    \put(0.73326184,0.70605835){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}{\scriptsize ICC = \textcolor{white}{00}0.9421}\end{tabular}}}}%
+    \put(0.63661457,0.67824099){\color[rgb]{0.20392157,0.25098039,0.32941176}\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}{\scriptsize Effective N = \textcolor{white}{0}10.5495}\end{tabular}}}}%
   \end{picture}%
 \endgroup%

@@ -44,7 +44,7 @@ The project should be distributed using modern `pyproject.toml` packaging. PyPA 
 The recommended working import name is:
 
 ```text
-mrsdl_eval
+mrsvalidate
 ```
 
 The distribution name may be:
@@ -123,7 +123,7 @@ The dates above are a **baseline implementation schedule beginning Monday, Septe
 
 ```mermaid
 gantt
-    title mrsdl_eval implementation baseline
+    title mrsvalidate implementation baseline
     dateFormat  YYYY-MM-DD
     axisFormat  %b %d
 
@@ -843,7 +843,7 @@ The repository should use a `src/` layout:
 ├── CHANGELOG.md
 ├── CITATION.cff
 ├── src/
-│   └── mrsdl_eval/
+│   └── mrsvalidate/
 │       ├── __init__.py
 │       ├── schema.py
 │       ├── alignment.py
@@ -958,7 +958,7 @@ The dotted edge represents a prohibited relationship: `viz` modules must not inv
 Keep the top-level namespace deliberately small:
 
 ```python
-from mrsdl_eval import (
+from mrsvalidate import (
     ObservationSet,
     ParameterSpec,
     ParameterSchema,
@@ -971,12 +971,12 @@ from mrsdl_eval import (
 Domain functions can be imported from submodules:
 
 ```python
-from mrsdl_eval.analysis.errors import error_metrics
-from mrsdl_eval.analysis.regression import regression_metrics
-from mrsdl_eval.analysis.agreement import lin_ccc
-from mrsdl_eval.analysis.information import standardized_error
-from mrsdl_eval.analysis.operating_envelope import operating_envelope
-from mrsdl_eval.analysis.method_comparison import (
+from mrsvalidate.analysis.errors import error_metrics
+from mrsvalidate.analysis.regression import regression_metrics
+from mrsvalidate.analysis.agreement import lin_ccc
+from mrsvalidate.analysis.information import standardized_error
+from mrsvalidate.analysis.operating_envelope import operating_envelope
+from mrsvalidate.analysis.method_comparison import (
     bland_altman,
     passing_bablok,
     deming,
@@ -986,7 +986,7 @@ from mrsdl_eval.analysis.method_comparison import (
 Plots:
 
 ```python
-from mrsdl_eval.viz import (
+from mrsvalidate.viz import (
     plot_regression_result,
     plot_correlation_heatmap,
     plot_calibration_result,
@@ -1626,13 +1626,13 @@ Enforce architecture both statically and dynamically.
 Static rule:
 
 ```text
-mrsdl_eval.viz.* may import:
+mrsvalidate.viz.* may import:
     schema/result classes
     plotting utilities
     numpy only for rendering geometry
 
-mrsdl_eval.viz.* may not import:
-    mrsdl_eval.analysis.*
+mrsvalidate.viz.* may not import:
+    mrsvalidate.analysis.*
 ```
 
 Dynamic test concept:
@@ -1641,7 +1641,7 @@ Dynamic test concept:
 def test_plot_does_not_recompute_regression(monkeypatch, known_result):
     # Make analysis execution impossible during plotting.
     monkeypatch.setattr(
-        "mrsdl_eval.analysis.regression.regression_metrics",
+        "mrsvalidate.analysis.regression.regression_metrics",
         lambda *a, **k: (_ for _ in ()).throw(
             AssertionError("analysis invoked by plot")
         ),
@@ -1793,7 +1793,7 @@ This is the implementation order, not a research backlog.
 
 **Foundation milestone**
 
-Create modern packaging and `src/mrsdl_eval`, then implement:
+Create modern packaging and `src/mrsvalidate`, then implement:
 
 ```text
 schema.py

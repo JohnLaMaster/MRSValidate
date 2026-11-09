@@ -4,7 +4,7 @@
 This is intentionally a DATA-GENERATION AND PLOTTING script, not a statistics
 implementation.  It does not calculate Pearson r, R-squared, Lin's CCC, RMSE,
 ICC, effective sample size, confidence intervals, CRLBs, Bland--Altman limits,
-Passing--Bablok/Deming regression, equivalence tests, covariance ellipses, or
+Passing--Bablok/Theil--Sen/Deming regression, equivalence tests, covariance ellipses, or
 operating-range confidence bounds.  Those results must come from the existing
 statistics library and be supplied in the analysis files described below.
 
@@ -71,8 +71,9 @@ by the ``generate`` command. Empty cells mean "not yet analyzed".
   snr, n_total, n_success, success_probability, success_lcb,
   acceptable_abs_error_mM, evidence_status.
 * figure05_metrics.csv: one row containing pearson_r, lin_ccc, the
-  Passing--Bablok intercept/slope with confidence intervals and CUSUM
-  linearity result (pb_*), the Bland--Altman settings (ba_*), and the
+  Passing--Bablok (pb_*) and Theil--Sen (ts_*) intercept/slope with
+  confidence intervals and CUSUM linearity result, the Bland--Altman
+  settings (ba_*), and the
   pre-specified acceptable limits with the loa_within_acceptable decision.
 * figure05_ba_curves.csv: reference_mM, bias_mM, loa_lower_mM,
   loa_upper_mM (regression-based bias and limits of agreement).
@@ -104,9 +105,10 @@ Relevant metrics (state them; calculate them elsewhere)
 5. Method comparison (in silico, exact reference): Pearson r and Lin's $\rho_C$;
    Bland--Altman against the reference with robust regression-based limits of
    agreement and their confidence bands, judged against pre-specified acceptable
-   limits; Passing--Bablok slope/intercept with confidence intervals plus the
-   CUSUM linearity test; and the Silveira three-part accuracy/precision/agreement
-   protocol.
+   limits; Theil--Sen slope/intercept (the robust regression for an exact
+   reference) with confidence intervals plus the CUSUM linearity test, with
+   Passing--Bablok also computed for comparability; and the Silveira three-part
+   accuracy/precision/agreement protocol.
 6. Marginal equality versus pairing: a marginal distribution distance/test plus
    paired MAE/RMSE, Pearson r, and Lin's $\rho_C$.
 7. Bias versus variance: empirical bias, variance, MSE, RMSE, and the externally
@@ -197,6 +199,9 @@ ANALYSIS_TEMPLATES: dict[str, list[str]] = {
         "pb_intercept_mM", "pb_intercept_ci_low_mM", "pb_intercept_ci_high_mM",
         "pb_slope", "pb_slope_ci_low", "pb_slope_ci_high", "pb_ci_method",
         "pb_cusum_method", "pb_cusum_p_value", "pb_linearity_rejected",
+        "ts_intercept_mM", "ts_intercept_ci_low_mM", "ts_intercept_ci_high_mM",
+        "ts_slope", "ts_slope_ci_low", "ts_slope_ci_high", "ts_ci_method",
+        "ts_cusum_method", "ts_cusum_p_value", "ts_linearity_rejected",
         "ba_x_axis", "ba_location", "ba_scale", "ba_confidence_level",
         "acceptable_lower_mM", "acceptable_upper_mM", "loa_within_acceptable",
     ],
@@ -884,22 +889,23 @@ def _draw_figure05_bland_altman(ax: plt.Axes, d: Mapping[str, object]) -> None:
            title="B. Bland–Altman disagreement")
 
 
-def _draw_figure05_passing_bablok(ax: plt.Axes, d: Mapping[str, object]) -> None:
+def _draw_figure05_theil_sen(ax: plt.Axes, d: Mapping[str, object]) -> None:
+    # Theil-Sen, the robust regression for an exact (in silico) reference.
     reference, candidate, m = d["reference"], d["candidate"], d["m"]
     low = math.floor(min(reference.min(), candidate.min()))
     high = math.ceil(max(reference.max(), candidate.max()))
-    intercept = as_float(m["pb_intercept_mM"], field="pb_intercept_mM")
-    slope = as_float(m["pb_slope"], field="pb_slope")
+    intercept = as_float(m["ts_intercept_mM"], field="ts_intercept_mM")
+    slope = as_float(m["ts_slope"], field="ts_slope")
     ax.scatter(reference, candidate, s=18, color=TEAL, alpha=0.55)
     ax.plot([low, high], [low, high], linestyle="--", color=DARK_GREY, label="Identity")
     ax.plot([low, high], [intercept + slope * low, intercept + slope * high], color=PURPLE,
-            linewidth=2, label="Passing–Bablok")
-    linearity = "rejected" if m["pb_linearity_rejected"] == "True" else "not rejected"
+            linewidth=2, label="Theil–Sen")
+    linearity = "rejected" if m["ts_linearity_rejected"] == "True" else "not rejected"
     text = (
-        f"slope = {_fmt(m['pb_slope'])} [{_fmt(m['pb_slope_ci_low'])}, {_fmt(m['pb_slope_ci_high'])}]\n"
-        f"intercept = {_fmt(m['pb_intercept_mM'])} [{_fmt(m['pb_intercept_ci_low_mM'])}, "
-        f"{_fmt(m['pb_intercept_ci_high_mM'])}] mM\n"
-        f"linearity (CUSUM): {linearity}, p = {_fmt(m['pb_cusum_p_value'])}"
+        f"slope = {_fmt(m['ts_slope'])} [{_fmt(m['ts_slope_ci_low'])}, {_fmt(m['ts_slope_ci_high'])}]\n"
+        f"intercept = {_fmt(m['ts_intercept_mM'])} [{_fmt(m['ts_intercept_ci_low_mM'])}, "
+        f"{_fmt(m['ts_intercept_ci_high_mM'])}] mM\n"
+        f"linearity (CUSUM): {linearity}, p = {_fmt(m['ts_cusum_p_value'])}"
     )
     add_metric_box(ax, text, x=0.97, y=0.03, va="bottom")
     ax.set(xlabel="Reference (mM)", ylabel="Candidate (mM)",
@@ -948,7 +954,7 @@ def plot_figure05(data_dir: Path, analysis_dir: Path, output: Path, settings: Se
     fig, axes = plt.subplots(2, 2, figsize=(11.0, 8.4))
     _draw_figure05_association(axes[0, 0], d)
     _draw_figure05_bland_altman(axes[0, 1], d)
-    _draw_figure05_passing_bablok(axes[1, 0], d)
+    _draw_figure05_theil_sen(axes[1, 0], d)
     _draw_figure05_fit_for_use(axes[1, 1], d)
     for ax in (axes[0, 0], axes[0, 1], axes[1, 0]):
         ax.grid(color=LIGHT_GREY, linewidth=0.7)
@@ -1094,12 +1100,13 @@ def parse_figure_selection(values: Sequence[str]) -> list[int]:
 
 
 def plot_selected(savedir: Path, figures: Sequence[int], settings: Settings,
-                  metabolite: str | None, linewidth_hz: float | None) -> list[Path]:
+                  metabolite: str | None, linewidth_hz: float | None,
+                  image_format: str = "png") -> list[Path]:
     data_dir, analysis_dir, figures_dir = ensure_directories(savedir)
     configure_matplotlib()
     made: list[Path] = []
     for figure in figures:
-        output = figures_dir / FIGURE_FILENAMES[figure]
+        output = (figures_dir / FIGURE_FILENAMES[figure]).with_suffix(f".{image_format}")
         if figure == 1:
             plot_figure01(data_dir, analysis_dir, output, settings)
         elif figure == 2:
@@ -1140,6 +1147,8 @@ def build_parser() -> argparse.ArgumentParser:
     plot_parser.add_argument("--figures", nargs="+", default=["all"],
                              help="Figure numbers 1..8 or 'all'.")
     plot_parser.add_argument("--dpi", type=int, default=Settings.dpi)
+    plot_parser.add_argument("--format", choices=["png", "pdf", "svg"], default="png",
+                             help="Output image format for the composite figures.")
     plot_parser.add_argument("--metabolite", default=None,
                              help="Figure-4 metabolite slice; default is first available.")
     plot_parser.add_argument("--linewidth-hz", type=float, default=None,
@@ -1162,7 +1171,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         settings = Settings(dpi=args.dpi)
         figures = parse_figure_selection(args.figures)
         made = plot_selected(args.savedir.resolve(), figures, settings,
-                             args.metabolite, args.linewidth_hz)
+                             args.metabolite, args.linewidth_hz, args.format)
         for path in made:
             print(path)
         return 0

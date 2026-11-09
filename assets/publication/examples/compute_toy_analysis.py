@@ -194,7 +194,8 @@ def compute_figure05(data_dir: Path, analysis_dir: Path) -> None:
     regime: Bland-Altman against the reference (Krouwer), robust
     regression-based limits of agreement with bootstrap confidence bands,
     judged against limits of acceptability fixed in advance;
-    Passing-Bablok as the primary regression; and the Silveira three-part
+    Theil-Sen as the primary regression (the reference is exact), with
+    Passing-Bablok reported for comparability; and the Silveira three-part
     protocol (Tests 1-3).
     """
     rows = read_csv(data_dir / DATA_FILENAMES[5])
@@ -212,6 +213,9 @@ def compute_figure05(data_dir: Path, analysis_dir: Path) -> None:
         cusum_bootstrap_variance_ratio=DEMING_REFERENCE_ERROR_VARIANCE / DEMING_TEST_ERROR_VARIANCE,
         seed=0,
     )
+    # Primary regression for an exact reference; its bootstrap CUSUM flips
+    # residuals vertically (lambda = 0).
+    ts = method_comparison.theil_sen(reference, candidate, ids, seed=0)
     ba = method_comparison.bland_altman(reference, candidate, ids, x_axis="reference", seed=0)
 
     # Limits of acceptability: pre-specified with the user (+/- 1.0 mM),
@@ -255,6 +259,16 @@ def compute_figure05(data_dir: Path, analysis_dir: Path) -> None:
             "pb_cusum_method": pb.cusum_method,
             "pb_cusum_p_value": pb.cusum_p_value,
             "pb_linearity_rejected": pb.cusum_reject_linearity,
+            "ts_intercept_mM": ts.intercept,
+            "ts_intercept_ci_low_mM": ts.intercept_ci[0],
+            "ts_intercept_ci_high_mM": ts.intercept_ci[1],
+            "ts_slope": ts.slope,
+            "ts_slope_ci_low": ts.slope_ci[0],
+            "ts_slope_ci_high": ts.slope_ci[1],
+            "ts_ci_method": ts.ci_method,
+            "ts_cusum_method": ts.cusum_method,
+            "ts_cusum_p_value": ts.cusum_p_value,
+            "ts_linearity_rejected": ts.cusum_reject_linearity,
             "ba_x_axis": ba.x_axis,
             "ba_location": ba.location,
             "ba_scale": ba.scale_method,

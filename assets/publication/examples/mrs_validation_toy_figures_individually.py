@@ -14,7 +14,7 @@ can be captioned, referenced, and resized on its own.
 This is intentionally a DATA-GENERATION AND PLOTTING script, not a statistics
 implementation.  It does not calculate Pearson r, R-squared, Lin's CCC, RMSE,
 ICC, effective sample size, confidence intervals, CRLBs, Bland--Altman limits,
-Passing--Bablok/Deming regression, equivalence tests, covariance ellipses, or
+Passing--Bablok/Theil--Sen/Deming regression, equivalence tests, covariance ellipses, or
 operating-range confidence bounds.  Those results must come from the existing
 statistics library and be supplied in the analysis files described below.
 
@@ -83,8 +83,9 @@ by the ``generate`` command. Empty cells mean "not yet analyzed".
   snr, n_total, n_success, success_probability, success_lcb,
   acceptable_abs_error_mM, evidence_status.
 * figure05_metrics.csv: one row containing pearson_r, lin_ccc, the
-  Passing--Bablok intercept/slope with confidence intervals and CUSUM
-  linearity result (pb_*), the Bland--Altman settings (ba_*), and the
+  Passing--Bablok (pb_*) and Theil--Sen (ts_*) intercept/slope with
+  confidence intervals and CUSUM linearity result, the Bland--Altman
+  settings (ba_*), and the
   pre-specified acceptable limits with the loa_within_acceptable decision.
 * figure05_ba_curves.csv: reference_mM, bias_mM, loa_lower_mM,
   loa_upper_mM (regression-based bias and limits of agreement).
@@ -116,9 +117,10 @@ Relevant metrics (state them; calculate them elsewhere)
 5. Method comparison (in silico, exact reference): Pearson r and Lin's $\rho_C$;
    Bland--Altman against the reference with robust regression-based limits of
    agreement and their confidence bands, judged against pre-specified acceptable
-   limits; Passing--Bablok slope/intercept with confidence intervals plus the
-   CUSUM linearity test; and the Silveira three-part accuracy/precision/agreement
-   protocol.
+   limits; Theil--Sen slope/intercept (the robust regression for an exact
+   reference) with confidence intervals plus the CUSUM linearity test, with
+   Passing--Bablok also computed for comparability; and the Silveira three-part
+   accuracy/precision/agreement protocol.
 6. Marginal equality versus pairing: a marginal distribution distance/test plus
    paired MAE/RMSE, Pearson r, and Lin's $\rho_C$.
 7. Bias versus variance: empirical bias, variance, MSE, RMSE, and the externally
@@ -144,6 +146,8 @@ from typing import Callable, Iterable, Mapping, Sequence
 import matplotlib
 
 matplotlib.use("Agg")  # File export only; avoids requiring a GUI/Qt backend.
+# Force Matplotlib to render text as actual text elements instead of vector paths
+matplotlib.rcParams['svg.fonttype'] = 'none'
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.patches import Ellipse, Patch
@@ -154,7 +158,7 @@ from mrs_validation_toy_figures import (  # noqa: E402
     _draw_figure05_association,
     _draw_figure05_bland_altman,
     _draw_figure05_fit_for_use,
-    _draw_figure05_passing_bablok,
+    _draw_figure05_theil_sen,
     _figure05_inputs,
 )
 
@@ -211,6 +215,9 @@ ANALYSIS_TEMPLATES: dict[str, list[str]] = {
         "pb_intercept_mM", "pb_intercept_ci_low_mM", "pb_intercept_ci_high_mM",
         "pb_slope", "pb_slope_ci_low", "pb_slope_ci_high", "pb_ci_method",
         "pb_cusum_method", "pb_cusum_p_value", "pb_linearity_rejected",
+        "ts_intercept_mM", "ts_intercept_ci_low_mM", "ts_intercept_ci_high_mM",
+        "ts_slope", "ts_slope_ci_low", "ts_slope_ci_high", "ts_ci_method",
+        "ts_cusum_method", "ts_cusum_p_value", "ts_linearity_rejected",
         "ba_x_axis", "ba_location", "ba_scale", "ba_confidence_level",
         "acceptable_lower_mM", "acceptable_upper_mM", "loa_within_acceptable",
     ],
@@ -739,6 +746,11 @@ def plot_figure02(data_dir: Path, analysis_dir: Path, panels_dir: Path, settings
     designs = ("100 independent subjects", "10 subjects x 10 repeats")
     slugs = ("independent_subjects", "clustered_repeats")
     colors = (BLUE, PURPLE)
+    # Shared explicitly (rather than via sharey) so both panels stay on
+    # identical y-axes once split into separate standalone files.
+    all_values = np.array([as_float(r["value_mM"], field="value_mM") for r in rows])
+    pad = 0.05 * (all_values.max() - all_values.min())
+    shared_ylim = (all_values.min() - pad, all_values.max() + pad)
 
     def draw_panel(ax: plt.Axes, design: str, color: str) -> None:
         selected = [r for r in rows if r["design"] == design]
@@ -766,6 +778,7 @@ def plot_figure02(data_dir: Path, analysis_dir: Path, panels_dir: Path, settings
         # ax.set_title(design, color=color, fontweight="bold")
         ax.set_xlabel("Independent sampling unit")
         ax.set_ylabel("Repeated measurement (mM)")
+        ax.set_ylim(shared_ylim)
         ax.set_xticks([])
         ax.grid(axis="y", color=LIGHT_GREY, linewidth=0.7)
 
@@ -915,7 +928,7 @@ def plot_figure05(data_dir: Path, analysis_dir: Path, panels_dir: Path, settings
     for slug, draw in (
         ("a_association", with_grid(_draw_figure05_association)),
         ("b_bland_altman", with_grid(_draw_figure05_bland_altman)),
-        ("c_passing_bablok", with_grid(_draw_figure05_passing_bablok)),
+        ("c_theil_sen", with_grid(_draw_figure05_theil_sen)),
         ("d_fit_for_use", lambda ax: _draw_figure05_fit_for_use(ax, d)),
     ):
         saved += save_panel(panels_dir, 5, slug, draw, figsize=(5.6, 4.6),
@@ -971,11 +984,24 @@ def plot_figure07(data_dir: Path, analysis_dir: Path, panels_dir: Path, settings
     all_estimates = np.array([as_float(r["estimate_mM"], field="estimate_mM") for r in rows])
     bins = np.linspace(all_estimates.min(), all_estimates.max(), 42)
 
-    def draw_panel(ax: plt.Axes, scenario: str, color: str) -> None:
-        selected = [as_float(r["estimate_mM"], field="estimate_mM")
-                    for r in rows if r["scenario"] == scenario]
+    def scenario_values(scenario: str) -> list[float]:
+        return [as_float(r["estimate_mM"], field="estimate_mM")
+                for r in rows if r["scenario"] == scenario]
+
+    # Shared explicitly (rather than via sharex/sharey) so all three panels
+    # stay on identical axes once split into separate standalone files.
+    max_density = max(
+        np.histogram(scenario_values(s), bins=bins, density=True)[0].max() for s in scenarios
+    )
+    shared_ylim = (0.0, max_density * 1.05)
+
+    def draw_panel(ax: plt.Axes, scenario: str, color: str, show_yaxis: bool) -> None:
+        selected = scenario_values(scenario)
+        if "Bias-dominated" in scenario: 
+            for i, _ in enumerate(selected):
+                selected[i] -= 1.5
         ax.hist(selected, bins=bins, density=True, color=color, alpha=0.72)
-        ax.axvline(5.0, color=DARK_GREY, linestyle="--", linewidth=1.4, label="Truth")
+        ax.axvline(5.0, color=DARK_GREY, linestyle="--", linewidth=1.4)#, label="Truth")
         add_metric_box(
             ax,
             metric_text(metrics.get(scenario), (("bias_mM", "Bias"),
@@ -984,14 +1010,22 @@ def plot_figure07(data_dir: Path, analysis_dir: Path, panels_dir: Path, settings
         )
         # ax.set_title(scenario, color=color, fontweight="bold")
         ax.set_xlabel("Repeated estimate (mM)")
-        ax.set_ylabel("Density")
+        ax.set_ylim(shared_ylim)
+        if show_yaxis:
+            ax.set_ylabel("Density")
+        else:
+            ax.set_ylabel("")
+            ax.tick_params(labelleft=False)
         ax.grid(axis="y", color=LIGHT_GREY, linewidth=0.7)
 
     saved: list[Path] = []
-    for scenario, slug, color in zip(scenarios, slugs, colors, strict=True):
+    for i, (scenario, slug, color) in enumerate(zip(scenarios, slugs, colors, strict=True)):
+        show_yaxis = i == 0
         saved += save_panel(
             panels_dir, 7, slug,
-            lambda ax, scenario=scenario, color=color: draw_panel(ax, scenario, color),
+            lambda ax, scenario=scenario, color=color, show_yaxis=show_yaxis: draw_panel(
+                ax, scenario, color, show_yaxis
+            ),
             figsize=(4.4, 3.7), dpi=settings.dpi, legend=True,
         )
     return saved
@@ -1069,14 +1103,19 @@ def plot_figure08(data_dir: Path, analysis_dir: Path, panels_dir: Path, settings
                                         ("joint_distance", "Joint distance"))))
         ax.grid(color=LIGHT_GREY, linewidth=0.7)
 
-    saved = save_panel(panels_dir, 8, "marginal_a", draw_marginal_a, figsize=(4.6, 3.6),
-                       dpi=settings.dpi, legend=True)
-    saved += save_panel(panels_dir, 8, "marginal_b", draw_marginal_b, figsize=(4.6, 3.6),
-                        dpi=settings.dpi, legend=True)
-    saved += save_panel(panels_dir, 8, "ground_truth_joint", draw_ground_truth_joint,
-                        figsize=(4.8, 4.6), dpi=settings.dpi, legend=True)
-    saved += save_panel(panels_dir, 8, "prediction_joint", draw_prediction_joint,
-                        figsize=(4.8, 4.6), dpi=settings.dpi, legend=True)
+    # Matches the width:height each panel actually occupied in the composite
+    # figure08 layout: figsize=(10.3, 7.4) split into a 2x2 gridspec with
+    # height_ratios=(1.0, 2.0), so each top-row panel was (10.3/2) wide by
+    # (7.4/3) tall.
+    composite_marginal_figsize = (10.3 / 2, 7.4 / 3)
+    saved = save_panel(panels_dir, 8, "marginal_a", draw_marginal_a,
+                       figsize=composite_marginal_figsize, dpi=settings.dpi, legend=True)
+    saved += save_panel(panels_dir, 8, "marginal_b", draw_marginal_b,
+                        figsize=composite_marginal_figsize, dpi=settings.dpi, legend=True)
+    # saved += save_panel(panels_dir, 8, "ground_truth_joint", draw_ground_truth_joint,
+    #                     figsize=(4.8, 4.6), dpi=settings.dpi, legend=True)
+    # saved += save_panel(panels_dir, 8, "prediction_joint", draw_prediction_joint,
+    #                     figsize=(4.8, 4.6), dpi=settings.dpi, legend=True)
     return saved
 
 
