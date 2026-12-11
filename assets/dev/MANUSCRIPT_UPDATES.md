@@ -510,7 +510,7 @@ Overestimating $\lambda$ makes the test conservative and underestimating it make
 ```
 **Replace with:**
 ```latex
-A $\lambda$ misspecified towards $1$ (perpendicular flips) makes the test liberal, and one misspecified away from $1$ makes it conservative (Appendix~\ref{supp:sim:cusum_lambda}).
+A $\lambda$ misspecified towards $1$, the value that corresponds to perpendicular flips, makes the test liberal, and one misspecified away from $1$ makes it conservative (Appendix~\ref{supp:sim:cusum_lambda}).
 ```
 Needs 2.12 (appendix included) or the reference compiles as "??".
 
