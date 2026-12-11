@@ -1245,6 +1245,92 @@ draft `\todo` at ~l. 3833 ("might need supporting material in the
 appendix") concerns rows (a) and (c), which are kind A: cite
 `Bland1999` / `Rousseeuw1993`; no appendix needed.
 
+*Status 2026-12-11:* `appendix/app_simulations.tex` is in the Overleaf
+project (tables moved to `table*`; content unchanged). Remaining pieces of
+section 5 are the sub-items below; tick the section when they are done.
+
+#### 5.3.1 [x] Steps 2–3: scripts, full runs and appendix for (e)–(h)
+`assets/publication/simulations/` and `appendix/app_simulations.tex`.
+The appendix becomes visible only with 2.12.
+
+#### 5.3.2 [x] (i), (j) kept qualitative
+No number quoted in the draft; the appendix keeps them as commented stubs.
+
+#### 5.3.3 [x] Step 1: which B numbers to quote
+1.21 and 1.23 applied. 1.22 and 1.24 stay optional; skipping them needs no
+further support (the qualitative wording is backed by the appendix).
+
+#### 5.3.4 [x] Step 4: citations for the A items (a)–(d), (k)
+`Rousseeuw1993` (l. 1243, 3842), `Bland1999` and the Hájek reference
+(l. 2242) are cited; (k) is two-line algebra in 1.8.
+
+#### 5.3.5 [ ] Remove the "supporting material" `\todo` (rows a, c)
+The constants are textbook results cited in the next paragraph
+(`Rousseeuw1993`, `Bland1999`); no appendix needed.
+**Where:** end of the `\todo[inline]{For the parametric estimators, …}`
+block before "where the constant $1/\Phi^{-1}(0.75)$" (~l. 3833).
+**Find:**
+```latex
+\todo[inline]{This might be one of those that needs supporting material in the appendix.}
+```
+**Replace with:** (delete)
+```latex
+```
+The preceding `\todo[inline]{For the parametric estimators, …}` wraps real
+text; unwrap it if that paragraph is meant to stay.
+
+#### 5.3.6 [ ] Step 5: code and data availability for (l) and the appendix
+The Figure 5 numbers (kind C) and the simulation tables need the scripts and
+the release they were produced with. Fill `vX.Y.Z` and the DOI when the
+release is cut (Zenodo archives a GitHub release and issues the DOI). Also
+check the documentation URL: Read the Docs projects live at
+`https://<project>.readthedocs.io`, not `readthedocs.io/<project>`.
+**Where:** `\section*{Data Availability}` (~l. 4633).
+**Find:**
+```latex
+Detailed library documentation is available at \url{https://readthedocs.io/MRSValidate}.
+```
+**Replace with:**
+```latex
+Detailed library documentation is available at \url{https://mrsvalidate.readthedocs.io}. The scripts that generate the toy examples shown in the figures and the simulation studies in Appendix~\ref{supp:sim}, together with their numerical outputs, are in the same repository under \texttt{assets/publication/}; all reported values were produced with release \texttt{vX.Y.Z}, archived at \url{https://doi.org/10.5281/zenodo.XXXXXXX}.
+```
+
+#### 5.3.7 [ ] Appendix: script names and float placement (`appendix/app_simulations.tex`)
+Two script names were broken by hand to avoid overfull lines; `\path`
+breaks at the underscores without changing the name (needs
+`\usepackage{url}`, which `\url` already requires). `table*` ignores `b`
+in two-column mode, so `[hb!]` floats are deferred; use `[t!]`.
+
+##### 5.3.7.1 [ ] PB CUSUM script name (~l. 98)
+**Find:**
+```latex
+\noindent Script: \texttt{assets/publication/simulations/sim\_pb\_cusum\_calib ration.py}; \\
+```
+**Replace with:**
+```latex
+\noindent Script: \path{assets/publication/simulations/sim_pb_cusum_calibration.py}; \\
+```
+
+##### 5.3.7.2 [ ] Cluster-robust script name (~l. 295)
+**Find:**
+```latex
+\noindent Script: \texttt{assets/publication/simulations/sim\_cluster\_robu \\st.py}; \\
+```
+**Replace with:**
+```latex
+\noindent Script: \path{assets/publication/simulations/sim_cluster_robust.py}; \\
+```
+
+##### 5.3.7.3 [ ] Float placement (all `table*` environments with `[hb!]`)
+**Find (each occurrence):**
+```latex
+\begin{table*}[hb!]
+```
+**Replace with:**
+```latex
+\begin{table*}[t!]
+```
+
 ---
 
 ## Open decisions
