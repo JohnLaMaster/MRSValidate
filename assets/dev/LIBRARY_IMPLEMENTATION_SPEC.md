@@ -748,6 +748,8 @@ For manuscript heteroscedastic limits:
 
 Because the manuscript specifies concentration-dependent bias/dispersion but does not uniquely determine every estimator used to fit those functions, the v1 API must require the conditional models to be explicit in metadata. The reference implementation should use transparent low-order parametric location/scale models and return fitted coefficients and diagnostics rather than concealing the modeling choice.
 
+Implemented (2026-12-11): bias(c) linear in \(c\) (OLS, or Theil–Sen with the median-of-residuals intercept); SD(c) log-linear by default (`scale_model="loglinear"`: OLS or Theil–Sen of \(\log|r_n|\) on \(c\), constants \(e^{(\gamma_E+\log 2)/2}\approx 1.887\) and \(1/\Phi^{-1}(0.75)\approx 1.4826\), zero residuals excluded), with the Bland & Altman (1999) linear absolute-residual model as `scale_model="linear"`. See MANUSCRIPT_UPDATES 1.25 and D5.
+
 Passing–Bablok should be implemented from its pairwise-slope construction rather than approximated by Theil–Sen or OLS. Passing and Bablok's original method is specifically a robust nonparametric procedure for comparing two analytical methods. citeturn10search7turn10search14turn10search17
 
 Given manuscript orientation with reference \(y\) and candidate \(x\):

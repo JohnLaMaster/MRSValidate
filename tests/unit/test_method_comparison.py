@@ -71,7 +71,8 @@ def test_bland_altman_conditional_reports_coefficients():
     ids = _ids(200)
     for location, scale in [("median", "robust_sd"), ("mean", "sd")]:
         r = mc.bland_altman(
-            ref, cand, ids, location=location, scale=scale, conditional=True, ci_method="none"
+            ref, cand, ids, location=location, scale=scale, conditional=True,
+            scale_model="linear", ci_method="none",
         )
         assert r.conditional_bias_coefficients is not None
         assert r.conditional_scale_coefficients is not None
@@ -88,7 +89,8 @@ def test_bland_altman_parametric_conditional_matches_ols():
     ref = rng.uniform(1, 10, 50)
     cand = ref + 0.1 * ref + rng.normal(scale=0.2, size=50)
     r = mc.bland_altman(
-        ref, cand, _ids(50), location="mean", scale="sd", conditional=True, ci_method="none"
+        ref, cand, _ids(50), location="mean", scale="sd", conditional=True,
+        scale_model="linear", ci_method="none",
     )
     d = cand - ref
     b1, b0 = np.polyfit(ref, d, 1)
@@ -104,13 +106,92 @@ def test_bland_altman_robust_conditional_matches_theil_sen():
     rng = np.random.default_rng(5)
     ref = rng.uniform(1, 10, 50)
     cand = ref + rng.standard_t(3, size=50) * 0.2
-    r = mc.bland_altman(ref, cand, _ids(50), ci_method="none")
+    r = mc.bland_altman(ref, cand, _ids(50), scale_model="linear", ci_method="none")
     d = cand - ref
-    b1, b0, _, _ = stats.theilslopes(d, ref)
-    s1, s0, _, _ = stats.theilslopes(np.abs(d - (b0 + b1 * ref)), ref)
+    # Intercept: median of the residuals (manuscript eq. pb_intercept).
+    b1, b0, _, _ = stats.theilslopes(d, ref, method="joint")
+    s1, s0, _, _ = stats.theilslopes(np.abs(d - (b0 + b1 * ref)), ref, method="joint")
     k = 1.0 / stats.norm.ppf(0.75)
     np.testing.assert_allclose(r.conditional_bias_coefficients, (b0, b1))
     np.testing.assert_allclose(r.conditional_scale_coefficients, (s0 * k, s1 * k))
+
+
+def test_bland_altman_loglinear_scale_matches_manual_fits():
+    rng = np.random.default_rng(7)
+    ref = rng.uniform(1, 10, 60)
+    cand = ref + rng.normal(size=60) * 0.1 * np.exp(0.1 * ref)
+    d = cand - ref
+    # Robust: Theil-Sen of log|r| on c, intercept shifted by log(1/Phi^-1(0.75)).
+    r = mc.bland_altman(ref, cand, _ids(60), ci_method="none")
+    assert r.scale_model == "loglinear"
+    b1, b0, _, _ = stats.theilslopes(d, ref, method="joint")
+    resid = np.abs(d - (b0 + b1 * ref))
+    keep = resid > 0
+    g1, g0, _, _ = stats.theilslopes(np.log(resid[keep]), ref[keep], method="joint")
+    np.testing.assert_allclose(r.conditional_scale_coefficients, (g0 - np.log(stats.norm.ppf(0.75)), g1))
+    assert r.meta.configuration["n_zero_residuals_excluded"] == int(np.sum(~keep))
+    sd = np.exp(g0 + g1 * ref) / stats.norm.ppf(0.75)
+    np.testing.assert_allclose(r.conditional_loa_high, b0 + b1 * ref + 1.96 * sd)
+    np.testing.assert_allclose(r.conditional_sd(ref), sd)
+    # Parametric: OLS of log|r| on c, intercept shifted by (gamma_E + log 2) / 2.
+    p = mc.bland_altman(ref, cand, _ids(60), location="mean", scale="sd", ci_method="none")
+    c1, c0 = np.polyfit(ref, d, 1)
+    h1, h0 = np.polyfit(ref, np.log(np.abs(d - (c0 + c1 * ref))), 1)
+    np.testing.assert_allclose(
+        p.conditional_scale_coefficients, (h0 + (np.euler_gamma + np.log(2)) / 2, h1)
+    )
+    assert p.meta.configuration["conditional_scale_model"].startswith("exp(ols_log_abs_residual)")
+
+
+def test_bland_altman_loglinear_constants():
+    z = np.random.default_rng(8).normal(size=2_000_000)
+    # exp(-E log|Z|) and 1/median|Z| for standard normal Z.
+    assert mc._GAUSSIAN_MEAN_LOG_ABS_CORRECTION == pytest.approx(1.8873, abs=1e-4)
+    assert np.exp(-np.mean(np.log(np.abs(z)))) == pytest.approx(mc._GAUSSIAN_MEAN_LOG_ABS_CORRECTION, rel=2e-3)
+    assert 1.0 / np.median(np.abs(z)) == pytest.approx(mc._MAD_CONSISTENCY, rel=2e-3)
+
+
+def test_bland_altman_loglinear_recovers_sd_function():
+    rng = np.random.default_rng(9)
+    n = 4000
+    ref = rng.uniform(1, 12, n)
+    cand = ref + 0.2 + rng.normal(size=n) * 0.15 * np.exp(0.15 * ref)
+    grid = np.array([1.0, 6.0, 12.0])
+    for location, scale in [("median", "robust_sd"), ("mean", "sd")]:
+        r = mc.bland_altman(ref, cand, _ids(n), location=location, scale=scale, ci_method="none")
+        np.testing.assert_allclose(r.conditional_sd(grid), 0.15 * np.exp(0.15 * grid), rtol=0.08)
+
+
+def test_bland_altman_all_zero_residuals_give_zero_sd():
+    ref = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    r = mc.bland_altman(ref, ref + 0.5 * ref, _ids(5), ci_method="none")
+    np.testing.assert_allclose(r.conditional_sd(ref), 0.0)
+    np.testing.assert_allclose(r.conditional_loa_low, r.conditional_loa_high)
+    assert r.meta.configuration["n_zero_residuals_excluded"] == 5
+
+
+def _pointwise_coverage(sd_true, scale_model, n=300, reps=120, seed=10):
+    rng = np.random.default_rng(seed)
+    grid = np.array([1.5, 6.5, 11.5])
+    cov = []
+    for _ in range(reps):
+        ref = rng.uniform(1, 12, n)
+        cand = ref + rng.normal(size=n) * sd_true(ref)
+        r = mc.bland_altman(ref, cand, _ids(n), scale_model=scale_model, ci_method="none")
+        b0, b1 = r.conditional_bias_coefficients
+        low = (b0 + b1 * grid - 1.96 * r.conditional_sd(grid)) / sd_true(grid)
+        high = (b0 + b1 * grid + 1.96 * r.conditional_sd(grid)) / sd_true(grid)
+        cov.append(stats.norm.cdf(high) - stats.norm.cdf(low))
+    return np.mean(cov, axis=0)
+
+
+def test_bland_altman_robust_limits_calibrated_when_scale_model_matches():
+    # Pointwise coverage of the robust 95 % limits at both ends and the
+    # middle of the range, when the SD has the form of the scale model.
+    loglinear = _pointwise_coverage(lambda c: 0.15 * np.exp(0.15 * c), "loglinear")
+    linear = _pointwise_coverage(lambda c: 0.1 + 0.1 * c, "linear")
+    for cov in (loglinear, linear):
+        assert np.all((cov > 0.92) & (cov < 0.975)), cov
 
 
 def test_bland_altman_robust_sd_is_normal_consistent():

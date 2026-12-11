@@ -140,6 +140,21 @@ corresponding manuscript edits are tracked in
   (empirical 2.5/97.5 % limits) and `ci_method="analytic"` (Bland &
   Altman 1999, mean/SD only). New fields for the conditional limits,
   confidence intervals and bands.
+- **Bland-Altman conditional scale model** (scientific-definition
+  change): new `scale_model` argument, default `"loglinear"`: `log SD(c)`
+  linear in `c`, fit to `log|r_n|` by Theil-Sen (robust, x 1.4826) or OLS
+  (parametric, x exp((gamma_E + log 2)/2) ~ 1.887; Harvey 1976). Zero
+  residuals are excluded and counted in
+  `meta.configuration["n_zero_residuals_excluded"]`. `"linear"` keeps the
+  Bland & Altman (1999) absolute-residual model. New
+  `BlandAltmanResult.scale_model` and `.conditional_sd(c)`.
+- **Bland-Altman Theil-Sen intercept** (scientific-definition change,
+  fix): the conditional bias and scale fits now use the median of the
+  residuals, `median(y - slope * x)` (manuscript eq. `pb_intercept`, as in
+  `theil_sen`/`passing_bablok`), instead of scipy's default
+  `median(y) - slope * median(x)`, which forced every fit through the same
+  point and under-covered heteroscedastic limits (about 90 % instead of
+  95 % pointwise at the ends of the range).
 - **Passing-Bablok** (`method_comparison.passing_bablok`): default
   `estimator="passing_bablok_1983"` (average of the two middle slopes for
   even N, S = -1 discarded, +/-inf for equal reference values); the

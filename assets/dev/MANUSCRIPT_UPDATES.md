@@ -668,6 +668,11 @@ the `\noindent where …` sentence.
 Entry in section 4.
 
 #### 1.25.6 [ ] Figure 5 panel B and caption
+*2026-12-11:* regenerated in the repository (log-linear limits, corrected
+intercept). Bias now 0.43 → 1.59 mM, so the caption's "from about 0.4 to
+1.6~mM" and "outside the acceptable limits" still hold; no caption change.
+Remaining: re-upload the PNG (3.1.1 — the version from before 2026-12-11 is
+outdated too).
 After 1.25.8: regenerate the toy outputs and Figure 5; the limits of
 agreement in panel B become curves and the bias line changes slightly
 (intercept convention). Re-check the caption numbers in 3.1.2 ("from about
@@ -677,7 +682,11 @@ agreement in panel B become curves and the bias line changes slightly
 No edit needed: `eqn:median absolute deviation` (the constant-variance robust
 limits) keeps 1.4826 × MAD. Listed so it is not changed by mistake.
 
-#### 1.25.8 [ ] Library (`method_comparison.bland_altman`, `conditional=True`)
+#### 1.25.8 [x] Library (`method_comparison.bland_altman`, `conditional=True`)
+*Done 2026-12-11:* (a), (b), (c), (d), (f); (e) only if D5 → adaptive.
+`scale_model="loglinear"` is the default; `"linear"` keeps the old model.
+New `BlandAltmanResult.scale_model` and `.conditional_sd(c)`;
+`viz.plot_bland_altman` uses it. 331 tests and the doctests pass.
 (a) **Intercept convention (defect, fix regardless of D5).** `_theil_sen`
 returns `median(y) - slope * median(x)`; change to `median(y - slope * x)`,
 as in `theil_sen()`, `passing_bablok()` and `regression.theil_sen`

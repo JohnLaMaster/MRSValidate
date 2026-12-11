@@ -52,6 +52,7 @@ __all__ = [
 BAAxis = Literal["reference", "mean"]
 BALocation = Literal["mean", "median"]
 BAScale = Literal["sd", "robust_sd"]
+BAScaleModel = Literal["loglinear", "linear"]
 BALoAMethod = Literal["normal", "quantile"]
 BACIMethod = Literal["bootstrap", "analytic", "none"]
 RobustSlopeEstimator = Literal["passing_bablok_1983", "theil_sen"]
@@ -65,6 +66,9 @@ _CUSUM_LAMBDA_WARNING_N = 500
 #: Normal-consistency constant for the MAD: ``1 / Phi^{-1}(0.75)``, ~1.4826.
 _MAD_CONSISTENCY = float(1.0 / _stats.norm.ppf(0.75))
 _GAUSSIAN_MEAN_ABS_CORRECTION = float(np.sqrt(np.pi / 2.0))
+#: ``exp(-E[log|Z|])`` for standard normal Z, ``exp((gamma_E + log 2) / 2)``,
+#: ~1.8873: turns an OLS fit of ``log|e|`` into a log standard deviation.
+_GAUSSIAN_MEAN_LOG_ABS_CORRECTION = float(np.exp((np.euler_gamma + np.log(2.0)) / 2.0))
 _BA_QUANTILE_METHOD = "linear"
 _NAN_PAIR = (float("nan"), float("nan"))
 #: Minimum number of valid CUSUM bootstrap replicates for a p-value.
@@ -162,10 +166,12 @@ class BlandAltmanResult(AnalysisResult):
         ``bias(c) = b0 + b1 * c`` model, or None when `conditional` is
         False.
     conditional_scale_coefficients : tuple of (float, float), or None
-        ``(s0, s1)`` intercept and slope of the fitted, consistency
-        corrected ``SD(c) = s0 + s1 * c`` model (already on the SD scale,
-        so the limits are ``bias(c) +/- 1.96 * SD(c)``), or None when
-        `conditional` is False.
+        ``(s0, s1)`` of the fitted, consistency-corrected scale model,
+        already on the SD scale so that the limits are
+        ``bias(c) +/- 1.96 * SD(c)``: ``SD(c) = exp(s0 + s1 * c)`` for
+        ``scale_model="loglinear"`` (``s0 = -inf`` when every residual is
+        zero), ``SD(c) = s0 + s1 * c`` for ``"linear"``. None when
+        `conditional` is False. Use :meth:`conditional_sd` to evaluate it.
     loa_method : {"normal", "quantile"}
         How the constant limits of agreement were formed.
     conditional_loa_low : ndarray of float or None
@@ -225,22 +231,44 @@ class BlandAltmanResult(AnalysisResult):
     conditional_bias_band: tuple[NDArray[np.float64], NDArray[np.float64]] | None = None
     conditional_loa_low_band: tuple[NDArray[np.float64], NDArray[np.float64]] | None = None
     conditional_loa_high_band: tuple[NDArray[np.float64], NDArray[np.float64]] | None = None
+    scale_model: BAScaleModel = "loglinear"
+
+    def conditional_sd(self, c: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Evaluate the fitted conditional ``SD(c)`` at `c`.
+
+        Raises ValueError if no conditional scale model was fitted.
+        """
+        if self.conditional_scale_coefficients is None:
+            raise ValueError("no conditional scale model was fitted (conditional=False)")
+        return _scale_at(self.conditional_scale_coefficients, np.asarray(c, dtype=np.float64), self.scale_model)
+
+
+def _scale_at(coef: tuple[float, float], c: NDArray[np.float64], scale_model: str) -> NDArray[np.float64]:
+    """``SD(c)`` from consistency-corrected scale coefficients."""
+    s0, s1 = coef
+    if scale_model == "linear":
+        return s0 + s1 * c
+    with np.errstate(over="ignore"):
+        return np.exp(s0 + s1 * c)
 
 
 def _theil_sen(y: NDArray[np.float64], x: NDArray[np.float64]) -> tuple[float, float]:
     """Return ``(intercept, slope)`` of a Theil-Sen fit of `y` on `x`.
 
-    Numerically identical to the point estimate of
-    ``scipy.stats.theilslopes(y, x)`` (median of the pairwise slopes over
-    pairs with distinct `x`; intercept ``median(y) - slope * median(x)``,
-    scipy's default ``method="separate"``), without the slope confidence
-    interval that scipy also computes, which dominates the bootstrap cost.
+    The slope is the median of the pairwise slopes over pairs with
+    distinct `x`; the intercept is the median of the residuals
+    ``median(y - slope * x)`` (manuscript eq. ``pb_intercept``; scipy's
+    ``theilslopes(..., method="joint")``), as in :func:`theil_sen` and
+    :func:`passing_bablok`. scipy's default, ``median(y) - slope *
+    median(x)``, forces every fit through the same point and miscalibrates
+    a heteroscedastic scale model. The slope confidence interval that
+    scipy also computes, which dominates the bootstrap cost, is skipped.
     """
     i, j = np.triu_indices(x.shape[0], k=1)
     dx = x[j] - x[i]
     keep = dx != 0
     slope = float(np.median((y[j] - y[i])[keep] / dx[keep]))
-    return float(np.median(y) - slope * np.median(x)), slope
+    return float(np.median(y - slope * x)), slope
 
 
 def _ols_line(y: NDArray[np.float64], x: NDArray[np.float64]) -> tuple[float, float]:
@@ -258,6 +286,7 @@ def _ba_core(
     scale: str,
     loa_method: str,
     conditional: bool,
+    scale_model: str = "loglinear",
     grid: NDArray[np.float64] | None = None,
 ) -> dict:
     """Bland-Altman point estimates for one (possibly resampled) data set."""
@@ -284,6 +313,7 @@ def _ba_core(
         "loa_high": loa_high,
         "bias_coef": None,
         "scale_coef": None,
+        "n_zero_residuals": 0,
     }
     if not conditional:
         return out
@@ -294,24 +324,37 @@ def _ba_core(
         out["scale_coef"] = nan_coef
     else:
         fit_bias = _ols_line if location == "mean" else _theil_sen
+        fit_scale = _ols_line if scale == "sd" else _theil_sen
         b0, b1 = fit_bias(d, x_values)
         abs_resid = np.abs(d - (b0 + b1 * x_values))
-        if scale == "sd":
-            s0, s1 = _ols_line(abs_resid, x_values)
-            k = _GAUSSIAN_MEAN_ABS_CORRECTION
-        else:
-            s0, s1 = _theil_sen(abs_resid, x_values)
-            k = _MAD_CONSISTENCY
         out["bias_coef"] = (b0, b1)
-        out["scale_coef"] = (s0 * k, s1 * k)
+        if scale_model == "linear":
+            k = _GAUSSIAN_MEAN_ABS_CORRECTION if scale == "sd" else _MAD_CONSISTENCY
+            s0, s1 = fit_scale(abs_resid, x_values)
+            out["scale_coef"] = (s0 * k, s1 * k)
+        else:
+            # log|e| = log SD(c) + log|Z|: the error around the scale model
+            # is identically distributed across c. Exact zeros (a robust
+            # fit passes through data points) have no logarithm.
+            nonzero = abs_resid > 0
+            out["n_zero_residuals"] = int(np.sum(~nonzero))
+            if not np.any(nonzero):
+                out["scale_coef"] = (float("-inf"), 0.0)
+            elif np.ptp(x_values[nonzero]) == 0:
+                out["scale_coef"] = (float("nan"), float("nan"))
+            else:
+                # log of exp(-E log|Z|) (OLS) or of 1/median|Z| (Theil-Sen).
+                log_k = np.log(_GAUSSIAN_MEAN_LOG_ABS_CORRECTION if scale == "sd" else _MAD_CONSISTENCY)
+                g0, g1 = fit_scale(np.log(abs_resid[nonzero]), x_values[nonzero])
+                out["scale_coef"] = (g0 + log_k, g1)
 
     b0, b1 = out["bias_coef"]
-    s0, s1 = out["scale_coef"]
-    out["cond_loa_low"] = (b0 + b1 * x_values) - _Z95 * (s0 + s1 * x_values)
-    out["cond_loa_high"] = (b0 + b1 * x_values) + _Z95 * (s0 + s1 * x_values)
+    sd_values = _scale_at(out["scale_coef"], x_values, scale_model)
+    out["cond_loa_low"] = (b0 + b1 * x_values) - _Z95 * sd_values
+    out["cond_loa_high"] = (b0 + b1 * x_values) + _Z95 * sd_values
     if grid is not None:
         bias_grid = b0 + b1 * grid
-        sd_grid = s0 + s1 * grid
+        sd_grid = _scale_at(out["scale_coef"], grid, scale_model)
         out["grid_bias"] = bias_grid
         out["grid_loa_low"] = bias_grid - _Z95 * sd_grid
         out["grid_loa_high"] = bias_grid + _Z95 * sd_grid
@@ -328,6 +371,7 @@ def bland_altman(
     scale: BAScale = "robust_sd",
     loa_method: BALoAMethod = "normal",
     conditional: bool = True,
+    scale_model: BAScaleModel = "loglinear",
     ci_method: BACIMethod = "bootstrap",
     confidence_level: float = 0.95,
     n_bootstrap: int = 2000,
@@ -385,6 +429,12 @@ def bland_altman(
         models of the differences against the chosen `x_axis` (see
         Notes). The constant summaries (`bias`, `scale`, `loa_low`,
         `loa_high`) are always reported as well.
+    scale_model : {"loglinear", "linear"}, default "loglinear"
+        Functional form of the conditional scale model ``SD(c)``.
+        ``"loglinear"`` (the manuscript's choice): ``log SD(c)`` linear in
+        :math:`c`, fit to :math:`\log|r_n|`. ``"linear"``: ``SD(c)``
+        linear in :math:`c`, fit to :math:`|r_n|` (Bland & Altman 1999).
+        Ignored unless `conditional`.
     ci_method : {"bootstrap", "analytic", "none"}, default "bootstrap"
         ``"bootstrap"``: paired percentile bootstrap over
         ``(reference, candidate)`` pairs, recomputing the whole analysis
@@ -424,33 +474,47 @@ def bland_altman(
 
     Notes
     -----
-    When `conditional` is True, two linear fits are made against the
-    chosen axis value :math:`c`:
+    When `conditional` is True, a bias model and a scale model are fit
+    against the chosen axis value :math:`c`:
 
     .. math::
 
         \mathrm{bias}(c) = b_0 + b_1 c, \qquad
-        \mathrm{SD}(c) = s_0 + s_1 c,
+        \mathrm{SD}(c) = \exp(s_0 + s_1 c) \ \text{(log-linear)}
+        \quad\text{or}\quad s_0 + s_1 c \ \text{(linear)},
 
     and the limits of agreement are
-    :math:`\mathrm{bias}(c) \pm 1.96\,\mathrm{SD}(c)`. The bias model
+    :math:`\mathrm{bias}(c) \pm 1.96\,\mathrm{SD}(c)`. With residuals
+    :math:`r_n = d_n - \widehat{\mathrm{bias}}(c_n)`, the bias model
     family follows `location` and the scale model family follows `scale`:
 
     * ``location="mean"``: OLS of :math:`d` on :math:`c`;
-      ``location="median"``: Theil-Sen (:func:`scipy.stats.theilslopes`)
-      of :math:`d` on :math:`c`.
-    * ``scale="sd"``: OLS of :math:`|d - \widehat{\mathrm{bias}}(c)|` on
+      ``location="median"``: Theil-Sen of :math:`d` on :math:`c` (median
+      of pairwise slopes; intercept the median of the residuals).
+    * ``scale_model="loglinear"``: ``scale="sd"``: OLS of
+      :math:`\log|r_n|` on :math:`c`, intercept shifted by
+      :math:`(\gamma_E + \log 2)/2` (for normal errors,
+      :math:`E\log|Z| = -(\gamma_E + \log 2)/2`, so the factor is
+      :math:`\approx 1.887`; Harvey 1976); ``scale="robust_sd"``:
+      Theil-Sen of :math:`\log|r_n|` on :math:`c`, intercept shifted by
+      :math:`-\log 0.6745` (factor :math:`1.4826`; the median of
+      :math:`\log|Z|` is :math:`\log 0.6745`). Residuals equal to zero
+      are excluded from the scale fit and counted in
+      ``meta.configuration["n_zero_residuals_excluded"]``.
+    * ``scale_model="linear"``: ``scale="sd"``: OLS of :math:`|r_n|` on
       :math:`c`, multiplied by :math:`\sqrt{\pi/2}` (for normal errors,
-      :math:`E|e| = \sigma\sqrt{2/\pi}`); ``scale="robust_sd"``: Theil-Sen
-      of :math:`|d - \widehat{\mathrm{bias}}(c)|` on :math:`c`, multiplied
-      by :math:`1/\Phi^{-1}(0.75) \approx 1.4826` (for normal errors the
-      conditional *median* of :math:`|e|` is :math:`0.6745\sigma`).
+      :math:`E|e| = \sigma\sqrt{2/\pi}`); ``scale="robust_sd"``:
+      Theil-Sen of :math:`|r_n|` on :math:`c`, multiplied by
+      :math:`1.4826`. This model is not clipped and can become negative
+      when extrapolated outside the data.
 
-    Mixed combinations (e.g. ``location="median"`` with ``scale="sd"``)
-    simply combine the two rules above. The fitted ``SD(c)`` is a linear
-    model and is not clipped; it can become negative when extrapolated far
-    outside the data. Conditional fits require at least two distinct
-    x-axis values; otherwise the result is ``ResultStatus.UNDEFINED``.
+    On the log scale the error around the scale model is identically
+    distributed across :math:`c`, the setting in which both estimators are
+    consistent, so the log-linear limits are calibrated for normal
+    differences whose SD is log-linear in :math:`c`. Mixed combinations
+    (e.g. ``location="median"`` with ``scale="sd"``) simply combine the
+    rules above. Conditional fits require at least two distinct x-axis
+    values; otherwise the result is ``ResultStatus.UNDEFINED``.
 
     The analytic intervals (Bland & Altman 1999) are
     :math:`\bar d \pm t_{n-1,1-\alpha/2}\, s/\sqrt{n}` for the bias and
@@ -485,7 +549,7 @@ def bland_altman(
     -0.1000 0.7500
     >>> b0, b1 = result.conditional_bias_coefficients
     >>> print(f"{b0:.4f} {b1:.4f}")
-    -0.0500 0.0300
+    -0.0200 0.0300
     >>> result.ci_grid.shape, result.conditional_bias_band[0].shape
     ((50,), (50,))
 
@@ -507,6 +571,7 @@ def bland_altman(
     _check_choice("x_axis", x_axis, ("reference", "mean"))
     _check_choice("location", location, ("mean", "median"))
     _check_choice("scale", scale, ("sd", "robust_sd"))
+    _check_choice("scale_model", scale_model, ("loglinear", "linear"))
     _check_choice("loa_method", loa_method, ("normal", "quantile"))
     _check_choice("ci_method", ci_method, ("bootstrap", "analytic", "none"))
     if loa_method == "quantile" and conditional:
@@ -550,11 +615,12 @@ def bland_altman(
         "conditional_scale_model": (
             None
             if not conditional
-            else (
-                "ols_abs_residual * sqrt(pi/2)"
-                if scale == "sd"
-                else "theil_sen_abs_residual * 1/Phi^-1(0.75)"
-            )
+            else {
+                ("loglinear", "sd"): "exp(ols_log_abs_residual) * exp((gamma_E + log 2)/2)",
+                ("loglinear", "robust_sd"): "exp(theil_sen_log_abs_residual) * 1/Phi^-1(0.75)",
+                ("linear", "sd"): "ols_abs_residual * sqrt(pi/2)",
+                ("linear", "robust_sd"): "theil_sen_abs_residual * 1/Phi^-1(0.75)",
+            }[(scale_model, scale)]
         ),
         "ci_method": ci_method,
         "confidence_level": confidence_level,
@@ -593,6 +659,7 @@ def bland_altman(
             loa_method=loa_method,
             ci_method=ci_method,
             confidence_level=confidence_level,
+            scale_model=scale_model,
         )
 
     settings = {
@@ -601,12 +668,22 @@ def bland_altman(
         "scale": scale,
         "loa_method": loa_method,
         "conditional": conditional,
+        "scale_model": scale_model,
     }
     grid = None
     if conditional and ci_method == "bootstrap":
         x_all = ref if x_axis == "reference" else (ref + cand) / 2.0
         grid = np.linspace(float(np.min(x_all)), float(np.max(x_all)), n_ci_grid)
     point = _ba_core(ref, cand, grid=grid, **settings)
+    if conditional:
+        configuration["n_zero_residuals_excluded"] = (
+            point["n_zero_residuals"] if scale_model == "loglinear" else None
+        )
+        if np.any(np.isnan(point["scale_coef"])):
+            warnings.append(
+                "conditional scale model undefined: fewer than two distinct x-axis values among "
+                "the nonzero residuals"
+            )
 
     bias_ci = loa_low_ci = loa_high_ci = _NAN_PAIR
     bias_band = loa_low_band = loa_high_band = None
@@ -633,7 +710,7 @@ def bland_altman(
             rep = _ba_core(ref[idx], cand[idx], grid=grid, **settings)
             boot_const[b] = (rep["bias"], rep["loa_low"], rep["loa_high"])
             if boot_grid is not None:
-                if np.all(np.isfinite(rep["bias_coef"])):
+                if np.all(np.isfinite(rep["bias_coef"])) and not np.any(np.isnan(rep["scale_coef"])):
                     boot_grid[b, 0] = rep["grid_bias"]
                     boot_grid[b, 1] = rep["grid_loa_low"]
                     boot_grid[b, 2] = rep["grid_loa_high"]
@@ -689,6 +766,7 @@ def bland_altman(
         conditional_bias_band=bias_band,
         conditional_loa_low_band=loa_low_band,
         conditional_loa_high_band=loa_high_band,
+        scale_model=scale_model,
     )
 
 

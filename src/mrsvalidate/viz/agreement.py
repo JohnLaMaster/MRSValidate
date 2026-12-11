@@ -94,10 +94,9 @@ def plot_bland_altman(result: BlandAltmanResult, *, ax: Axes | None = None) -> t
 
     if result.conditional and result.conditional_bias_coefficients is not None:
         b0, b1 = result.conditional_bias_coefficients
-        s0, s1 = result.conditional_scale_coefficients
         x_line = np.linspace(np.min(result.x_values), np.max(result.x_values), 100)
         bias_line = b0 + b1 * x_line
-        scale_line = s0 + s1 * x_line
+        scale_line = result.conditional_sd(x_line)
         ax.plot(x_line, bias_line, "r-", linewidth=1.5, label="bias(c)")
         ax.plot(x_line, bias_line + 1.96 * scale_line, "r--", linewidth=1, label="±1.96·SD(c)")
         ax.plot(x_line, bias_line - 1.96 * scale_line, "r--", linewidth=1)
