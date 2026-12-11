@@ -1297,8 +1297,8 @@ Detailed library documentation is available at \url{https://mrsvalidate.readthed
 
 #### 5.3.7 [ ] Appendix: script names and float placement (`appendix/app_simulations.tex`)
 Two script names were broken by hand to avoid overfull lines; `\path`
-breaks at the underscores without changing the name (needs
-`\usepackage{url}`, which `\url` already requires). `table*` ignores `b`
+breaks at the underscores without changing the name (from the `url`
+package, which `hyperref` loads via `cas-dc.cls`; no new package needed). `table*` ignores `b`
 in two-column mode, so `[hb!]` floats are deferred; use `[t!]`.
 
 ##### 5.3.7.1 [ ] PB CUSUM script name (~l. 98)
