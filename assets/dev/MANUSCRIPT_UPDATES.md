@@ -544,21 +544,40 @@ potentially introducing a slight upward bias.
 potentially introducing a slight upward bias. Because the confidence interval is centred on the biased estimate, it also under-covers: in simulation, nominal 95\,\% intervals covered the true slope in 85--90\,\% of datasets, against 95\,\% for the Theil--Sen interval (Appendix~\ref{supp:sim:cusum_lambda}).
 ```
 
-#### 1.23a [ ] Merge the bias and coverage sentences (follow-up to 1.23)
-After 1.23 the paragraph has two "Because …" sentences, still hedges the
-bias ("can increase", "potentially", "slight") although the next sentence
-shows it, and says both "in simulation" and "\textit{in silico}". The rewrite
-states the bias once, as fact, with the simulated size (slope +0.018 for a
-continuous reference, +0.049 for five levels; true slope 1, n = 150) and
-the coverage that follows from it.
+#### 1.23a [ ] Move the exact-reference caveat after the CI paragraph (follow-up to 1.23)
+After 1.23 the paragraph after `eqn:pb_intercept` criticises "the confidence
+interval" one paragraph before the interval is defined, has two "Because …"
+sentences, still hedges the bias ("can increase", "potentially", "slight")
+although the next sentence shows it, and says both "in simulation" and
+"\textit{in silico}". Fix: end that paragraph at the median definition, and
+put the caveat, stated once as fact with its size (slope +0.018 for a
+continuous reference, +0.049 for five levels; true slope 1, n = 150), after
+the CI paragraph. The new paragraph also says that the paired bootstrap
+alternative does not repair this, since it is centred on the same estimate.
+
+##### 1.23a.1 [ ] Remove the caveat from the `eqn:pb_intercept` paragraph
 **Where:** end of the paragraph after `eqn:pb_intercept` (~l. 4285).
 **Find:**
 ```latex
-Because the shift by $K$ is designed for errors in both methods, it can increase the estimated slope relative to the unshifted median when the reference is exact, potentially introducing a slight upward bias. Because the confidence interval is centered on the biased estimate, it also under-covers: in simulation, nominal 95\,\% intervals covered the true slope in 85--90\,\% of datasets, against 95\,\% for the Theil--Sen interval (Appendix~\ref{supp:sim:cusum_lambda}). Accordingly, in the \textit{in silico} regime, Passing--Bablok regression is retained for comparability, while Theil--Sen regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:theil-sen}) is the primary estimator.
+and $\hat{\beta}_1$ is the slope estimate from Eqn.~\ref{eqn:pb_slope}. Because the shift by $K$ is designed for errors in both methods, it can increase the estimated slope relative to the unshifted median when the reference is exact, potentially introducing a slight upward bias. Because the confidence interval is centered on the biased estimate, it also under-covers: in simulation, nominal 95\,\% intervals covered the true slope in 85--90\,\% of datasets, against 95\,\% for the Theil--Sen interval (Appendix~\ref{supp:sim:cusum_lambda}). Accordingly, in the \textit{in silico} regime, Passing--Bablok regression is retained for comparability, while Theil--Sen regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:theil-sen}) is the primary estimator.
 ```
 **Replace with:**
 ```latex
-The shift by $K$ is designed for errors in both methods. When the reference is exact, as in the \textit{in silico} regime, it biases the slope upward, and because the confidence interval is centered on the biased estimate, the interval under-covers. In Appendix~\ref{supp:sim:cusum_lambda}, the slope was overestimated by 0.018 for a continuous reference and by 0.049 for a reference with five distinct levels (true slope 1), and nominal 95\,\% intervals covered the true slope in 85--90\,\% of datasets, against 95\,\% for the Theil--Sen interval. Passing--Bablok regression is therefore retained in this regime only for comparability, and Theil--Sen regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:theil-sen}) is the primary estimator.
+and $\hat{\beta}_1$ is the slope estimate from Eqn.~\ref{eqn:pb_slope}.
+```
+
+##### 1.23a.2 [ ] Add the caveat as its own paragraph after the CI paragraph
+**Where:** end of the paragraph "Confidence intervals follow Passing and
+Bablok…" (~l. 4287), before "The reference values of interest are".
+**Find:**
+```latex
+A paired bootstrap interval (Section~\ref{sec:perf:subsec:bootstrap}) is a distribution-free alternative when the rank-based approximation is in doubt, for example for small $N$.
+```
+**Replace with:**
+```latex
+A paired bootstrap interval (Section~\ref{sec:perf:subsec:bootstrap}) is a distribution-free alternative when the rank-based approximation is in doubt, for example for small $N$.
+
+The shift by $K$ is designed for errors in both methods. When the reference is exact, as in the \textit{in silico} regime, it biases the slope upward, and because both the rank-based and the bootstrap intervals are centered on the biased estimate, they under-cover. In Appendix~\ref{supp:sim:cusum_lambda}, the slope was overestimated by 0.018 for a continuous reference and by 0.049 for a reference with five distinct levels (true slope 1), and nominal 95\,\% rank-based intervals covered the true slope in 85--90\,\% of datasets, against 95\,\% for the Theil--Sen interval. Passing--Bablok regression is therefore retained in this regime only for comparability, and Theil--Sen regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:theil-sen}) is the primary estimator.
 ```
 
 ### 1.24 [ ] Cluster-robust correction: quote the simulated rejection rates (optional)
