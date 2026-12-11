@@ -601,6 +601,106 @@ If D4 is decided as "CR2 always", the CR1 sentence of 2.7 changes too (see D4).
 
 ---
 
+### 1.25 [ ] Regression-based limits of agreement: log-linear scale model (Regression-Based Limits of Agreement)
+Decided 2026-12-11: model the standard deviation of the differences as
+log-linear in $c$, in both the parametric and the robust branch (option 2).
+Library work is in 1.25.8; the choice between a fixed log-linear model and
+an adaptive one is D5.
+
+**Correction to the earlier motivation.** The 90 % coverage quoted for the
+linear Theil–Sen scale model came mostly from a library defect, not from the
+linear form: the private `_theil_sen` used by `bland_altman` sets the
+intercept to `median(y) - slope * median(x)` (scipy's `method="separate"`),
+whereas the manuscript defines it as the median of the residuals
+(`eqn:pb_intercept`; Theil–Sen subsection). With the manuscript's intercept,
+a linear scale model covers 93–96.5 % at every concentration when the SD is
+linear in $c$ (see D5). The log-linear model is still exact when the SD is
+log-linear and keeps $\hat\sigma_d(c)$ positive; it is not a fix for the
+defect, which 1.25.8 (a) fixes regardless.
+
+#### 1.25.1 [x] Scale-model paragraph
+Applied on Overleaf 2026-12-11 (text below, for the record):
+```latex
+For the parametric estimators, $\hat{\beta}(c)$ is obtained by ordinary least squares regression of $d_n$ on $c_n$, and the scale by least squares regression of $\log\lvert r_n\rvert$, with $r_n = d_n - \hat{\beta}(c_n)$, on $c_n$, so that $\hat{\sigma}_d(c) = 1.887\,\exp(\hat{\gamma}_0 + \hat{\gamma}_1 c)$; the constant $\exp\{(\gamma_E + \log 2)/2\} \approx 1.887$ corrects for the mean of $\log\lvert Z\rvert$ under conditional normality~\cite{Harvey1976}. For the robust estimators (Section~\ref{sec:Reg:subsec:comparison:subsubsec:ba:robust}), both regressions use the Theil--Sen estimator and $\hat{\sigma}_d(c) = 1.4826\,\exp(\hat{\gamma}_0 + \hat{\gamma}_1 c)$, since the median of $\log\lvert Z\rvert$ is $\log 0.6745$. Modeling the logarithm of the absolute residuals makes the error around the scale model identically distributed across $c$, the setting in which both estimators are consistent, and keeps $\hat{\sigma}_d(c)$ positive. Residuals equal to zero are excluded from the scale fit.
+```
+If it is still inside `\todo[inline]{…}`, remove the wrapper and its closing
+`}`.
+
+#### 1.25.2 [ ] Interpretation of $\hat\gamma_1$
+**Where:** end of the paragraph in 1.25.1.
+**Find:**
+```latex
+Residuals equal to zero are excluded from the scale fit.
+```
+**Replace with:**
+```latex
+Residuals equal to zero are excluded from the scale fit. Under this model, $\exp(\hat{\gamma}_1)$ is the factor by which the standard deviation of the differences changes per unit of $c$; $\hat{\gamma}_1 = 0$ corresponds to constant variance, and the limits of agreement are curved rather than straight lines.
+```
+
+#### 1.25.3 [ ] Default functional form
+**Where:** first paragraph of "Regression-Based Limits of Agreement", after
+the equation (~l. 3830).
+**Find:**
+```latex
+A linear model in $c$ is used as the default, with residual diagnostics used to assess adequacy.
+```
+**Replace with:**
+```latex
+By default, the bias is modeled as linear in $c$ and the standard deviation as log-linear in $c$, and adequacy is assessed from residual diagnostics, in particular a plot of $\log\lvert r_n\rvert$ against $c_n$.
+```
+
+#### 1.25.4 [ ] Equation: show the scale model
+Optional. `equations/eqn_ba_loa_heteroscedastic.tex` shows only
+$\hat\beta(c) \pm 1.96\,\hat\sigma_d(c)$; the log-linear form is defined in
+the text (1.25.1). If a displayed form is wanted:
+**Find:**
+```latex
+    \widehat{\mathrm{LoA}}(c) = \hat{\beta}(c) \pm 1.96\,\hat{\sigma}_d(c)
+```
+**Replace with:**
+```latex
+    \widehat{\mathrm{LoA}}(c) = \hat{\beta}(c) \pm 1.96\,\hat{\sigma}_d(c), \qquad \hat{\sigma}_d(c) = k\,\exp(\hat{\gamma}_0 + \hat{\gamma}_1 c)
+```
+with "where $k$ is the normal-consistency constant given below" added to
+the `\noindent where …` sentence.
+
+#### 1.25.5 [ ] Bibliography: `Harvey1976`
+Entry in section 4.
+
+#### 1.25.6 [ ] Figure 5 panel B and caption
+After 1.25.8: regenerate the toy outputs and Figure 5; the limits of
+agreement in panel B become curves and the bias line changes slightly
+(intercept convention). Re-check the caption numbers in 3.1.2 ("from about
+0.4 to 1.6~mM") against `figure05_ba_curves.csv`, re-upload the PNG (3.1.1).
+
+#### 1.25.7 [ ] Robust subsection: constant-variance case unchanged
+No edit needed: `eqn:median absolute deviation` (the constant-variance robust
+limits) keeps 1.4826 × MAD. Listed so it is not changed by mistake.
+
+#### 1.25.8 [ ] Library (`method_comparison.bland_altman`, `conditional=True`)
+(a) **Intercept convention (defect, fix regardless of D5).** `_theil_sen`
+returns `median(y) - slope * median(x)`; change to `median(y - slope * x)`,
+as in `theil_sen()`, `passing_bablok()` and `regression.theil_sen`
+(`method="joint"`). Affects the conditional bias line and the scale line.
+(b) **Log-linear scale model.** New `scale_model` argument, `"loglinear"`
+(default) and `"linear"` (current behaviour, kept for comparison):
+parametric: OLS of $\log|r_n|$ on $c_n$, $\hat\sigma_d(c) = e^{(\gamma_E + \log 2)/2}\exp(\hat\gamma_0 + \hat\gamma_1 c)$, constant 1.88726;
+robust: Theil–Sen (median-of-residuals intercept) of $\log|r_n|$ on $c_n$, constant $1/\Phi^{-1}(0.75)$.
+Exclude $r_n = 0$ from the scale fit and record how many were excluded in
+`meta.warnings`. The bootstrap bands refit the full analysis, so they need
+no change beyond using the new model.
+(c) **Configuration and docs.** Update `conditional_scale_model` strings,
+the `bland_altman` docstring (remove "SD(c) … can become negative" for the
+log-linear model), `LIBRARY_IMPLEMENTATION_SPEC.md`, CHANGELOG.
+(d) **Tests.** Unit tests for both constants (large-$n$ recovery of a known
+$\sigma(c)$); a coverage test: log-linear truth → pointwise coverage of the
+95 % limits within Monte Carlo error at the ends of the range; linear truth
+with the linear model and the fixed intercept → likewise.
+(e) If D5 is decided as adaptive: the selection step inside `_ba_core`, so
+that the bootstrap repeats it in every resample.
+(f) Regenerate the toy outputs (`compute_toy_analysis.py`, then the figure
+scripts) → 1.25.6.
+
 ## 2. New text needed (library behavior the manuscript does not yet describe)
 
 ### 2.1 [x] ECWAS critical values — new paragraph after `eqn:funato` (Distributional Similarity, "Hypothesis Tests for DL-Based Studies")
@@ -1118,10 +1218,24 @@ All *(verify)*.
   booktitle = {Proceedings of the Royal Netherlands Academy of Sciences},
   volume    = {53}, pages = {1397--1412}, year = {1950}
 }
+@article{Harvey1976,
+  author  = {Harvey, Andrew C.},
+  title   = {Estimating Regression Models with Multiplicative Heteroscedasticity},
+  journal = {Econometrica},
+  volume  = {44}, number = {3}, pages = {461--465}, year = {1976},
+  doi     = {10.2307/1913974}
+}
+@article{Vuong1989,
+  author  = {Vuong, Quang H.},
+  title   = {Likelihood Ratio Tests for Model Selection and Non-Nested Hypotheses},
+  journal = {Econometrica},
+  volume  = {57}, number = {2}, pages = {307--333}, year = {1989},
+  doi     = {10.2307/1912557}
+}
 ```
 Cited by: `Durbin1973`, `Stute1998` → 2.4 (draft l. 4261); `Efron1987` → BCa
 sentence (draft l. 1075); `Morris2019` → Monte Carlo SE convention in the
-simulation supplement (`assets/publication/simulations/supplement_simulations.tex`); `Theil1950b`, `Theil1950c` → 1.12.8 (draft l. 4269).
+simulation supplement (`assets/publication/simulations/supplement_simulations.tex`); `Theil1950b`, `Theil1950c` → 1.12.8 (draft l. 4269); `Harvey1976` → 1.25.1; `Vuong1989` → D5, only if the formal test is mentioned.
 `Sen1968`, `Theil1950` and `Rousseeuw1993` above are already in
 `mybibliography.bib`; skip them (but fix the `Theil1950` title typos, 1.12.8).
 Only if the cluster-bootstrap alternative in D1 is adopted: `Owen2007`.
@@ -1461,3 +1575,35 @@ estimator (CR2) … is used" with "The bias-reduced estimator (CR2) … is
 used", delete the CR1 sentence, and change the library default in
 `mixed_effects.py`.
 
+**D5. [ ] Scale model of the regression-based limits of agreement: fixed log-linear or adaptive.**
+Context: 1.25. Exploratory simulation 2026-12-11 (robust branch, Theil–Sen
+with the median-of-residuals intercept, $c \sim \mathcal U(1, 12)$, normal
+differences, 300 datasets per cell; pointwise coverage of nominal 95 %
+limits at $c$ = 1.5 / 6.5 / 11.5; script
+`scratchpad/scale/sim3.py`, not yet in the repository):
+
+| True SD(c) | n | linear | log-linear | adaptive |
+|---|---|---|---|---|
+| constant 0.5 | 300 | 94.3 / 94.8 / 94.9 | 94.2 / 94.8 / 95.0 | 94.2 / 94.8 / 94.9 |
+| 0.1 + 0.1c | 300 | 96.1 / 94.4 / 93.6 | 98.2 / 91.8 / 97.2 | 97.1 / 93.3 / 95.0 |
+| 0.08c | 300 | 96.5 / 94.1 / 93.3 | 99.3 / 89.9 / 97.9 | 97.4 / 93.0 / 94.4 |
+| 0.15 e^{0.15c} | 300 | 90.3 / 96.5 / 89.3 | 94.5 / 94.6 / 94.2 | 93.4 / 95.1 / 92.6 |
+| 0.8 − 0.05c | 300 | 93.7 / 94.5 / 95.6 | 96.4 / 93.1 / 96.6 | 95.0 / 93.8 / 96.1 |
+| 0.15 e^{0.15c} | 100 | 87.1 / 96.1 / 88.7 | 93.4 / 94.1 / 93.7 | 91.5 / 94.9 / 91.5 |
+
+"Adaptive" picks, per dataset, the model whose standardized log residuals
+have the smallest spread of tertile medians. Each fixed model is calibrated
+when it matches the truth and off by 3–5 points at the ends when it does
+not; adaptive selection lands in between and never matches the correct
+fixed model, because with $n \le 300$ over this range the two shapes are
+hard to tell apart. Options: (a) fixed log-linear (as now on Overleaf;
+simplest; exact for log-linear SD; positive SD); (b) adaptive (closer to
+nominal on average; selection must be inside the bootstrap; harder to
+describe); (c) fixed linear with the corrected intercept (matches Bland &
+Altman 1999; can go negative at extrapolation). Formal tests exist for the
+parametric branch (both are normal models with two scale parameters, so
+compare their maximised likelihoods; Vuong's test gives a $p$-value for
+non-nested models~\cite{Vuong1989}); there is no standard rank-based test
+for the robust branch. Recommendation: (a), plus the $\log\lvert r_n\rvert$
+diagnostic plot (1.25.3). If a coverage claim is quoted, add a script and
+appendix subsection (section 5, kind B).
