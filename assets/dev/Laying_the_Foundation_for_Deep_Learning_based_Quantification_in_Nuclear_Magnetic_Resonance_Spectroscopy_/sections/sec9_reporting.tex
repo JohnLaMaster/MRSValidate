@@ -1,0 +1,30 @@
+% \section{Community Reporting and Reproducibility}\label{sec:comm reporting}
+% % To the benefit of reproducibility and readability in support of open science, several key practices are recommended. First is the publishing of containerized, such as docker, scripted models to persistent online repositories. This ensures the models can be downloaded and run without re-implementation, which is particularly desirable when models are built with different development frameworks or use specialized implementations. An interface where the pretrained models are callable from the command line, accompanied by a README file specifying the model's input and output requirements, is crucial. Including a log file description of the model along with a template data loader can significantly boost reproducibility by serving as a reference. Linking forkable repositories to MRSHub is another practice we endorse. 
+
+% % Additionally, uploading a baseline of at least two complementary script files - one to re-train or load a model pre-trained with the original dataset and the second one to train a model with customizable input and output dimensions on a new dataset and run new inference - ensures both flexibility in exploring the model's capabilities and facilitates its deployment. This is crucial, especially for models that are not strictly shared in open source formats but rather in a limited open access policy. Managing these models via version control allows for updates and flexibility upon the release of newer versions. We also believe that providing evaluation code for plotting and scoring would be highly beneficial for the community in the spirit of transparency and favoring reproducibility. If data are available for sharing, pairing them with a log file explaining the data is essential. It is important to report the datasets used for training and testing, as this helps delineate the model's working regime and identify the conditions under which the model is reliable and where its robustness tends to diminish.
+
+% Reproducibility requires standardized dissemination of models, code, and evaluation pipelines. We recommend distributing containerized implementations (e.g., Docker) via persistent repositories to ensure framework-independent execution. Command-line interfaces with documented input/output specifications and example data loaders facilitate reproducibility.
+
+% At minimum, repositories should include: (i) scripts for training or loading pretrained models, (ii) scripts enabling retraining with customizable input/output dimensions, and (iii) inference pipelines. Version control must track architectural and dataset changes. Providing evaluation scripts for metric computation and figure generation would further enhance transparency.
+
+% When permissible, datasets should be shared with detailed metadata describing acquisition, preprocessing, and annotation protocols. \textit{In vivo} datasets should be published with their MRSinMRS datasheets \cite{} and synthetic data should have its MRSsynMRS datasetsheet \cite{LaMaster2026}. Explicit reporting of training, validation, and test distributions delineates the operational regime of the model and clarifies expected generalization boundaries.
+
+
+% \section{\textcolor{red}{Community Reporting and Reproducibility}}
+\section{Reporting and Reproducibility}
+\label{sec:comm reporting}
+Reproducible research in \DL-based \MRS requires standardized dissemination of models, code, and evaluation pipelines. Containerized implementations, such as Docker images, hosted in persistent, publicly accessible repositories help ensure 
+% framework-independent execution 
+consistent execution across computing environments 
+and long-term usability. To further facilitate reuse, models should provide command-line interfaces with clearly documented input and output specifications, accompanied by example data loaders and minimal working examples.
+
+Repositories should, at minimum, include: i) scripts for training models from scratch and, when available, loading pretrained weights; ii) %scripts that enable retraining with customizable input and output dimensions to accommodate new datasets; 
+the configuration and scripts required to reproduce training and, where supported, adapt the model to new datasets via customizable input and output dimensions; 
+and iii) complete inference pipelines for deployment. Architectural modifications and dataset revisions should be tracked through version control to ensure transparency across development stages. Inclusion of evaluation scripts for metric computation and figure generation further strengthens methodological clarity and enables independent verification of reported results.
+
+Whenever permitted by ethical and legal constraints, datasets should be shared alongside comprehensive metadata detailing acquisition parameters, preprocessing steps, and annotation protocols. For \textit{in vivo} datasets, publication of accompanying MRSinMRS datasheets \cite{Lin2021} is recommended, whereas synthetic datasets should include MRSsynMRS dataset sheets \cite{LaMaster2026}. Whether \textit{in vivo} or synthetic data is used, explicit reporting of the 
+% statistical distributions underlying 
+parameter ranges and empirical or sampling distributions represented in 
+the training, validation, and test sets is essential, as 
+% it defines the operational regime of the model and delineates its expected generalization boundaries.
+these define the characterized data domain and provide the context required to interpret model generalization and failure outside that domain.

@@ -1,0 +1,347 @@
+\section{Metrics \& Statistics Definitions}\label{app:stats}
+
+The definitions provided below are widely available in textbook and research literature. These terms were selected based on their relevance to the topics discussed in this work. Explanations and accompanying equations, where applicable, are presented here to provide a singular resource to help help understand the main text and that can be used as a quick reference.
+
+\begin{description}
+\item[Agreement]
+Agreement evaluates whether two different methods or instruments yield the same absolute values for the same subject. The two variables must be measured on the same scale and in the same unit. The ideal relationship is a strict $1:1$ identity. 
+
+\item[Association]
+Association evaluates whether two variables move together in a predictable pattern, often measured by correlation. The two variables do not need to have the same values, nor do they need to be measured in the same unit.
+
+% \item[Bias]
+% The term carries two related but distinct meanings. In statistical estimation, bias is the systematic component of error: the expected deviation of an estimator from the true parameter value, $\mathrm{Bias}(\hat{\theta}) = \mathbb{E}[\hat{\theta}] - \theta$~\cite{Walpole2012}. An estimator is unbiased if this quantity is zero. In regression, a non-zero intercept is a canonical example of additive bias. Refer to \autoref{app:dl} for the deep learning definition.
+
+% \item[Bias, constant]
+% Constant bias is an additive systematic error that has the same magnitude and direction across the measurement range. It shifts all estimates by approximately the same amount, independent of the true value. In the linear regression model $y = mx + b$, constant bias is represented by a non-zero intercept $b$ when the ideal identity relationship is $y = x$.
+
+% \item[Bias, fixed]
+% Fixed bias is a systematic offset between two methods or instruments that does not depend on the magnitude of the measured quantity. It is often used synonymously with constant bias in method comparison studies. To avoid ambiguity, we use fixed bias only when referring to a method-level offset between paired measurements, whereas constant bias refers to the additive error term in a statistical or regression model.
+
+% \item[Bias, proportional]
+% Proportional bias is a systematic error that changes with the magnitude of the measured quantity. It occurs when estimates are increasingly overestimated or underestimated as the true value increases. In the linear regression model $y = mx + b$, proportional bias is represented by deviation of the slope $m$ from the identity slope $m = 1$.
+
+% \item[Bias, random/probabilistic]
+% Random or probabilistic bias describes systematic error in the expected prediction of a probabilistic model. It is distinct from random noise, which has zero expected value. For a predictive distribution $p(\hat{y} \mid x)$, probabilistic bias is present when the expected prediction $\mathbb{E}[\hat{y} \mid x]$ differs systematically from the true value $y$.
+\item[Bias]
+The term carries two related but distinct meanings. In statistical estimation, bias is the systematic component of error: the expected deviation of an estimator from the true parameter value, $\mathrm{Bias}(\hat{\theta}) = \mathbb{E}[\hat{\theta}] - \theta$~\cite{Walpole2012}. An estimator is unbiased if this quantity is zero. In empirical method comparison specifically, systematic bias is estimated from the location of the distribution of pairwise differences, using, for example, the mean or a robust median-based estimator. In regression, a non-zero intercept is a canonical example of additive bias. Refer to \autoref{app:dl} for the deep learning definition.
+
+\item[Bias, conditional]
+Conditional bias, also known as random or probabilistic bias, is the systematic error of an estimator at a specified value or set of conditions. For a probabilistic predictor, it can be expressed as the difference between the expected prediction and the corresponding target value $\mathbb{E}[\hat{y} \mid x] \neq y$. It remains a form of estimator bias and is distinct from the random variability represented by the predictive distribution.
+
+\item[Bias, constant]
+Constant bias is an additive systematic error that has the same magnitude and direction across the measurement range. It shifts all estimates by approximately the same amount, independent of the magnitude of the reference measurement. In the linear regression model $x = my + b$, constant bias is represented by a non-zero intercept $b$ when the ideal identity relationship is $x = y$. In this work, the term is used primarily in method-comparison analyses to describe a systematic additive disagreement between the candidate and reference methods that is independent of measurement magnitude.
+
+\item[Bias, fixed]
+Fixed bias is a systematic additive error that does not depend on the magnitude of the target value and is represented by a non-zero regression intercept. In this work, the term is used in the general characterization of predictive performance, whereas \textit{constant bias} is used for the corresponding additive effect in method-comparison analyses.
+
+\item[Bias, proportional]
+Proportional bias is a systematic error that changes with the magnitude of the measured quantity. It occurs when estimates are increasingly overestimated or underestimated as the reference value increases. In the linear regression model $x = my + b$, proportional bias is represented by deviation of the slope $m$ from the identity slope $m = 1$.
+
+\item[Bonferroni Correction]
+When conducting $m$ simultaneous hypothesis tests at a family-wise significance level $\alpha$, the Bonferroni correction sets the per-test threshold to $\alpha / m$. This bounds the probability of at least one false positive, or Type~I error, across the family of tests~\cite{Dunn1961}. The correction is conservative when tests are positively correlated. Alternatives such as Holm's step-down procedure \cite{Holm1979} offer greater power while maintaining family-wise error control.
+
+\item[Bootstrapping]
+Bootstrapping is a resampling procedure that draws $B$ samples of size $n$ with replacement from the observed data to empirically approximate the sampling distribution of a statistic~\cite{Efron1979, Mooney1993}. It enables estimation of standard errors, bias, and confidence intervals without parametric distributional assumptions. It is particularly useful when the analytical distribution of a complex estimator, such as a deep learning model, is intractable.
+
+\item[Churn]
+Churn, proposed by Milani Fard et al.~\cite{MilaniFard2016}, quantifies paired prediction disagreements between two models. It measures how much improvement arises from correcting previously wrong predictions rather than from net accuracy gains alone. A model may improve overall performance while still regressing on a substantial fraction of samples. Churn isolates this instability.
+
+\item[Clinical Effect]
+A clinical effect is the magnitude of a difference or association deemed meaningful in a clinical or applied context, distinct from statistical significance. It is defined by domain-specific thresholds rather than $p$-values. A result may be statistically significant yet clinically irrelevant, or clinically meaningful yet statistically underpowered.
+
+\item[Coefficient of Determination ($R^2$)]
+The coefficient of determination is the proportion of variance in the dependent variable explained by the model. It is defined as:
+\begin{equation*}
+R^2 = 1 - \frac{SS_\textnormal{res}}{SS_\textnormal{tot}} \in (-\infty, 1],
+\end{equation*}
+where $SS_\textnormal{res} = \sum(y_i - \hat{y}i)^2$ and $SS\textnormal{tot} = \sum(y_i - \bar{y})^2$. Values close to $1$ indicate high explanatory power, whereas negative values arise when the model performs worse than a horizontal mean line. For simple linear regression through the origin, $R^2 = r^2$, where $r$ is Pearson's correlation coefficient.
+
+\item[Coefficient of Variation (CV)]
+The coefficient of variation is a dimensionless measure of relative dispersion. It expresses the standard deviation as a fraction of the mean:
+\begin{equation*}
+\textnormal{CV} = \frac{\sigma}{\mu}.
+\end{equation*}
+The CV facilitates comparison of variability across metabolites with different concentration scales. It is undefined or unstable for distributions with means close to zero.
+
+\item[Concise Score ($r^3$)]
+The concise score is a composite scalar proposed by Rizzo et al.~\cite{Rizzo2023}. It is defined as the product of the ordinary least-squares regression slope $b$ and the coefficient of determination $R^2$:
+\begin{equation*}
+r^3 = b \cdot R^2.
+\end{equation*}
+When Pearson's $r$ is used as the slope on standardized data, this reduces to $r \cdot r^2 = r^3$. The concise score captures both the linearity of the mapping, represented by the slope, and the explained variance, represented by $R^2$. This reduces the number of reported scalar metrics. Desirable values approach $\pm 1$, and the sign indicates the direction of the relationship.
+
+\item[Confidence Interval (CI)]
+A confidence interval is an interval $[\hat{\theta}_L, \hat{\theta}_U]$ constructed such that, under repeated sampling, $(1 - \alpha) \times 100\%$ of such intervals contain the true parameter $\theta$. The confidence level is a property of the procedure, not a posterior probability for a single realized interval. The latter interpretation requires Bayesian credible intervals.
+
+\item[Cram\'{e}r--Rao Lower Bound (CRLB)]
+The Cram\'{e}r--Rao low\-er bound defines the theoretical minimum variance, i.e. precision, of any unbiased estimator of a scalar parameter $\theta$~\cite{Cramer1946, Fisher1922}. It is given by:
+\begin{equation*}
+    \mathrm{Var}(\hat{\theta}) \geq \mathcal{I}(\theta)^{-1} = \frac{\sigma^2}{\sum_{n=1}^{N} \left( \frac{\partial s[n](\theta)}{\partial \theta} \right)^2},
+\end{equation*}
+where $\mathcal{I}(\theta)$ is the Fisher information, $\sigma^2$ is the variance of the additive white Gaussian noise, and $s[n](\theta)$ is the deterministic signal sampled over $n \in N$ total data points. In MRS, fitting algorithms such as LCModel and INSPECTOR report CRLBs (relative and absolute values, respectively) as standard deviations, which provide per-voxel indices of quantification precision. CRLBs are lower bounds on achievable uncertainty, not estimates of actual fitting error.
+
+\item[Critical Region]
+The critical region is the set of values of the test statistic for which the null hypothesis $H_0$ is rejected. It is constructed such that, under $H_0$, the probability of the test statistic falling within this region equals the significance level $\alpha$.
+
+\item[Critical Value]
+The critical value is the boundary of the critical region. It is the value of the test statistic beyond which $H_0$ is rejected at the pre-specified significance level $\alpha$. The critical value is determined by the null distribution of the test statistic and the chosen $\alpha$.
+
+\item[Cross-validation]
+A model evaluation procedure in which the dataset is partitioned into $k$ folds; the model is trained on $k-1$ folds and evaluated on the remaining fold, cycling through all $k$ folds~\cite{Arlot2010}. The $k$ evaluation scores are averaged to produce a more reliable performance estimate than a single train-test split, particularly for small datasets.
+
+\item[Distribution]
+A mathematical function that describes the probability of all possible outcomes of a random variable, providing a complete characterization of the process or sample. 
+
+\item[Distributional Concordance Coefficient ($C_b$)]
+The distributional concordance coefficient is the bias-correction factor in Lin's concordance correlation coefficient $\rho_C$. It is defined as $C_b = \rho_C / r$~\cite{Lin1989}, or equivalently as:
+\begin{equation*}
+C_b = \frac{2}{\frac{\sigma_x}{\sigma_y} + \frac{\sigma_y}{\sigma_x} + \frac{(\mu_x - \mu_y)^2}{\sigma_x \sigma_y}},
+\end{equation*}
+where $\mu$ and $\sigma$ are the means and standard deviations of the two samples. $C_b \in (0, 1]$, with $C_b = 1$ when the two distributions have identical means and variances. It scales down Pearson's $r$ to penalize location and scale discordance.
+
+\item[Equivalence Testing]
+Equivalence testing is a framework that inverts the conventional null and alternative hypotheses. Here, $H_0$ asserts that the absolute difference exceeds a pre-specified equivalence margin $\delta$, and rejection of $H_0$ constitutes statistical evidence of practical equivalence~\cite{Schuirmann1987}. The standard implementation is the two one-sided tests procedure from Schuirmann \cite{Schuirmann1987}, which requires both one-sided confidence bounds to fall within $[-\delta, +\delta]$. Equivalence testing is relevant when the goal is to demonstrate non-inferiority or interchangeability rather than a difference.
+
+\item[Fisher Information]
+Fisher information quantifies how much information an observable random variable, $X$, carries about an unknown parameter $\theta$. For a likelihood $p(\mathcal{x};\theta)$, it is defined as:
+\begin{equation*}
+    \mathcal{I}(\theta) = \mathbb{E}\left[\left(\frac{\partial \log p(X;\theta)}{\partial \theta}\right)^{2}\right]
+\end{equation*}
+Under standard smoothness and regularity conditions, meaning, where each $x \in \mathcal{X}$, the likelihood $p(x;\theta)$ is differentiable with respect to $\theta$, this can also be written as:
+\begin{equation*}
+    \mathcal{I}(\theta) = -\mathbb{E}\left[\frac{\partial^2 \log p(X;\theta)}{\partial \theta^2}\right].
+\end{equation*}
+It quantifies the expected curvature of the log-likelihood with respect to $\theta$~\cite{Fisher1922}, and its reciprocal is the Cram\'{e}r--Rao lower bound on the variance of any unbiased estimator of $\theta$. Higher Fisher information corresponds to greater sensitivity of the data to the parameter and tighter achievable precision. 
+
+\item[Fit Quality Number (FQN)]
+The fit quality number is a sample-wise scalar summary of spectral fit quality recommended by Near et al.~\cite{Near2021}. It is derived from the ratio of the variance of fit residuals to the noise level. Descriptive statistics of the \FQN over a cohort, such as the median and \IQR, provide population-level characterization of fitting performance and can flag systematic model misspecification or outliers.
+
+\item[Heteroscedasticity] 
+Heteroscedasticity means that the residuals, or error terms, of a regression model do not have constant variance across the parameter space. In this context, heteroscedasticity permits predictive variance to change with metabolite concentration, linewidth, and SNR.
+
+\item[Homoscedasticity] 
+Homoscedasticity means that the residuals, or error terms, of a regression model have constant variance across the parameter space. In this context, homoscedasticity assumes constant predictive variance regardless of metabolite concentration, linewidth, and SNR.
+
+\item[Hypothesis Testing]
+Hypothesis testing is a formal decision procedure for choosing between a null hypothesis $H_0$ and an alternative hypothesis $H_1$ based on observed data~\cite{Neyman1933}. A test statistic is computed from the data. Its distribution under $H_0$ yields the $p$-value, which is compared to the pre-specified significance level $\alpha$. Hypothesis tests may target distributional location, scale, or shape, depending on the scientific question.
+
+\item[Hypothesis Testing, Location]
+\ Location-based hypothesis\linebreak tests assess differences in central tendency, such as the mean or median, between groups or against a reference value. Parametric tests include the one-sample and two-sample $t$-tests \cite{Gosset1908}. Non-parametric analogs include the Wilcoxon signed-rank test \cite{Wilcoxon1945} and the Mann--Whitney $U$ test \cite{Mann1947} when normality cannot be assumed. 
+
+\item[Hypothesis Testing, Scale]
+Scale-based hypothesis tests assess differences in dispersion, such as variance or standard deviation, between groups. Common procedures include Levene's test \cite{Levene1960}, which is robust to non-normality, Bartlett's test \cite{Bartlett1937}, which is sensitive to normality violations, and the $F$-test for equality of variances in the Gaussian setting \cite{Fisher1992}. 
+
+\item[Hypothesis Testing, Shape]
+Shape-based hypothesis tests assess departure from a specified distributional form. Good\-ness-of-fit tests include the Kolmogorov--Smirnov test \cite{Kolmogorov1933, Smirnov1948}, the Shapiro--Wilk test \cite{Shapiro1965}, which is often used for normality testing in small samples, and the Anderson--Darling test \cite{Anderson1952}, which emphasizes distributional tails. 
+
+\item[Independent and Identically Distributed (i.i.d)]
+A fundamental concept in statistics and probability theory that describes a set of random variables or data points that share the same probability distribution, identically distributed, and do not influence each other, independent.
+
+\item[Intraclass Correlation Coefficient (ICC)]
+The intraclass co-rrelation coefficient is a reliability index derived from a variance components model, such as one-way or two-way ANOVA. It is defined as the ratio of inter-subject variance to total variance~\cite{Shrout1979}:
+\begin{equation*}
+\textnormal{ICC} = \frac{\sigma^2_\textnormal{between}}{\sigma^2_\textnormal{between} + \sigma^2_\textnormal{error}}.
+\end{equation*}
+Multiple formulations exist, including ICC(1,1), ICC(2,1), and ICC(3,1), depending on whether rater effects are fixed or random and whether absolute agreement or consistency is the target. The appropriate form must be selected a priori~\cite{Koo2016}. Values $\geq 0.75$ are conventionally considered good reliability \cite{Koo2016}. 
+
+\item[Intercept of the Regression Line]
+The intercept of the regression line is the predicted value of the dependent variable when the independent variable is zero. In an MRS quantification validation context, values close to zero indicate minimal systematic prediction offset independent of concentration~\cite{Rizzo2023}.
+
+\item[Interquartile Range (IQR)]
+The interquartile range is a robust measure of spread that describes the width of the central $50\%$ of a distribution. It is defined as:
+\begin{equation*}
+\textnormal{IQR} = Q_3 - Q_1.
+\end{equation*}
+The IQR is unaffected by extreme values. It is appropriate for non-normal error distributions and is used as the basis for the meCV and MeAPE. 
+
+\item[Limits of Agreement (LoA)]
+The limits of agreement were introduced by Bland and Altman~\cite{Bland1986} for method comparison studies. The $95\%$ limits of agreement are defined as:
+\begin{equation*}
+\bar{d} \pm 1.96 s_d,
+\end{equation*}
+where $\bar{d}$ and $s_d$ are the mean and standard deviation of pairwise differences, respectively. They define the interval within which $95\%$ of individual differences are expected to lie, given that the differences are approximately normally distributed. A Bland--Altman plot of $d_i$ against the mean of the paired measurements, $(\hat{y}_i + y_i)/2$, should be inspected for proportional bias.
+
+\item[Lin's Concordance Correlation Coefficient ($\rho_C$)]
+Lin's co\-ncordance correlation coefficient measures agreement between two continuous variables by simultaneously penalizing deviations from perfect correlation and from the line of identity $y = x$~\cite{Lin1989}. It is defined as:
+\begin{equation*}
+\rho_C = \frac{2\sigma_{xy}}{\sigma_x^2 + \sigma_y^2 + (\mu_x - \mu_y)^2} = C_b \cdot r \in [-1, 1].
+\end{equation*}
+It decomposes into Pearson's $r$, which measures precision, scaled by $C_b$, which measures accuracy. $\rho_C = 1$ requires both $r = 1$ and $C_b = 1$. 
+
+\item[Marginal Distribution]
+The marginal distribution is the distribution of one or more variables obtained by integrating out all remaining variables from a joint distribution. For example, for a single variable the marginal distribution is just $p(x)$, the probability of $x$. However for two variables $x$ and $y$, it is given by 
+\begin{equation}
+    p(x) = \int p(x, y), \mathrm{d}y,
+\end{equation}
+where $p(x)$ is the marginal probability of $x$ given the joint probability of $x$ and $y$, and for three variables, $x, y,$ and $z$, where the marginal distribution of $x$ becomes
+\begin{equation}
+    p(x) = \int\int p(x, y, z), \mathrm{d}y \mathrm{d}z,
+\end{equation}
+where only the variable of interest is preserved. 
+In Bayesian predictive modeling, the marginal predictive distribution is obtained by integrating over the posterior distribution of model parameters:
+\begin{equation}
+    p(y^* | \mathbf{x^*}^, \mathcal{D}) = \int p(y^ | \mathbf{x}^*, \boldsymbol{\theta}), p(\boldsymbol{\theta} | \mathcal{D}), \mathrm{d}\boldsymbol{\theta}.
+\end{equation}
+This integrates predictions across the full posterior distribution, rather than relying on a single point estimate.
+
+\item[Mean Absolute Percent Error (MAPE)]
+The mean absolute percent error measures the average magnitude of the relative prediction error. It is defined as:
+\begin{equation*}
+\textnormal{MAPE} = \frac{1}{n} \sum_{i=1}^{n} \left|\frac{\hat{y}_i - y_i}{y_i}\right| \times 100\%.
+\end{equation*}
+MAPE is symmetric about zero error when residuals are unbiased~\cite{Makridakis1993}. It is useful in MRS quantification because the $15\%$ clinical threshold is expressed as a relative quantity, but it is undefined for zero-valued ground truth values. 
+
+\item[Mean (Population, $\mu$)]
+The population mean is the first moment of a distribution. It is defined as $\mu = \mathbb{E}[X] = \int x, p(x), \mathrm{d}x$. It characterizes the location of the distribution and is equal to the arithmetic average in the discrete, uniform case.
+
+\item[Mean (Sample, $\bar{x}$)]
+The sample mean is the arithmetic average of the observed values. It is defined as $\bar{x} = \frac{1}{n}\sum_{i=1}^n x_i$. Under random sampling, it is an unbiased and consistent estimator of the population mean $\mu$.
+
+\item[Mean Percent Error (MPE)]
+The mean percent error is a signed relative error metric that quantifies systematic bias. It is defined as:
+\begin{equation*}
+\textnormal{MPE} = \frac{1}{n} \sum_{i=1}^{n} \frac{\hat{y}_i - y_i}{y_i} \times 100\%.
+\end{equation*}
+MPE distinguishes systematic overestimation, where \linebreak $\textnormal{MPE} > 0$, from underestimation, where $\textnormal{MPE} < 0$. It is appropriate for deriving mean correction factors when directional bias is consistent across the concentration range. 
+
+\item[Median Absolute Percent Error (MeAPE)]
+\ The median \linebreak absolute percent error is the median of $\left|\frac{\hat{y}_i - y_i}{y_i}\right| \times 100\%$. It is a robust, non-parametric counterpart to MAPE, insensitive to outliers and suitable for skewed error distributions. MeAPE is preferable to MAPE when even a small number of extreme errors would otherwise dominate the mean.
+
+\item[Median Coefficient of Variation (meCV)]
+The median coefficient of variation is a robust analog of CV for non-normal distributions. It expresses relative spread without sensitivity to outliers or distributional skew and is defined as:
+\begin{equation*}
+\textnormal{meCV} = \frac{Q_3 - Q_1}{\tilde{x}} = \frac{\textnormal{IQR}}{\textnormal{median}}.
+\end{equation*}
+
+\item[Median Percent Error]
+The median percent error is the median of $\frac{\hat{y}_i - y_i}{y_i} \times 100\%$. It is a robust measure of signed systematic bias appropriate when the error distribution is non-normal or contains outliers. It is interpreted analogously to MPE but is minimized by the conditional median rather than the conditional mean.
+
+\item[Median Root Squared Error (MeRSE)]
+The median root squared error is the median of $|\hat{y}_i - y_i|$, that is, the median absolute error. It is a robust alternative to RMSE that down-weights large individual errors. MeRSE is minimized by the conditional median, unlike RMSE, which is minimized by the conditional mean. This makes MeRSE more informative when the residual distribution is heavy-tailed.
+
+\item[Metabolite SNR (mSNR)]
+\ Metabolite-level signal-to-noise \linebreak ratio is calculated either using a spectral or power formulation. The spectral \SNR is defined as the maximal peak height of the real spectral component divided by the standard deviation of a noise region. The power-based \SNR is defined as the square root of the power of the metabolite signal divided by one standard deviation of the noise floor. The power can be calculated by integrating the spectrum (FD) or by taking the first \FID point (TD). mSNR is a per-metabolite quantity, in contrast to sample-level SNR, which is typically referenced to a single resonance, such as water or total creatine, or total power.
+
+\item[Mixed Effects Model]
+A mixed effects model is a regression framework that incorporates fixed effects, which are population-level parameters shared across all subjects, and random effects, which are subject- or group-specific deviations drawn from a distribution~\cite{Pinheiro2000}. It enables valid inference on repeated measures and hierarchically structured data by explicitly modeling within-subject correlation. Random effects are typically assumed to be Gaussian with zero mean.
+
+\item[Negative Log Predictive Density (NLPD)]
+The negative log predictive density is a strictly proper scoring rule that evaluates the full predictive distribution~\cite{Gneiting2007}. For observations $y_i$ and predictive densities $p(y_i \mid \mathbf{x}i)$, it is defined as:
+\begin{equation*}
+\textnormal{NLPD} = -\frac{1}{n}\sum{i=1}^n \log p(y_i \mid \mathbf{x}_i).
+\end{equation*}
+NLPD simultaneously penalizes inaccurate mean predictions and poorly calibrated uncertainty. Lower values indicate better-calibrated probabilistic models. Unlike point-error metrics, NLPD rewards well-characterized predictive variance.
+
+\item[Normalized Root Mean Squared Error (NRMSE)]
+\ The \linebreak normalized root mean squared error rescales RMSE to enable comparison across measurement scales. It is commonly defined as:
+\begin{equation*}
+\textnormal{NRMSE} = \frac{\textnormal{RMSE}}{y_\textnormal{max} - y_\textnormal{min}},
+\end{equation*}
+although normalization by the mean or standard deviation of $y$ is also used. The normalization convention must be stated explicitly when comparing across studies.
+
+\item[Pearson's Correlation Coefficient ($r$)]
+Pearson's correlation coefficient measures the strength and direction of the linear relationship between two variables. It is defined as:
+\begin{equation*}
+r = \frac{\sum_{i}(x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum_i(x_i-\bar{x})^2 \sum_i(y_i-\bar{y})^2}} \in [-1, 1].
+\end{equation*}
+It is equivalent to the OLS regression slope when both variables are standardized to zero mean and unit variance. Pearson's $r$ is sensitive to outliers and does not capture agreement, only association.
+
+\item[Permutation Testing]
+Permutation testing is a non-paramet\-ric procedure that generates the null distribution of a test statistic by recomputing it under $P$ random permutations of the observed labels~\cite{Good2005}. The $p$-value is the fraction of permuted statistics at least as extreme as the observed value. The procedure is valid under exchangeability of observations under $H_0$ and does not require distributional assumptions.
+
+\item[Prediction Interval]
+\ A prediction interval is an interval \linebreak$[\hat{y}_L, \hat{y}_U]$ designed to contain a single future observation with probability $(1 - \alpha) \times 100\%$. Prediction intervals are wider than confidence intervals because they account for both parameter uncertainty and irreducible observation noise. They are appropriate when the goal is to bound individual predictions rather than population parameters.
+
+\item[Predictive Entropy]
+Predictive entropy quantifies total uncertainty in a probabilistic model's prediction. For a predictive distribution $p(y \mid \mathbf{x})$, it is defined as:
+\begin{equation*}
+    H[y \mid \mathbf{x}] = -\int p(y \mid \mathbf{x}) \log p(y \mid \mathbf{x}) \,\mathrm{d}y.
+\end{equation*}
+Predictive entropy encompasses both aleatoric uncertainty and epistemic uncertainty, which reflects model predictive uncertainty~\cite{Gal2016a}. High predictive entropy identifies inputs for which the model is uncertain and can be useful as one criterion for detecting unreliable or out-of-distribution predictions.
+
+\item[Predictive Marginal Variance]
+The predictive marginal variance is the variance of the predictive distribution $p(y \mid \mathbf{x}, \mathcal{D})$ after marginalizing over model parameters. Using the law of total variance, it can be decomposed as:
+\begin{equation*}
+    \mathbb{V}[y \mid \mathbf{x}, \mathcal{D}]
+    =
+    \mathbb{E}_{\boldsymbol{\theta} \sim p(\boldsymbol{\theta} \mid \mathcal{D})}
+    \left[
+    \mathbb{V}[y \mid \mathbf{x}, \boldsymbol{\theta}]
+    \right]
+    +
+    \mathbb{V}_{\boldsymbol{\theta} \sim p(\boldsymbol{\theta} \mid \mathcal{D})}
+    \left[
+    \mathbb{E}[y \mid \mathbf{x}, \boldsymbol{\theta}]
+    \right].
+\end{equation*} 
+The first term reflects aleatoric uncertainty, while the second reflects epistemic uncertainty. In MC-dropout implementations, Gal estimates predictive variance empirically from stochastic forward passes, with an additional observation-noise term~\cite{Gal2016a}.
+
+\item[Residuals, Orthogonal]
+Orthogonal residuals are perpendicular distances from observed data points to the fitted line or surface, as used in orthogonal, or total, least-squares regression~\cite{Markovsky2007}. Unlike the vertical residuals of OLS, orthogonal residuals account for measurement error in both variables and minimize the sum of squared perpendicular distances. They are appropriate when neither variable can be treated as error-free, as is common in method comparison studies.
+
+\item[Root Mean Squared Error (RMSE)]
+The root mean squar\-ed error measures the typical magnitude of prediction errors in the same units as the target variable. It is defined as:
+\begin{equation*}
+\textnormal{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(\hat{y}_i - y_i)^2}.
+\end{equation*}
+RMSE penalizes large errors quadratically. In MRS quantification, RMSE is expected to be on the order of the CRLBs for a well-fitted model~\cite{Rizzo2023}.
+
+\item[Sample Size ($n$)]
+Sample size is the number of independent observations in a study. It governs statistical power and the precision of parameter estimates. Formal \textit{a priori} power analyses specify the sample size $n$ required to detect a given effect size $\delta$ at chosen Type~I error rate $\alpha$ and Type~II error rate $\beta$. Post hoc power analyses are generally discouraged because they are redundant with the obtained $p$-value.
+
+\item[Significance Level ($\alpha$)]
+The significance level is the pre-specif\-ied probability of committing a Type~I error. It defines the threshold below which $p$-values lead to rejection of $H_0$. The significance level must be chosen before data collection. Conventional values of $0.05$ and $0.01$ are starting points, and domain-appropriate justification is preferable.
+
+\item[Slope of the Regression Line]
+The slope of the regression line is the rate of change of the predicted variable per unit change in the ground truth. In an MRS quantification validation study, slopes close to $1.0$ indicate proportionally correct mapping across the full concentration range, with no differential underestimation or overestimation at high versus low concentrations~\cite{Rizzo2023}.
+
+\item[Signal-to-Noise Ratio (SNR)]
+The signal-to-noise ratio is the ratio of signal amplitude or power to noise amplitude or power. In MRS, it is commonly defined as the peak height of a reference resonance divided by twice the standard deviation of a signal-free spectral region. SNR is the primary determinant of quantification precision and directly governs the achievable CRLBs for each metabolite.
+
+\item[Statistical Significance]
+Statistical significance is determined by the probability of observing a test statistic at least as extreme as the one obtained, assuming $H_0$ is true. This probability is the $p$-value. Statistical significance does not quantify effect magnitude, clinical relevance, or reproducibility, and it should be interpreted alongside effect size estimates and confidence intervals.
+
+\item[Symmetric Mean Absolute Percent Error (sMAPE)]
+\ \linebreak The symmetric mean absolute percent error was proposed to address a perceived asymmetry in MAPE~\cite{Makridakis1993}. It is defined as:
+\begin{equation*}
+\textnormal{sMAPE} = \frac{1}{n}\sum_{i=1}^n \frac{|\hat{y}_i - y_i|}{(|y_i| + |\hat{y}_i|)/2} \times 100\%.
+\end{equation*}
+However, sMAPE itself introduces asymmetry between overestimation and underestimation and is undefined when both $y_i$ and $\hat{y}_i$ are zero~\cite{Goodwin1999}. Its use is generally not recommended. The perceived asymmetry in MAPE does not occur when errors are centered at zero.
+
+\item[Test Statistic]
+A test statistic is a scalar function of the observed data whose distribution under $H_0$ is known analytically or by simulation. It is used to compute the $p$-value or to compare against a critical value. Examples include the $t$-statistic, $F$-statistic, and $\chi^2$-statistic.
+
+\item[Theil--Sen Estimator]
+The Theil--Sen estimator is a robust non-parametric slope estimator computed as the median of all $\binom{n}{2}$ pairwise slopes~\cite{Theil1950, Sen1968}. It is defined as:
+\begin{equation*}
+\hat{b}\textnormal{TS} = \textnormal{med} (i < j) \left( \frac{y_j - y_i}{x_j - x_i} \right).
+\end{equation*}
+It achieves a breakdown point of $\approx 29.3\%$ and is appropriate when residuals are non-normal or heteroscedastic. It is more robust than OLS in the presence of outlying concentration estimates.
+
+\item[Tolerance Interval]
+A tolerance interval is an interval $[L, U]$ designed to contain at least a specified proportion $p$ of the population with confidence $1 - \alpha$~\cite{Hahn1991}. It is distinct from a prediction interval, which targets a single future observation, and from a confidence interval, which targets a parameter. Tolerance intervals make a joint probability statement about a fraction of the distribution, making them suitable for defining acceptable ranges of quantification error across a clinical population.
+
+\item[Type I Error ($\alpha$)]
+A Type~I error occurs when $H_0$ is rejected although it is true. It is a false positive, and its probability is controlled by the significance level $\alpha$. In the context of multiple comparisons, the family-wise Type~I error rate increases with the number of tests unless corrected by procedures such as the Bonferroni or Holm correction.
+
+\item[Type II Error ($\beta$)]
+A Type~II error occurs when $H_0$ is not rejected although it is false. It is a false negative, and its probability is $\beta$. Statistical power is defined as $1 - \beta$ and is controlled by study design through sample size, effect size, measurement precision, and significance level.
+
+\item[Variance]
+Characterizes the spread of a distribution. In statistics, it is the expected squared deviation of a random variable from its mean: $\mathrm{Var}(X) = \mathbb{E}[(X - \mu)^2]$. Refer to \autoref{app:dl} for the deep learning definition.
+
+\end{description}
+
+
+
+
+% % % % Power Analysis
+
+% % % % In statistics, insufficient sample sizes lead to misleading results. (Power analysis)
+
+
+% % % % Power analysis = sizing sample size to address statistical significance
+% % % % In DL is reflected by varying model performances upon varying training set size. 
+% % % % Acknowledge variability of sample size upon network parameter size variations. Acknowledge manuscripts that have run an ablation study. We suggest a dataset size analyses to monitor the size that saturates performances given a network architecture.
+

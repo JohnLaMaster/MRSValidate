@@ -1,0 +1,35 @@
+venues:
+  CVPR:
+    aliases:
+    - CVPR
+    - Computer Vision and Pattern Recognition
+    - IEEE Conference on Computer Vision and Pattern Recognition
+    - IEEE/CVF Conference on Computer Vision and Pattern Recognition
+    use_ordinal_pattern: false
+    publisher: IEEE
+  MICCAI:
+    aliases:
+    - MICCAI
+    - Medical Image Computing and Computer-Assisted Intervention
+    use_ordinal_pattern: false
+    publisher: Springer
+  ISMRM:
+    aliases:
+    - ISMRM
+    - ISMRM & SMRT Annual Meeting
+    canonical_base_name: Annual Meeting of the International Society for Magnetic Resonance
+      in Medicine
+    use_ordinal_pattern: false
+    publisher: null
+  NEURIPS:
+    aliases:
+    - NIPS
+    - NeurIPS
+    - NEURIPS
+    - Neural Information Processing Systems
+    canonical_base_name: Conference on Neural Information Processing Systems
+    use_ordinal_pattern: true
+    rename_map:
+      NIPS: NeurIPS
+      NEURIPS: NeurIPS
+    publisher: null

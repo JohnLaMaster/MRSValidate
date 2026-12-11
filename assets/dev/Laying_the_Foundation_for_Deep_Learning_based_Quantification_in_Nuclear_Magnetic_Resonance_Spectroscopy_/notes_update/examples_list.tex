@@ -1,0 +1,74 @@
+Based on the manuscript, I would prioritize examples that demonstrate a non-obvious failure of naive evaluation or make an abstract statistical concept immediately intuitive. Those will give you much more return than generating examples for every metric.
+
+Section	Benefit	Why a toy/data example would help:
+Section: Class Balance, Sampling Distributions, and Bias Mitigation	
+Benefit: High	
+Explanation: A simple simulated parameter distribution showing how nonrepresentative training data produces biased predictions would make the “data + model are an aggregate” argument concrete.
+
+Section: Defining the Signal-to-Noise Ratio (SNR)	
+Benefit: High	
+Explanation: A small spectral example showing global SNR vs metabolite-specific SNR would immediately justify why a single global SNR can be inadequate.
+
+Section: Out-of-Distribution Errors	
+Benefit: High	
+Explanation: One-dimensional concentration example with training range, in-distribution test data, and pathological/OOD values could visually demonstrate prediction compression/failure at the distribution boundaries.
+
+Section: Dataset Size Analysis	
+Benefit: High	
+Explanation: A learning curve is probably one of the highest-ROI examples in the entire paper: it makes the distinction between “more data” and “sufficient data” immediately intuitive. You already have this concept in the manuscript.
+
+Section: Correlated Data Samples / Effective Sample Size Calculations	
+Benefit: High	
+Explanation: A toy MRSI dataset showing 10,000 voxels from a few subjects versus 10,000 independent simulated spectra would make the effective-sample-size issue extremely memorable.
+
+Section: The Problem with Parametric Metrics	
+Benefit: High	
+Explanation: Generate a few DL-like skewed/heavy-tailed error distributions and show how mean/RMSE differs from median/IQR-based characterization. This directly motivates your statistical recommendations.
+
+Section: Statistical Significance, Effect Size, and Clinical Relevance	
+Benefit: High	
+Explanation: A toy dataset where an enormous N makes a tiny, clinically irrelevant difference highly significant would make one of the manuscript's most important arguments immediately obvious.
+
+Section: Pearson's Correlation Coefficient, r / Lin's Concordance Correlation Coefficient	
+Benefit: Very high	
+Explanation: Probably the single best conceptual example: construct two methods with r≈1 but substantial bias, then show why correlation is not agreement and why $\rho_C$ captures something different.
+
+Section: Maps and Marginal Distributions	
+Benefit: High	
+Explanation: A synthetic predicted-vs-ground-truth example with marginal histograms can show how a model can reproduce correlation while compressing the distribution or failing at the extremes.
+
+Section: Model Calibration	
+Benefit: Very high	
+Explanation: A deliberately overconfident vs calibrated uncertainty model would make the distinction between “has uncertainty” and “has trustworthy uncertainty” immediately clear.
+
+Section: Dependence of Prediction Quality on SNR	
+Benefit: Very high	
+Explanation: This is an especially good MRS-specific example: plot error/precision against metabolite-specific SNR and show how aggregate performance hides the low-SNR failure regime.
+
+Section: Nonparametric Confidence Bounds for Stratified Error Thresholds	
+Benefit: Very high	
+Explanation: This could become one of the most novel/valuable visualizations in the paper: show an estimated probability that a future prediction will fall within, say, 10\% error as a function of predicted concentration. That turns “performance” into an interpretable operating envelope.
+
+Section: Uncertainty / Predictive Uncertainty Analysis	
+Benefit: High	
+Explanation: Your toy uncertainty example can establish aleatoric vs epistemic uncertainty, but a synthetic prediction-error-versus-uncertainty example would be even more useful because it connects uncertainty directly to trustworthiness.
+
+Section: Calibration: Predictive Entropy & Predictive Marginal Variance	
+Benefit: High	
+Explanation: A simple ID/OOD histogram where predictive variance separates the two regimes gives a compelling visual argument for uncertainty as a failure-detection mechanism.
+
+Section: Bland–Altman Agreement Analysis	
+Benefit: Very high	
+Explanation: An MRS-specific simulated comparison showing bias and heteroscedastic limits of agreement would communicate much more than several paragraphs of mathematical explanation.
+
+Section: Equivalence Testing	
+Benefit: Very high	
+Explanation: A simple example contrasting “statistically different” with “clinically non-equivalent” versus “statistically different but clinically equivalent” would strongly support your clinical-translation argument.
+
+Section: Test Set Stratification Across the Patho-physiological Parameter Space	
+Benefit: High	
+Explanation: Showing a model that looks excellent on a pooled test set but fails in the pathological subset would be an exceptionally effective demonstration of why aggregate performance is insufficient.
+
+Section: SNR as a Common Indexing Axis / CRLB-Normalized Error and the Efficiency Index	
+Benefit: Medium–high	
+Explanation: A worked example could demonstrate how disparate metabolites become comparable when error is indexed by mSNR, and how the efficiency index summarizes the joint behavior. This is potentially valuable but more involved.

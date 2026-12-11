@@ -1,0 +1,30 @@
+\subsection{Qualitative and Quantitative Assessments} %222->192
+\label{sec: qual and quant}
+While some works have primarily focused on predicting metabolite concentrations \cite{Hatami2018, Shamaei2021, Shamaei2023}, others have focused on more comprehensive deep spectral modeling \cite{Gurbani2019, Iqbal2021, Rizzo2023, LaMaster2024, Shamaei2025}. \DL-based spectral modeling offers a distinct advantage over metabolite-only predictions: it combines the speed of \DL models with the ability to evaluate the fit quality that comes from traditional fitting methods. 
+% In fact, some works have begun estimating additional fitting parameters \cite{Shamaei2023}.
+The fit quality is generally judged by the fit residual, which describes the discrepancy between the reconstructed fit and the original data. This evaluation is essential for model development and characterization for (1) assessing the appropriateness of the predictions and the underlying signal model, (2) estimating errors, (3) supporting out-of-distribution (\OOD) error detection, (4) supporting model interpretability, and (5) calculating the fit quality number (\FQN), as recommended by the consensus papers \cite{Near2021, Kreis2020}. Therefore, the design of \DL models should include the prediction of all model fitting parameters (i.e. concentrations, lineshapes, phase and frequency offsets, etc.). Alternatively, \DL models' design could rely on the prediction of concentrations only as starting points to then initialize traditional fitting algorithms to estimate the remaining parameters necessary for signal reconstruction. Notably, evaluating model fits is essential even when uncertainty measures for estimated parameters are reported. Uncertainty and fit quality provide complementary evidence and should not be interpreted as interchangeable indicators of prediction reliability.
+
+Nevertheless, it should be noted that \DL-based spectral modeling does not necessarily entail visual fit evaluation. While we recommend visual inspection for model development and characterization phases, it would be infeasible in practice for high-volume data, like high-resolution \MRSI. This work endorses \DL-based model fitting since the \FQN acts as a proxy to error estimation and out-of-distribution (\OOD) detection. Furthermore, robust quantitative metrics are essential for evaluating and comparing various models. In deep learning applications, large-scale datasets involving thousands to millions of spectra are standard. Visual inspection of model fit quality becomes impractical at this scale, and manual inspection across multiple metabolites and large numbers of spectra becomes increasingly impractical. These challenges highlight the necessity to develop reliable quantitative metrics to evaluate and compare models and their effects efficiently. Qualitative inspection can therefore reveal failure modes during development, while scalable quantitative analyses are required to establish how frequently and under what conditions those failures occur.
+
+% Quantification papers
+% Hatami2018 
+% - minimal fitting, mostly amplitude estimation
+% Olliverre2018 - no quantification
+% Rizzo2023 - concentrations only
+% Schmid2023
+% - peak fitting but not model fitting or quantificaiton
+% Chen2024a
+% - predicts everything except concentrations and uses LLS (linear least squares) to estimate the concentrations
+% Shamaei2023
+% - minimal fitting, primarily concentration prediction
+% Luo2020 : fast reconstruction of non-uniform sampling
+% Lee2020 : no quantification
+% Chen2024 : not \DL
+
+% NOt in the AIinMRS section
+% Iqbal2021 - reconstruction and quantification
+% - metabolite concentrations only
+% Gurbani2019 - simplified fitting
+
+% metab only: Iqbal2021, Rizzo2023, LaMaster2024, 
+% metab mostly: Hatami2018, Gurbani2019, Shamaei2023

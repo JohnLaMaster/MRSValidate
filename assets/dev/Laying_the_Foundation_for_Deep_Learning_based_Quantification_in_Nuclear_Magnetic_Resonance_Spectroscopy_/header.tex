@@ -1,0 +1,54 @@
+% Set Times New Roman font
+% \usepackage{fontspec}
+% \setmainfont{Times New Roman}
+
+% Set 2cm margins on all sides
+% \usepackage[margin=2cm]{geometry}
+\usepackage{subcaption}
+
+\usepackage{graphicx} % Required for inserting images
+\usepackage{appendix}
+\usepackage{amsmath}       % 1. Load math environments first
+\usepackage{amssymb}       % 2. Load extra symbols if needed
+\usepackage{bm}            % 3. MUST be loaded to give \boldsymbol its modern engine support
+% \usepackage{unicode-math}  % 4. MUST be loaded AFTER amsmath/bm
+\usepackage{lineno}
+% \usepackage{fancyhdr}
+% \pagestyle{fancy} % Activate the custom header
+% \fancyhf{}        % Clear all headers and footers
+% \fancyhead[L]{Laying the Foundation} % Add the running title to the left (L) of the header
+% \fancyhead[R]{LaMaster et al.}      % Add page numbers to the right (R) of the header
+% \fancyfoot[C]{\thepage}
+
+\usepackage{makecell}
+\usepackage{tabularx}
+
+% Specify the image directory
+\graphicspath{{./images/}}
+
+
+% Load biblatex package with biber backend
+% \usepackage[backend=bibtex,style=numeric-comp]{biblatex}
+
+
+\usepackage{todonotes}
+
+\usepackage{units}
+
+\PassOptionsToPackage{hyphens}{url}
+% \usepackage{url}
+\hyphenation{op-tical net-works distribu-tion-free}
+
+\newlength{\colwidth}
+\usepackage{array}
+
+% Custom todo command
+\newcommand{\mytodo}[1]{%
+    \todo{}% Creates the blank note in the margin/list
+    \textcolor{red}{#1}% Puts the input text in red in the body
+}
+
+
+
+\usepackage{color}
+\usepackage{soul}

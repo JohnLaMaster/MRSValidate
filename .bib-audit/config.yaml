@@ -1,0 +1,14 @@
+crossref:
+  mailto: john.lamaster@tum.de
+  request_delay_seconds: 1.0
+  timeout_seconds: 15
+confidence:
+  auto_apply_threshold: HIGH
+  apply_flag_threshold: MEDIUM
+title_case:
+  enabled: true
+similarity:
+  title_pass_ratio: 0.97
+  title_fuzzy_ratio: 0.85
+  duplicate_title_ratio: 0.95
+  query_match_ratio: 0.9

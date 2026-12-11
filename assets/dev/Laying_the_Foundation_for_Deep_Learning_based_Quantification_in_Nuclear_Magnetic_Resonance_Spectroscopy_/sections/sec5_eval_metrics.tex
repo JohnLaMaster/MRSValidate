@@ -1,0 +1,566 @@
+\section{Characterization Metrics}\label{sec:eval metrics}
+% Currently, models are evaluated based on 1) ill-defined metrics and 2) non-standardized lists of metabolites. This section aims to identify metrics that effectively capture model-level and metabolite-level reliability, informativeness, regression capacity, and linearity of regression. These metrics can be reported to assess model-level performance comprehensively. However, in instances where the overall model-level performance is insufficient, a detailed examination of metabolite-level performance can provide insights into the underlying reasons for the model's behavior. However, metabolite-specific metrics are challenging to compare, since one NMR spectrum may feature between 3 to more than 20 metabolites, according to investigated tissue type or pathology. Thus it is crucial to identify criteria by which metabolites can be grouped and compared.
+Current practice in \MRS model evaluation is characterized by inconsistently defined metrics and non-standardized sets of reported metabolites, as shown in Section~\ref{sec:background:subsec:SOTF}, limiting reproducibility and cross-study comparison. This section identifies metrics that effectively characterize model-level and metabolite-level performance across four dimensions: precision, accuracy, regression quality, and distributional behavior. Each metric should be interpreted according to the specific property it measures and the claim that this evidence can support. The metrics below are intended to support comprehensive model-level assessment. Where overall performance is insufficient, metabolite-level evaluation can provide diagnostic insight into the sources of model failure. Metabolite-level comparison is non-trivial, however, as there are roughly 30 metabolites that can appear in a single \MRS spectrum depending on tissue type and pathology, making it essential to establish criteria by which metabolites can be meaningfully grouped and compared.
+
+% \subsection{Transitioning from Parametric to Nonparametric Metrics}
+% In statistical analysis, parametric metrics, i.e. mean-based metrics such as the mean and variance, are commonly used to describe central tendency and dispersion of a sample’s distribution. However, these metrics are informative when the data are normally distributed. This assumes a symmetric distribution about the mean ($\mu$ or $\bar{x}$ for population and sample means, respectively), making them sensitive to outliers and misleading in the presence of skewed distributions. In contrast, nonparametric metrics, such as the median ($\widetilde{\mu}$ or $\widetilde{x}$) and interquartile range ($IQR$), offer robust alternatives that provide more accurate and reliable insights into the data's central tendency and variability under non-normal conditions. This section explores the transition from parametric to nonparametric metrics, i.e. mean-based to median-based, emphasizing their importance in handling skewed distributions. 
+
+
+
+% \subsection{Bootstrapping}
+% Most evaluation methods assume homoscedasticity
+% - Assumption is usually violated
+% - Heteroscedastic across parameter space
+% Bootstrapping is recommended
+% Allows for confidence intervals
+
+
+
+
+\subsection{Error Metrics}
+\label{sec:Eval:subsec:errorMetrics}
+% Error analysis breaks down into two main components of interest: accuracy and precision. Accuracy describes the discrepancy, or the bias, between the estimated values and the actual values (i.e., ground truths, labels, annotations). Precision describes the consistency of the model to predict estimates with a given bias, and is also referred to as dispersion. Data curation, for establishing accuracy and precision, was explored in Section~\ref{sec:5:subsec:data curation}. This section explores several ways to characterize accuracy and precision, acknowledging that the most appropriate method depends on the application and the data. In \DL, many of the traditional assumptions underpinning evaluation metrics are violated meaning that standard metrics are not always appropriate. The following sections will discuss this in greater detail as well as several common metrics.
+Error analysis is organized around two principal components: accuracy and precision. \textit{Accuracy} describes the closeness of estimated values to the true values (i.e., ground truth) and is affected by systematic bias whereas \textit{precision} describes the consistency of predictions around that bias, and is also referred to as dispersion. In deep learning, several assumptions underpinning classical evaluation and inferential methods, such as the normality of residuals, independence of errors, and homoscedasticity, may be violated. Metrics or inferential procedures that rely on these assumptions can therefore provide misleading summaries or uncertainty estimates when the assumptions are not satisfied. The following sections examine the implications of these violations and present appropriate alternatives.
+
+% A potential solution...
+% \todo[inline]{- In the Error Metrics section:
+% - Standardized Residual - error scaling by 1/sqrt(mSNR)}
+
+\subsubsection{Centroids} \label{sec:Eval:subsec:error:subsubsection:centroids}
+In many deep learning applications, the normality assumption of the prediction errors may not be satisfied. This work proposes modifying calculations that use the mean ($\mu$ in Eqn.~\ref{eqn:mean}) to instead use the median ($\widetilde{\mu}$ in Eqn.~\ref{eqn:median}) when a robust summary of central tendency is required. Both metrics describe the centroid of a distribution, but the median is less sensitive to extreme outliers, which are common with \DL models. %This modification is acceptable because as the data more closely approximates a normal distribution, the median will correspondingly approximate the mean.%
+For approximately symmetric distributions, particularly those close to normality, the mean and median will generally be similar.
+\input{equations/eqn_mean}
+\input{equations/eqn_median}%
+\noindent where $x$ is the ordered sample of size $N$, $x_n$ denotes the $n$-th order statistic, $\mu$ is the arithmetic mean, and $\widetilde{\mu}$ is the median-based alternative adopted throughout this work. Note that the piecewise definition assumes the data are sorted in ascending order.
+
+\subsubsection{Dispersion}\label{sec:Eval:subsec:error:subsubsection:dispersion}
+\paragraph{Variance ($\sigma^2$).}
+% Variance (Eqn. \ref{eqn:var}) is defined as a symmetric measure of dispersion from the centroid of a data distribution. Because the centroid is based on the mean value and the estimator is defined by the expected value, it is also susceptible to outliers. Here, we propose a non-parametric variation (Eqn. \ref{eqn:var np}) that calculates dispersion with regards to the median value and by the median operator instead of the expected value. This proposal will help preserve statistical properties of downstream metrics, such as Pearson’s $r$ as bounded between $[-1,1]$.%
+Variance (Eqn.~\ref{eqn:variance}) measures the average squared deviation of data points from the mean, penalizing deviations equally in both directions. As a mean-based estimator, it is susceptible to outliers, consistent with the limitations discussed in Section~\ref{sec:perf:subsec:transitioning}. A robust dispersion alternative (Eqn.~\ref{eqn:np variance}) is proposed, replacing both the mean centroid and the expectation operator with their median-based counterparts. This formulation is closely related to the Median Absolute Deviation (MAD) \cite{Rousseeuw1993}, a well-established robust dispersion estimator, and inherits much of its resistance to extreme values. The use of median-based dispersion propagates robustness through downstream metrics by ensuring that the underlying dispersion estimates are not distorted by outliers.
+\input{equations/eqn_var}%
+\noindent where $N$ is the sample size, $x_n$ is the $n$-th observation, $\mu$ is the arithmetic mean, $\widetilde{\mu}$ is the median, $\sigma^2$ is the standard sample variance with Bessel's correction, and $\widetilde{\sigma}^2$ is the median-based robust alternative. The nonparametric standard deviation $\widetilde{\sigma} = \sqrt{\widetilde{\sigma}^2}$ is used in subsequent metrics.
+
+\paragraph{Interquartile Range (\textit{IQR}).}
+The interquartile range ($IQR$) is a robust measure of dispersion that represents the range containing the central $50\%$ of the data distribution. Equation~\ref{eqn:iqr} shows that it is calculated from the sorted data as the difference between the third ($Q3$, 75th percentile) and first ($Q1$, 25th percentile) quartiles. %
+\input{equations/eqn_iqr}
+
+Eqn.~\ref{eqn:iqr_outlier} defines Tukey's fence \cite{Tukey1977}, a standard criterion for identifying outliers. Because the $IQR$ is computed from the central portion of the distribution, it is relatively unaffected by extreme values compared with mean-based measures of dispersion. Unlike $RMSE$, which amplifies the influence of large errors through squaring and is therefore sensitive to outliers regardless of distributional shape, the $IQR$ provides a robust summary of variability for skewed distributions. This makes it particularly appropriate for characterizing \DL model outputs in model fitting, where outlying predictions are not uncommon.
+
+% One of the key advantages of the $IQR$ is its reduced sensitivity to outliers, as it focuses solely on the middle portion of the data, thereby excluding the influence of extreme values. In this context, outliers are defined as values outside the upper and lower bounds described in Eqn. \ref{eqn:iqr outlier}. Unlike metrics such as the root mean square error ($RMSE$), which assume a symmetric distribution around the mean and can be significantly affected by outliers, the $IQR$ provides a more accurate and representative measure of variability for skewed distributions. This makes the $IQR$ particularly advantageous for analyzing skewed data, offering a clearer picture of the typical dispersion and enhancing the robustness and reliability of statistical analyses.
+
+\paragraph{Coefficient of Variation (\textit{CV}).}
+% The coefficient of variation is a widely used statistical measure that is broadly defined as a measure of dispersion divided by a central tendency measure (i.e. the centroid) of a given data distribution. 
+The coefficient of variation is a scale-invariant, dimensionless measure of relative dispersion, defined as the ratio of a dispersion measure to a centroid measure. Traditionally, it is defined as the standard deviation ($\sigma$) divided by the mean ($\mu$). Its unit-free nature allows direct comparison across metabolites with different concentration ranges and units. The standard and robust formulations are:
+\input{equations/eqn_cv}%
+\noindent where $\mu$ and $\sigma$ are the mean and standard deviation, and $\widetilde{\mu}$ and $\widetilde{\sigma}$ are their median-based counterparts as defined above. The robust formulation 
+$\widetilde{CV}$ may be preferred for \DL applications where distributions and residuals tend to be non-normal or outliers are present. Both formulations are undefined when the centroid is zero and become unreliable when it is small relative to the dispersion. In \MRS, this is a practical consideration for metabolites with concentrations near zero or with low signal-to-noise.
+
+\subsubsection{Errors}\label{sec:Eval:subsec:error:subsubsection:errors}
+\paragraph{Mean Percent Error ($MPE$).}
+The mean percent error ($MPE$) quantifies the bias of a set of predictions as the mean signed relative error:%
+\input{equations/eqn_mpe}%
+\noindent where $N$ is the total number of samples, $x_n$ are the predicted values, and $y_n$ are the ground-truth values. Under this sign convention, $MPE < 0$ indicates systematic underestimation and $MPE > 0$ indicates systematic overestimation. Values closer to zero indicate lower bias. Both $MPE$ and its nonparametric analogue $MePE$ (Eqn.~\ref{eqn:MePE}) are undefined when $y_n = 0$. In \MRS this is a practical consideration for metabolites with concentrations at or near zero, so zero or near-zero reference values require explicit handling. If a stabilizing constant such as $\epsilon=1$\textsc{E}$^{-6}$ is added to the denominator, its choice and its effect on the reported error should be justified. For non-normal or skewed error distributions, $MePE$ provides a more robust estimate of the central tendency of the error distribution, and for near-normally distributed errors it converges to $MPE$.
+
+% This metric reflects the bias for a given variable. The sign of the error indicates over- or under-estimation and the magnitude indicates the extent of the bias, where lower $MPE$ reflects higher accuracy. To cope with outliers and non-normal distributions of errors, the mean can be switched to the median percent error, as shown in Eqn. \ref{eqn:MePE}. This will more accurately reflect the bulk of the mass of the error distribution.%
+\input{equations/eqn_mepe}
+
+\paragraph{Mean Absolute Percent Error, ($MAPE$).}
+The mean absolute percent error ($MAPE$) measures the average magnitude of relative errors, and is therefore a joint reflection of both bias and dispersion. A model with $MPE = 0\%$ can still exhibit large $MAPE$ if individual errors are large but cancel. Conversely, a model with nonzero $MPE$ will have its $MAPE$ inflated by the systematic bias even if precision is high. To isolate dispersion from bias, the percent errors can be centered by subtracting the estimated bias before taking absolute values:
+\input{equations/eqn_mape}
+
+% A more flexible approach, Eqn. \ref{eqn:MeAPE}, is to replace the mean with the median to accommodate non-normal error distributions. For normally distributed data, this alternative will return the original $MAPE$, but if the data has skew or kurtosis, this will more accurately reflect the probability density.%
+\input{equations/eqn_meape}%
+\noindent Equation.~\ref{eqn:MAPE w/correction} computes the mean absolute deviation of percent errors around the estimated bias $MPE$, isolating precision from systematic offset. The nonparametric analogue $MeAPE$ applies the same correction using $MePE$ as the bias estimate, which is more appropriate when the error distribution is skewed. Both $MAPE$ and $MeAPE$ are in the range $[0, +\infty)$, with smaller values indicating greater precision. Their percentage basis and scale independence make them suitable for cross-metabolite and cross-dataset comparison, unlike scale-dependent metrics such as $RMSE$.
+
+
+\paragraph{Root Mean Squared Error, (\textit{RMSE}).}
+% The root mean squared error of a sample, shown in Eqn. \ref{eqn:rmse}, is the standard deviation of the differences between predicted and ground truth values, calculated as the quadratic mean of these deviations. $RMSE$ provides a single measure of predictive precision by aggregating the magnitudes of the errors across all data points in the test set. It is a widely used metric for comparing the performance of different models on the same dataset, though not suitable for comparison across different datasets due to its scale dependency \cite{Hyndman2006}. %
+The root mean squared error ($RMSE$) is the quadratic mean of the differences between predicted and ground truth values:
+\input{equations/eqn_rmse}
+\input{equations/eqn_rmese}%
+% \noindent where $N$ is the sample size, $y$ is the set of observations or ground truth values, and $x$ is the set of estimated values. As a mean-based metric, the $RMSE$ is particularly sensitive to outliers, as the impact of each error on the $RMSE$ is proportional to the square of the error. Despite this sensitivity, $RMSE$ in estimation theory suggests that it converges to the standard deviation of an unbiased estimator, motivating its common use as a proxy for comparing the performance of deep learning models with the Cram\'{e}r--Rao Lower Bound (CRLB) estimated by traditional model fitting algorithms.
+\noindent where $N$ is the sample size, $x_n$ are the predicted values, and $y_n$ are the ground truth values. $RMeSE$ (Root Median Squared Error) is a notation adopted in this work for the median-based analogue. $RMSE$ is scale-dependent and therefore not suitable for comparison across datasets or metabolites with different concentration ranges \cite{Hyndman2006}. As a mean-based metric, it penalizes large errors disproportionately due to the squaring operation, and is therefore sensitive to outliers regardless of distributional shape.
+
+$RMSE$ is equivalent to the standard deviation of prediction errors only when the estimator is unbiased (i.e., the mean prediction error is zero). This equivalence motivates its use as a proxy for comparing \DL model performance against the Cram\'{e}r--Rao Lower Bound (CRLB) reported by traditional fitting algorithms, though this comparison is only valid to the extent that the \DL model is unbiased. Furthermore, $RMSE$ alone does not characterize asymmetry, tail behavior, or other distributional structure in non-Gaussian error distributions. For these reasons, $RMSE$ should not be used as the sole evaluation metric. $RMeSE$ is proposed here as a more robust alternative for non-normal error distributions, and percentage-based metrics such as $MAPE$ and $MeAPE$ are preferred where scale independence is required. Collectively, these error metrics characterize the magnitude, bias, and dispersion of prediction errors. They do not by themselves establish agreement with an existing fitting method or whether the observed errors are acceptable for the intended clinical or research use.
+
+\begin{figure*}
+    \centering
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \def\svgwidth{\textwidth}
+        \input{images/updated_figures/accurate_and_precise.eps_tex}
+        \caption{Accurate and precise}
+        \label{}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \def\svgwidth{\textwidth}
+        \input{images/updated_figures/bias_dominated.eps_tex}
+        \caption{Bias-dominated}
+        \label{}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.32\textwidth}
+        \centering
+        \def\svgwidth{\textwidth}
+        \input{images/updated_figures/variance_dominated.eps_tex}
+        \caption{Variance-dominated}
+        \label{}
+    \end{subfigure}
+    % \includegraphics[width=0.95\linewidth,keepaspectratio]{images/07_equal_rmse_can_hide_bias_or_variance.png}
+    \caption{Caption :: Similar total error can arise from different failure mechanisms. The histograms show 1200 repeated estimates of a true concentration of 5 mM (dashed line). In (a) accurate and precise is defined by negligible bias (0.003 mM), small variance (0.030 mM${}^2$) and RMSE of 0.17 mM. 
+    In (b), bias-dominated performance is defined by estimates that are tightly clustered yet systematically offset (bias of 0.74 mM, variance of 0.031 mM${}^2$, and RMSE of 0.76 mM). In (c), variance-dominated, performance estimates are centered on the true concentration but widely spread (bias -0.02 mM, variance 0.60 mM${}^2$, RMSE 0.77 mM). (b) and (c) nearly identical RMSE but fail for different reasons, lead to different conclusions downstream, and therefore require different remedies. A systematic offset may be correctable by calibration. Random spread can only be reduced, for example by raising the SNR or averaging. Reporting RMSE alone hides this difference, so bias and variance (MSE = bias${}^2$ + variance) should be reported separately.}
+    \label{fig:rmse hides bias var}
+\end{figure*}
+
+% However, there are important considerations to keep in mind when using $RMSE$ in this context. First, $RMSE$ can only serve as a proxy for the standard deviation of the prediction sample if the estimator is unbiased. Second, $RMSE$ is a symmetric measure of sample dispersion, fully representative of sample spread under the assumption of a mean-based estimator, where predictions converge to Gaussian distributions. These nuances must be acknowledged to accurately interpret $RMSE$ in the evaluation of model performance. We suggest not using $RMSE$ as the sole metric for model evaluation. A median-based variant is presented in Eqn. \ref{eqn:rmese} that is less sensitive to outliers, more robust to varying data distributions, and provides a more accurate assessment of model performance. % Alternative metrics that are less sensitive to outliers and more robust to varying data distributions should be considered for a more comprehensive assessment of model performance.
+% %
+% \input{equations/eqn_rmese}
+
+
+% \subsection{\textcolor{red}{Regression Metrics}}\label{sec:Eval:subsec:RegMetrics}% revised
+% Capturing the statistical distributions of estimated parameters is essential. However, it is equally important to evaluate the linearity between model outputs and known ground truth values, independently from the data's intrinsic distributions. Particularly in preliminary \textit{in silico} settings, where labeled data is readily available, the regression analysis serves as a critical tool for evaluating quantification algorithms with clear numerical assessments. Regression metrics complement other development techniques, such as data ablation and augmentation, by offering concise insights into the robustness and effectiveness of these approaches. Furthermore, they facilitate comparisons across network architectures, helping to identify models yielding superior predictions in controlled environments. 
+
+% Despite their utility, regression metrics have limitations, especially \textit{in vivo} situations where annotated data is scarce. This constraint reduces their applicability for comprehensive model validation in real-world settings. Therefore, while regression metrics are a critical tool for evaluations, they must be supplemented with additional methods to ensure robust validation in more complex applications. The following sections present relevant linear regression metrics along with their parametric, and suggested non-parametric, equations.
+\subsection{Regression Metrics}
+\label{sec:Eval:subsec:RegMetrics}
+Capturing the statistical distributions of estimated parameters is essential. However, it is equally important to evaluate the linearity between model outputs and known reference values, independently of the broader complexity of the data. Particularly in preliminary \textit{in silico} settings, where ground truth values are readily available, regression analysis serves as a critical tool for evaluating quantification algorithms with clear, quantitative assessments of model fit and predictive accuracy. These metrics facilitate direct comparisons across network architectures, helping to identify models yielding more accurate predictions in controlled environments, and complement broader development strategies such as architecture search and data augmentation. However, regression metrics primarily characterize association and systematic response behavior and should not be interpreted as evidence of agreement or interchangeability.
+
+Despite their utility, common regression metrics have limitations, such as relying on distributional or error-structure assumptions for particular inferential procedures and requiring minimum sample sizes. The metrics presented below are most informative for per-metabolite univariate analyses because na\"{i}ve multivariate summaries risk masking heterogeneous performance. These constraints limit their applicability for comprehensive model validation. Therefore, they should be supplemented with additional methods to ensure robust validation. The following sections present relevant linear regression metrics, along with their parametric and nonparametric formulations and considerations for using them.
+
+% \todo[inline]{Gotta finish this.}
+% Things to include: 
+% - Parametric and non-parametric versions should be compared to illustrate the "impact of failures".
+% - These metrics typically assume homoscedasticity, therefore bootstrapping is necessary
+% - Should be applied to univariate analyses
+% - In the Error Metrics section:
+  % - Standardized Residual - error scaling by 1/sqrt(mSNR)
+
+% Despite their utility, regression metrics have limitations, particularly in \textit{in vivo} settings where ground truth values are scarce. This constraint reduces their applicability for comprehensive model validation in real-world settings, and they must therefore be supplemented with additional methods to ensure robust validation in more complex applications. In the multivariate setting of model fitting, these metrics are furthermore most informative when applied on a per-metabolite basis, where global summaries risk masking heterogeneous performance across individual quantities of interest. The following sections present relevant linear regression metrics along with their parametric and, where appropriate, nonparametric formulations.
+
+
+\subsubsection{Pearson's Correlation Coefficient, \textit{r}}
+\label{sec:Eval:subsec:RegMetrics:subsubsec:pearson}% revised
+The Pearson correlation coefficient, $r$, \cite{Pearson1895} quantifies the strength and direction of the linear relationship between two continuous variables. For descriptive purposes, $r$ can be computed without a normality assumption. However, 
+% \todo[inline]{standard small-sample inference for $r$ assumes bivariate normality, while large-sample procedures may remain useful under weaker conditions when the relevant regularity assumptions are satisfied. }
+% \todo[inline]{for inference, bivariate normality is assumed, although these procedures are generally robust to moderate violations of this assumption in sufficiently large samples, due to asymptotic behavior related to the Central Limit Theorem (CLT).} %though the test is robust to violations of this assumption in moderate-to-large samples. 
+% This is why $r$ is still commonly used with %non-normal data. 
+% large datasets that are minimally skewed.
+% In small samples with severe skewness or heavy-tailed distributions, however, caution is warranted. 
+classical parametric inference for $r$, including the conventional test of zero correlation and Fisher-transformed confidence intervals, is derived under bivariate normality. In sufficiently large samples, asymptotic or resampling procedures can support inference under weaker distributional assumptions, but large sample size alone does not guarantee robustness to substantial skewness or heavy tails. The inferential procedure, e.g. regular inference or bootstrapping, should therefore be selected according to the relevant distributional assumptions rather than assuming that non-normality is resolved by sample size alone. 
+Furthermore, Pearson's $r$ summarizes the overall linear association between two variables and may therefore obscure heteroscedastic behavior. In such settings, strong overall correlation does not necessarily imply consistent performance throughout the parameter space, as poor predictions in some regions may be masked by better performance elsewhere.
+
+Consistent with the discussion in Sec.~\ref{sec:perf:subsec:transitioning}, a robust median-based alternative, $\widetilde{r}$, is also defined below for use when outliers or distributional skew are a concern. Comparing the parametric and nonparametric versions will highlight the impact of failures and extreme outlier predictions. The two versions of the coefficient are defined as:
+\input{equations/eqn_r}%
+\noindent where $x$ is the set of predicted values, $y$ is the corresponding set of ground truth values, $\bar{x}$ and $\bar{y}$ are their respective means, and $\tilde{x}$ and $\tilde{y}$ are their respective medians. Both coefficients are bounded to the range $[-1, 1]$, where $r = 1$ 
+indicates a perfect positive linear relationship, $r = -1$ a perfect negative linear relationship, and $r = 0$ the absence of a linear relationship, though the latter does not preclude a nonlinear association. This bounded range facilitates comparison across datasets and models. In the multivariate setting of model fitting, both coefficients should be computed and interpreted on a per-metabolite basis, where they provide a direct characterization of model performance for each quantity of interest. The per-metabolite coefficients can then be averaged into an aggregate metric.
+
+
+% \subsubsection{\textcolor{red}{Coefficient of Determination, \textit{r\textsuperscript{2}}}}
+% The coefficient of determination, $R^2$, is a statistical measure indicating the amount of variance in the data that the model explains. This means that it provides a measure of how well observed outcomes are replicated by the model, based on the explained proportion of total variation of outcomes. It is generally defined as:%
+% \input{equations/eqn_r2}%
+% \noindent where $y$ is the set of true values, $x$ is the set of predicted or fitted values, $\bar{y}$ is the mean of the true values, $SS_{res}$ is the residual sum of squares, and $SS_{tot}$ is the total sum of squares. 
+
+% For a single linear model, $R^2$ can be derived from the squared value of the Pearson $r$ coefficient in simple linear regression and values range from [0, 1]. $R^2=0$ indicates that the model does not explain any of the variance in the data. $R^2=1$ indicates that the model explains all of the variance. This metric provides a clear indication of the model's goodness-of-fit, reflecting how well the model parameters account for the variability of the data. A higher $R^2$ value implies a better fit and suggests that the model's predictions are closely aligned with the actual data. However, $R^2$ has limitations, as it does not convey information about the model's predictive accuracy or the potential for overfitting. It may also not capture the complexity of relationships in datasets with non-linear interactions. Thus, in this limited context, whereby linearity is assumed, the evaluation of $R^2$ complements $r$.
+\subsubsection{Coefficient of Determination, \textit{$R^2$}}\label{sec:Eval:subsec:RegMetrics:subsubsec:r2}
+The coefficient of determination, $R^2$, quantifies the proportion of variance in the observed outcomes that is explained by the model. It is defined through the decomposition of total variance into explained and unexplained components, specifically, $SS_{tot} = SS_{reg} + SS_{res}$, and is given by:
+\input{equations/eqn_r2}%
+\noindent where $x$ denotes the fitted values, $y$ the observed values, $\bar{y}$ the mean of the observed values, $SS_{res}$ the residual sum of squares, and $SS_{tot}$ the total sum of squares. Under standard conditions, i.e., an ordinary least-squares linear model fit with an intercept to the same data, $R^2 \in [0, 1]$ where $R^2 = 0$ indicates that the model explains none of the variance and $R^2 = 1$ indicates a perfect fit. When the same expression is applied directly to fixed predictions from a \DL model, however, $R^2$ can be negative if the predictions perform worse than the mean of the observed values. In simple linear regression with an intercept, $R^2$ is equivalent to the square of the Pearson correlation coefficient $r$, directly linking the strength of the linear association to the proportion of variance explained. This equivalence does not extend to multiple regression, where $R^2$ reflects the joint contribution of all predictors.
+
+While $R^2$ provides an interpretable and widely used measure of goodness-of-fit, two limitations are worth noting in this context. First, $R^2$ does not penalize model complexity, i.e., it will increase, or at worst remain unchanged, as predictors are added, regardless of whether those 
+predictors are meaningful. This motivates the use of adjusted $R^2$, discussed below. Second, 
+a high $R^2$ does not establish that residuals are homoscedastic or free of systematic structure, which are fundamental assumptions of $R^2$. Nonlinear behavior, heteroscedasticity, or localized prediction failures can therefore remain hidden despite a high overall $R^2$, similar to Pearson's $r$.
+% $R^2$ assumes a linear relationship between predictors and outcomes and is most interpretable under homoscedasticity. In the presence of non-linearities or heteroscedastic residuals, a high $R^2$ can be misleading, similar to Pearson's $r$. 
+When used for univariate analysis, even from a multivariate regression, $R^2$ serves as a useful complement to $r$: where $r$ describes the direction and strength of the linear association, $R^2$ gives a direct, variance-based account of model adequacy.
+
+% \subsubsection{\textcolor{ForestGreen}{Adjusted Coefficient of Determination, \ensuremath{\Bar{R}^2}}}
+% \textcolor{red}{Should this section even address \DL or recommend against it for \DL? It works well for traiditonal mdethods, but I'm having trouble seeing when it would actually be appropriate for \DL models.} 
+% In most cases, $R^2$ increases as additional components or parameters are added to the model, which tends to make this metric optimistic. To counteract this effect, Wherry \cite{Wherry1931} proposed an adjusted $R^2$, commonly denoted as $\Bar{R}^2$ and shown in Eqn. \ref{eqn:adjusted r2}. This modification considers the impact of the number of components in the model. $\Bar{R}^2$ will always be less than or equal to the original $R^2$.
+% % \input{equations/eqn_adj_r2}%
+% \begin{equation}\label{eqn:adjusted r2}
+%     \Bar{R}^2 = 1 - \frac{SS_{res}/df_{res}}{SS_{tot}/df_{tot}} = 1 - (1 - R^2)\frac{n-1}{n-p-1}
+% \end{equation}%
+% \noindent where $n$ is the sample size and $p$ is the number of components in the model. While this method could be used as part of a model selection strategy \cite{Olejnik2000,Pirenne2024} for traditional (i.e. non-AI) linear combination model fitting methods, \todo{What?!?!}\textcolor{orange}{for \DL the definition of $p$ is non-trivial and intuitively, may converge to a large number (from thousands to billions) as performances of \DL models allegedly scale - in first approximation - somewhat linearly with the parameter set size.} Furthermore, $\Bar{R}^2$ values are dependent on the testing sample size \textit{n}. \DL projects have so far made use of datasets that range from tens of thousands to millions of samples where testing sets are typically defined by using $5-10\%$ of the available data, meaning that test sets routinely have thousands of samples. For this metric, the sample sizes should be consistent across models being compared and should consider the maximum number of parameters. Notably, if $n \gg p$, the effect of $p$ is lost as the value of the right-hand fraction in Eqn. \ref{eqn:adjusted r2} approaches $1$.
+\subsubsection{Adjusted Coefficient of Determination, \ensuremath{\Bar{R}^2}}\label{sec:Eval:subsec:RegMetrics:subsubsec:adj r2}
+By construction, $R^2$ is non-decreasing as additional predictors are added to a model, making it an optimistic measure of fit when comparing models of different complexity. To counteract this, Wherry \cite{Wherry1931} proposed an adjusted coefficient of determination, $\Bar{R}^2$, which penalizes model complexity through the degrees of freedom:
+\input{equations/eqn_adj_r2}%
+\noindent where $n$ is the sample size, $p$ is the number of predictors, $df_{res} = n - p - 1$ and $df_{tot} = n - 1$ are the residual and total degrees of freedom, respectively. By construction, $\Bar{R}^2 \leq R^2$, and $\Bar{R}^2$ can become negative when the model fits worse than a horizontal mean line. This metric is well-suited to model selection in traditional linear combination fitting methods \cite{Olejnik2000,Pirenne2024}, where the number of predictors is small and well-defined.
+
+For \DL models, however, $\Bar{R}^2$ %is problematic and its use is not recommended. 
+has limited utility as a model characterization metric. 
+The formula assumes $p$ reflects the number of predictors in a linear model. %, a concept that does not map cleanly onto \DL architectures where the relevant parameter count ranges from thousands to billions. More critically, the adjustment is only meaningful when $n \gg p$. When this condition is violated, the denominator $n - p - 1$ approaches zero or becomes negative, and $\Bar{R}^2$ degenerates. In typical \DL evaluation settings, even large test sets of thousands of samples are dwarfed by model parameter counts, meaning this condition is routinely and severely violated. For these reasons, $\Bar{R}^2$ is appropriate for characterizing traditional fitting methods in this context, but should not be applied to \DL models.
+Importantly, the number of trainable parameters in the \DL model does not define $p$. Instead, $p$ refers to the number of predictors, or input variables, in the regression used to evaluate the model outputs. For example, in a per-metabolite regression of reference values on \DL predictions, $p=1$ regardless of the number of trainable parameters in the network. Consequently, $\Bar{R}^2$ adjusts for the complexity of the auxiliary regression rather than the complexity of the \DL model that generated the predictions. When the same regression structure is used across \DL models, $\Bar{R}^2$ therefore provides little additional information beyond $R^2$ and should not be interpreted as a complexity-adjusted measure for comparing \DL architectures.
+
+This distinction is particularly relevant for \DL-based spectral modeling. Explicitly predicting nuisance and fitting parameters, such as phase, frequency offsets, or lineshape parameters, may provide useful auxiliary supervision by requiring the learned representation to account for sources of spectral variation that would otherwise need to be implicitly ignored when predicting metabolite concentrations alone. Whether this improves quantification, however, is a property of the learned multi-output representation and should be established through controlled comparisons of models trained with different sets of output variables. In this setting, $\Bar{R}^2$ may still be used for an auxiliary regression containing multiple predicted quantities as predictors, but it then characterizes the complexity and explanatory performance of that regression rather than the benefit of jointly modeling those quantities within the \DL network.
+
+% \subsubsection{\textcolor{red}{Concise score}, \textit{r}\textsuperscript{3}}
+% The concise score, originally denoted as $concise$ but in this work called $r^3$, was proposed by Rizzo et al. \cite{Rizzo2023} as a method to synthesize the numerous metrics commonly reported in regression analysis into a single metric. The original definition is shown in Eqn. \ref{eqn: original concise}, where $a$ is the slope of the linear regression and $R^2$ is the coefficient of determination. \textcolor{red}{The Pearson correlation coefficient is the standardized slope of the line of linear regression \cite{Rodgers1988}. Replacing $a$ with $r$ is a minor modification that bounds the metric to the range $[-1,1]$.} The proposed definition is shown in Eqn. \ref{eqn: new concise}.
+% % \input{equations/eqn_r3}
+% \begin{subequations}\label{eqn:r3}
+%     \begin{gather}
+%         concise = a \cdot R^2 \label{eqn: original concise}\\
+%         r^3 = r \cdot R^2 %\textnormal{,  where } r=||a|| 
+%         \label{eqn: new concise}
+%     \end{gather}
+% \end{subequations}
+
+% This modification allows $r^3$ to capture both the linearity between the samples, the amount of variance explained by the model, and the sign indicates the direction of the relationship. In deep learning contexts, negative relationships are an exception because models are typically trained to learn positive relationships. However, this work can also be used in the context of non-AI based methods making this last element relevant to maintain consistency across different modeling approaches.
+\subsubsection{Concise Score, $r^3$}\label{sec:Eval:subsec:RegMetrics:subsubsec:concise}
+The concise score, $r^3$, was proposed by Rizzo et al.~\cite{Rizzo2023} to synthesize multiple regression metrics into a single scalar, with the original formulation defined as:
+\input{equations/eqn_original_concise}%
+\noindent where $a$ is the slope of the linear regression of predicted values on ground truth values and $R^2$ is the coefficient of determination. A limitation of this formulation is that $a$ is unbounded, as it depends on the scale and units of both variables. This makes the original $concise$ score difficult to interpret in absolute terms and unreliable for comparison across metabolites, datasets, and models.
+
+To address this, $a$ is replaced by the Pearson correlation coefficient $r$, which is the standardized slope of the regression line, related to $a$ by $r = a \cdot s_y/s_x$, where $s_x$ and $s_y$ are the standard deviations of the predicted and observed values respectively. This substitution carries the same directional information as $a$ while removing its scale dependence. The proposed metric is then:
+\input{equations/eqn_new_concise}
+
+The resulting score is denoted $r^3$ and is defined here as the product of the independently calculated Pearson correlation coefficient, $r$, and coefficient of determination, $R^2$. The notation should therefore not be interpreted as implying that $R^2$ is necessarily calculated as the algebraic square of $r$. Both $r$ and $R^2$ should be calculated directly from the predictions and ground truths. 
+% The bound $r^3 \in [-1, 1]$ follows directly from the established properties of $r$ and the conventional upper bound of $R^2$ when $R^2 \leq 1$. %:
+When the independently calculated coefficient of determination satisfies $0 \leq R^2 \leq 1$, the concise score is bounded to $[-1,1]$. %, as shown in Eqn.~\ref{eqn:concise breakdown}. 
+If $R^2<0$, which is possible when $R^2$ is calculated directly from fixed model predictions, this bound no longer applies and the negative $R^2$ itself indicates performance worse than the mean-reference baseline. This is why Eqn.~\ref{eqn: new concise} bounds $R^2$ from below at zero. 
+% \input{equations/eqn_concise_breakdown}%
+% \noindent 
+This bounded range is a deliberate property of the proposed formulation: it ensures $r^3$ is directly interpretable and comparable across metabolites, datasets, and models in a way the original $concise$ score is not.
+
+The resulting metric jointly reflects the strength and direction of the linear association and the goodness of predictive fit captured by $R^2$. The sign of $r^3$ follows that of $r$. In model fitting, a negative $r^3$ would indicate an inverse relationship between predictions and ground truth, signaling a fundamental failure of the model. Because $r$ and $R^2$ are calculated separately, they can capture complementary aspects of prediction behavior. For example, a model may exhibit a strong linear association while still showing poor predictive agreement with the reference values due to systematic scaling or offset errors. 
+As a composite metric, $r^3$ rewards models that simultaneously achieve high correlation and high variance explanation, and as with $r$ and $R^2$, it is most appropriately computed and interpreted on a per-metabolite basis in the multivariate setting of model fitting. As with $r$ and $R^2$ individually, heteroscedasticity in the data can bias the calculated metric.
+
+One inherent limitation of any composite metric is information compression: a given value of $r^3$ can arise from different combinations of $r$ and $R^2$, and reporting $r^3$ alone sacrifices the diagnostic granularity provided by its components individually. It is therefore recommended that $r^3$ be reported alongside $r$ and $R^2$ rather than as a replacement for them, especially given the bounding constraint in Eqn.~\ref{eqn: new concise}.
+
+
+\subsubsection{Theil-Sen Estimator}
+\label{sec:Eval:subsec:RegMetrics:subsubsec:theil-sen}
+The Theil-Sen estimator \cite{Theil1950} provides a robust, nonparametric approach for estimating the slope and intercept of a linear relationship between two variables. While $r$ and $R^2$ characterize the strength and explained variance of a linear association, neither provides a direct estimate of the regression slope or intercept. Consequently, a model can achieve $r \approx 1$ and $R^2 \approx 1$ while exhibiting a slope that deviates substantially from unity or a nonzero intercept, reflecting proportional or fixed bias that both metrics leave entirely undetected. The Theil-Sen estimator addresses this gap directly, providing explicit estimates of slope and intercept that reveal the nature and magnitude of systematic bias across the concentration range. Unlike ordinary least squares regression, which minimizes squared residuals and is sensitive to outliers, the Theil-Sen method estimates the slope as the median of all pairwise slopes between data points:
+\input{equations/eqn_theil-sen}%
+\noindent where $\hat{m}$ is the slope computed from the set of pairwise ratios $(y_j - y_i)/(x_j - x_i)$ for $1 \leq i < j \leq n$ when $x_i\neq x_j$, and $\hat{b}$ is the intercept that is subsequently obtained as the median of the residual terms $y_i - \hat{m}x_i$. Here the slope quantifies proportional bias, or scaling across the concentration range, while the intercept quantifies the fixed offset. %represents the strength of the linear association and the intercept describes model accuracy in terms of systematic bias, which provides a more complete assessment of model performance. 
+
+This median-based formulation confers robustness to outliers and skewed distributions, making the estimator well suited for robust estimation in the presence of heteroscedasticity, heavy-tailed errors, non-normal distributions, or outliers. In particular, extreme prediction errors, which can disproportionately influence least-squares estimates, have a limited effect on the Theil-Sen slope due to the use of medians. This property is consistent with the use of nonparametric correlation measures and facilitates a more reliable characterization of central trends in the presence of atypical observations.
+
+Despite these advantages, the Theil-Sen estimator has limitations. The method assumes an underlying monotonic linear relationship and does not account for more complex nonlinear dependencies. Furthermore, its computational cost scales quadratically with the number of samples due to the pairwise slope calculations, which may become restrictive for large datasets. In practice, the estimator is most informative when used alongside parametric approaches, where discrepancies between estimates can indicate sensitivity to outliers or violations of model assumptions. For metabolite-level analyses, the Theil-Sen estimator provides a complementary, robust measure of linear association that is less affected by localized prediction failures.
+
+
+\input{tables/tab_strength_of_agreement}
+\subsubsection{Stratification References}
+\label{sec:Eval:subsec:RegMetrics:subsubsec:stratification}
+% Table \ref{tab:correlation values} provides stratifications of $r$, $R^2$, and $r^3$ values according to Schober \cite{Schober2018}, offering a general reference. However, it is important to note that different ranges may be more appropriate for different tasks. In the context of \MRS, projects like denoising methods which modify the content of the spectra prior to fitting, generally have lower correlations and such ranges are appropriate. When comparing quantification methods or repeated measures with the same method, a higher range of $r$ values would be expected and desired. Therefore, the ranges at the bottom of the table reflect this second use case where $r=0.50$ would not be considered a meaningful “moderate agreement”.\subsubsection{Stratification References}
+Table~\ref{tab:correlation values} provides stratifications of $r$, $R^2$, and $r^3$ derived from the thresholds proposed by Schober et al.~\cite{Schober2018} for $|r|$, with the $R^2$ and $|r^3|$ boundaries obtained by squaring and cubing the $|r|$ thresholds respectively. The transformed boundaries are intended as heuristic reference values that preserve an interpretable correspondence with the established $|r|$ scale, rather than as independently validated cutoffs for $R^2$ or $r^3$. These thresholds, originally adapted from Cohen's effect size conventions \cite{Cohen1988}, are widely used as a general reference but are explicitly context-dependent and should not be treated as universal standards.
+
+In the \MRS context, the appropriate thresholds depend on the task. For methods that modify spectral content prior to fitting, such as denoising, lower correlations are expected and the general Schober thresholds provide a reasonable reference. For quantification tasks, whether comparing algorithms or assessing repeatability, a higher standard is both expected and required: an $r$ value of $0.50$ would not constitute meaningful association in this setting. The proposed thresholds for \MRS quantification contexts are provided in the lower rows of Table~\ref{tab:correlation values}. Regardless of context, thresholds should ideally be defined prospectively for a given task rather than selected post hoc to suit observed results.
+
+% \input{tables/tab_strength_of_agreement}
+
+\subsection{Model Benchmarking Metrics}\label{sec:Eval:subsec:benchmarking}
+% Effective and efficient comparison of models requires global metrics (or model-level metrics) capable of capturing the overall performance of the model across the multivariate predicted outputs (e.g., metabolite concentrations, fitting parameters, etc.).
+% Sections~\ref{sec:errorMetrics} and \ref{sec:Eval:subsec:RegMetrics} introduced output-specific metrics. This section presents model-level metrics to express global model performance, that pave the way to model benchmarking: 1) Lin's concordance correlation coefficient \cite{Lin1989} (referred to as CCC or $\rho_C$, as in this work), which should be reported for point estimate and predictive models, 2) the negative log predictive density (NLPD), which applies to predictive models with uncertainty estimates (see Section~\ref{sec:Interpretability}), and 3) error consistency which captures sample-level performance improvements. These metrics should be reported for the entire cumulative set of metabolites, to facilitate easy comparison. It is also helpful to calculate and plot these values for individual metabolites and as a function of metabolite-level SNR and for the metabolites individually which help identify shortcomings and points of failure in the model.
+Effective comparison of models requires global metrics capable of capturing overall performance across all multivariate predicted outputs (e.g., metabolite concentrations, fitting parameters). Sections~\ref{sec:Eval:subsec:errorMetrics} and \ref{sec:Eval:subsec:RegMetrics} introduced component-level metrics. This section presents model-level metrics to enable systematic model benchmarking: 1) Lin's concordance correlation coefficient \cite{Lin1989} ($\rho_C$), which should be reported for point estimate and predictive models; 2) the negative log predictive density ($NLPD$), which applies to predictive models with uncertainty estimates (see Section~\ref{sec:Interpretability}); and 3) error consistency, which captures the degree to which prediction errors are reproducible across models. These metrics should be reported over the full set of metabolites to facilitate direct comparison across models. When values are aggregated across metabolites with different scales or concentration ranges, appropriate standardization or an explicitly defined metabolite-level aggregation procedure is required to prevent individual metabolites from disproportionately determining the model-level result. Computing and visualizing them per metabolite and as a function of metabolite-level \SNR provides additional diagnostic insight into model shortcomings and failure modes.
+
+\subsubsection{Lin’s Concordance Correlation Coefficient, \textnormal{$\rho$\textsubscript{C}}} \label{sec:Eval:subsec:RegMetrics:subsubsec:Lin's rho}
+% Lin's $\rho_C$, shown in Eq. \ref{eqn:lin's rho}, is typically used to compare two measurements for the same variable. In this work, it is used to compare the results of different fitting protocols for the same data samples.
+Lin's $\rho_C$ \cite{Lin1989} was designed to assess the agreement between two methods measuring the same quantity. This is distinct from correlation: two methods can be highly correlated yet systematically disagree due to differences in mean or scale. $\rho_C$ addresses both simultaneously and in this work is used to compare the outputs of different fitting protocols applied to the same data.
+\input{equations/eqn_rho_c}
+
+% \noindent where $r$ is Pearson’s $r$, $C_b$ is the distributional concordance coefficient, $\mu$ is the arithmetic mean, and $\sigma^2$ is the variance (specifically without the Bessel correction which is unnecessary when comparing methodologies applied to the same dataset because the bias of calculating the sample variance due to finite sample size is the same in both). In the above equation, Pearson’s $r$ is scaled down by the \textit{concordance coefficient of the distributions}, $C_b$. Here, the numerator represents the covariance and the denominator is the sum of the variances and squared bias. If the means and standard deviations of the two samples are equal, then the fraction is equal to $1$ and $\rho_C$ reduces to Pearson’s $r$. If the two samples have different means or variances, then $r$ is scaled down accordingly. Evaluating the components of this coefficient can help explain model performance, i.e. comparing the linear correlation with the distributional concordance.
+\noindent where $r$ is Pearson's $r$, $C_b$ is the distributional concordance coefficient (also called the bias correction factor), $\mu_x$, $\mu_y$ are the means, and $\sigma^2_x$, $\sigma^2_y$ are the variances computed without Bessel's correction. The metric decomposes as $\rho_C = r \cdot C_b$, separating precision from accuracy: $r$ captures the strength of the linear relationship between the two methods, while $C_b \in [0,1]$ penalizes deviation from the line of perfect agreement (the 45° line through the origin). When the means and standard deviations of the two samples are equal, i.e. $C_b = 1$, $\rho_C$ reduces to Pearson's $r$. When they differ, $r$ is scaled down accordingly. This decomposition directly mirrors the accuracy-precision framework introduced in Section~\ref{sec:Eval:subsec:errorMetrics} and makes $\rho_C$ more diagnostically informative than $r$ alone. %Discrepancies between $\rho_C$ and $r$ identify whether disagreement arises from imprecision or systematic bias. 
+The difference between $\rho_C$ and $r$ quantifies the additional loss of concordance attributable to departures in location and scale from the line of perfect agreement. 
+% Bessel's correction is omitted because both samples are derived from the same dataset, so the finite-sample bias is identical for both and cancels in the comparison.
+Consistent with Lin's formulation, the variances are computed using the $1/N$ normalization rather than Bessel's correction.
+
+\begin{figure*}[bh!]
+    \centering
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \def\svgwidth{\textwidth}
+        \input{images/updated_figures/accurate.eps_tex}
+        \caption{Accurate}
+        \label{fig:correlation - accurate}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \def\svgwidth{\textwidth}
+        \input{images/updated_figures/constant_bias.eps_tex}
+        \caption{Constant Bias}
+        \label{fig:correlation - constant bias}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \def\svgwidth{\textwidth}
+        \input{images/updated_figures/proportional_bias.eps_tex}
+        \caption{Proportional Bias}
+        \label{fig:correlation - proportional bias}
+    \end{subfigure}
+    % \includegraphics[width=.95\linewidth]{images/01_high_correlation_can_hide_poor_agreement.png}
+    \caption{Caption :: High association can coexist with poor agreement. (\subref{fig:correlation - accurate}) shows high association in a data from a model with high accuracy. (\subref{fig:correlation - constant bias}-\subref{fig:correlation - proportional bias}) show that even a high distributional association does not translate to high agreement. 
+    High association can coexist with poor agreement. Simulated predictions are plotted against ground-truth concentrations ($n = 140$) for three estimators that share the same random error. The dashed line is identity ($y = x$) and the solid line is the fitted regression. Accurate: the points lie on the identity line ($r = 0.995$, $RMSE = 0.30$ mM, Lin's $\rho_C = 0.995$). Constant bias: every prediction is shifted by about $+2$ mM. The Pearson correlation is unchanged ($r = 0.995$), but $RMSE$ rises to $2.02$ mM and $\rho_C$ falls to $0.81$. Proportional bias: predictions scale as about $1.34×$ the truth, so the error grows with concentration. Correlation is the highest of the three ($r = 0.997$), yet agreement is the worst ($RMSE = 2.66$ mM, $\rho_C = 0.77$). Pearson $r$ measures how well the points fit any straight line, not agreement with the identity line. A high correlation therefore does not show that an estimator is accurate.}
+    \label{fig:correlation neq agreement}
+\end{figure*}
+
+% Lin’s original publication \cite{Lin1989} concluded that this metric is robust to normal, uniform, and Poisson distributions. However, as mentioned Section~\ref{sec:perf:subsec:transitioning}, no assumptions can be made with regard to distributions in deep learning applications and therefore, metrics should be replaced with their median counterparts. This is achieved on the righthand side of Eq. \ref{eqn:lin's rho} by replacing $\mu$ with the median $\widetilde{\mu}$ and $\sigma^2$ with $\widetilde{\sigma}^2$ (see Sections \ref{sssection_centroids} and \ref{sssection_dispersion}, respectively).
+Lin's original analysis \cite{Lin1989} demonstrated robustness of the estimator across normal, uniform, and Poisson distributions. However, as discussed in Section~\ref{sec:perf:subsec:transitioning}, the distributional form cannot be assumed \textit{a priori} for \DL model outputs, and mean- and variance-based estimators are non-robust in the presence of outliers or heavy-tailed distributions. Consistent with the framework applied throughout this work, a nonparametric analogue $\widetilde{\rho}_C$ is proposed by substituting $\widetilde{\mu}$ for $\mu$ and $\widetilde{\sigma}^2$ for $\sigma^2$ in Eqn.~\ref{eqn:lin's rho} (see Sections~\ref{sec:Eval:subsec:error:subsubsection:centroids} and \ref{sec:Eval:subsec:error:subsubsection:dispersion}). This modification has not been formally validated in the literature to the same extent as Lin's original formulation and should be interpreted accordingly.
+
+% Table \ref{tab:SoA rho_c values} provides stratifications of $\rho_C$ values according to McBride \cite{McBride2005}, offering a general reference for variables defined in either continuous or discrete domains.
+Table~\ref{tab:SoA rho_c values} provides stratification thresholds for $\rho_C$ according to McBride \cite{McBride2005}, for both continuous and discrete variables. These thresholds apply equally to $\widetilde{\rho}_C$ as a general reference, subject to the same contextual caveats discussed in Section~\ref{sec:Eval:subsec:RegMetrics:subsubsec:stratification}.
+\input{tables/tab_lins_rho_SoA}
+
+% \todo{go through these changes tomorrow}
+\subsubsection{Negative Log Predictive Density, \textnormal{NLPD}}
+\label{sec:Eval:subsec:RegMetrics:subsubsec:NLPD}
+The negative log predictive density (\textit{NLPD}) evaluates a model's probabilistic predictive performance by jointly considering predictive accuracy and precision through an %uncertainty-calibrated score. 
+a proper probabilistic scoring rule that rewards both accurate predictions and appropriately scaled predictive uncertainty. 
+Prediction errors are scaled by the predicted variance, while the logarithmic variance term penalizes excessively broad predictive distributions. This metric quantifies how well a probabilistic model's predictive densities fit the observed data and, for a Gaussian predictive distribution, is given by:
+\input{equations/eqn_nlpd}%
+\noindent where $N$ is the sample size, $\sigma^2_{pred,n}$ is the predicted variance for sample $n$, and $y_{true,n}$, $y_{pred,n}$ are the ground truth and predicted values respectively. %This equations assumes that the data has been standardized or scaled so as to be unitless, which allows $\sigma_{pred,n}^2$ and $\log{(\sigma_{pred,n}^2)}$ to be used together. 
+This equation assumes that the data have been standardized or otherwise scaled to be dimensionless, ensuring that the argument of $\log(\sigma_{pred,n}^2)$ is dimensionless. For univariate evaluation in fixed units, rescaling shifts all \textit{NLPD} values by the same additive constant and therefore does not affect relative model comparisons. Standardization is particularly important when \textit{NLPD} values are compared or aggregated across output variables with different units or scales.
+This equation should be evaluated using dimensionless standardized quantities so that both the variance term and the log-variance term ($\log(\sigma_{pred,n}^2)$) are dimensionless. For each metabolite, the ground-truth and predicted values should be transformed using the same fixed location and scale parameters, and the predicted variance should be divided by the square of the corresponding scale factor. These standardization parameters should be estimated from the training or development data and subsequently held fixed during validation and testing. When \textit{NLPD} values are aggregated across metabolites, standardization should be performed separately for each metabolite before the metabolite-specific scores are combined.
+
+\textit{NLPD} can be computed per output variable or 
+% aggregated across all outputs as an aggregated, model-level metric. \todo[inline]{Just double check this.}
+summarized across the metabolite set. When only metabolite-specific marginal predictive distributions are available, each metabolite should first be evaluated separately and a model-level summary may then be obtained as the equal-weighted mean of the metabolite-specific \textit{NLPD} values. For this aggregate, fixed per-metabolite standardization derived from the training or development data can be used to place the marginal scores on comparable scales, with the predicted variances transformed by the corresponding squared scale factors. This quantity should be described as an aggregate marginal or macro-averaged \textit{NLPD}, rather than as a joint multivariate predictive score. If the model instead provides a full predictive covariance matrix across metabolites, a joint multivariate \textit{NLPD} can be calculated directly from the corresponding multivariate predictive density.
+% \subsubsection{Negative log predictive density, \textnormal{NLPD}}
+% \sout{The negative log predictive density (\textit{NLPD}) evaluates a model's ability to capture the true distribution of the data by considering both the predicted values and the model's precision. It provides an overview of how well a probabilistic model’s predictive densities fit the densities of the observed data.} While related, predictive densities and predictive distributions are different. Predictive density refers to the probability density function of future observations, while the predictive distribution encompasses the entire probability distribution of future outcomes. \textit{NLPD}, shown in Eqn. \ref{eqn:NLPD}, can be calculated separately for each predicted output variable or presented as an aggregated, model-level metric. 
+% % \input{equations/eqn_nlpd}%
+% \begin{equation}\label{eqn:NLPD}
+%     \begin{aligned}
+%         NLPD = \frac{1}{N}&\sum_{n=1}^N \Bigg( \frac{1}{2} \Bigg[ \log(\sigma_{pred,n}) + \\
+%          & \frac{(y_{true,n}-y_{pred,n})^2}{\sigma_{pred,n}} \Bigg] + \log(2\pi) \Bigg)
+%     \end{aligned}
+% \end{equation}%
+% \noindent where $N$ is the sample size, $M$ is the number of output variables, $\sigma_{pred,m}$ is the predicted variance, i.e. model's precision, of a given output variable $m$, $y_{true,m}$ and $y_{pred,m}$ are the ground truth and predicted values respectively. The \textit{NLPD} should be reported in addition to Lin’s $\rho_C$ when evaluating probabilistic models, or more generally, models with reported uncertainties. For point-estimate models, $\rho_C$ measures both the linearity between the true and predicted values and their distributional concordance. However, while $\rho_C$ focuses on the accuracy of predictions, \textit{NLPD} describes how well the learned predictive probability distribution matches the observed data, emphasizing the calibration of uncertainties. Presenting the \textit{NLPD} with $\rho_C$ provides a comprehensive assessment of model performance, covering both predictive accuracy and the reliability of uncertainty estimates.
+
+\textit{NLPD} should be reported alongside $\rho_C$ when evaluating probabilistic models or models with reported uncertainties. Where $\rho_C$ captures the accuracy and distributional concordance of point predictions, \textit{NLPD} scores the predictive mean and variance jointly and is sensitive to inappropriate uncertainty estimates. Together they provide complementary assessments of predictive accuracy and probabilistic performance. However, \textit{NLPD} is not a calibration diagnostic by itself, so uncertainty calibration should be assessed separately using dedicated calibration analyses. Two limitations are worth noting. First, the Gaussian formulation used here assumes a Gaussian predictive distribution, which may not hold for all \DL models. Second, it penalizes overconfident predictions severely, since a small $\sigma^2_{pred}$ combined with a large error produces a disproportionately large loss.
+
+% \subsubsection{Error Consistency}
+% Lin’s $\rho_C$ and the \textit{NLPD} are valuable model-level metrics for assessing overall performance, they do not capture pairwise, sample-level differences between models. This limitation is particularly relevant when comparing updated versions of a model or evaluating the robustness of a \DL architecture. Ensuring that improvements result from correcting prior errors rather than introducing new ones is critical. This concept, referred to as \textbf{churn} by Milani Fard et al. \cite{MilaniFard2016}, quantifies the prediction disagreements between models. Ideally, when a model is updated, the improvements should arise from correcting previously incorrect predictions and build upon the correctness of prior results.
+\subsubsection{Error Consistency}\label{sec:Eval:subsec:RegMetrics:subsubsec:error con}
+While Lin's $\rho_C$ and \textit{NLPD} are valuable model-level metrics for assessing overall performance, they do not capture pairwise, sample-level differences between models. This limitation is particularly relevant when comparing updated versions of a model or evaluating architectural robustness. Ensuring that improvements arise from correcting prior errors rather than introducing new ones is critical. This concept, referred to as \textbf{churn} by Milani Fard et al.~\cite{MilaniFard2016}, quantifies prediction disagreements between models.
+
+% For example, consider a classifier that achieves $80\%$ accuracy. An updated version improves it to $90\%$. In the best-case scenario, the extra $10\%$ of correct predictions should come from improving the $20\%$ of incorrect predictions of the original model. Conversely, in the worst-case scenario, the new model improves $10\%$ of the errors but sacrifices $20\%$ of the previously correct predictions, resulting in $30\%$ churn. That $30\%$ accounts for the predictions that change between models, excluding consistently incorrect predictions that remain unaffected.
+For example, consider a classifier achieving $80\%$ accuracy that is updated to $90\%$. In the best case, the additional $10\%$ of correct predictions comes entirely from the previously incorrect $20\%$. In the worst case, the model corrects all $20\%$ of prior errors but introduces new errors on $10\%$ of previously correct predictions, resulting in $30\%$ churn, i.e. predictions that changed between models, excluding consistently incorrect predictions.
+
+% Consider another example in which 5 identical networks are trained with different seeds. If each network achieves $85\%$ accuracy, it is reasonable to assume that the model and training protocol are robust. However, if each network correctly predicts different subsets of the data, then such a conclusion would be unjustified.
+As a second example, consider five identical networks, i.e., networks with the same architecture and training configuration, trained with different random seeds and each achieving $85\%$ accuracy. A robust model and training protocol would be expected to produce consistent predictions across runs. If each network correctly predicts a different subset of the data, the apparent accuracy is misleading and the conclusion of robustness would be unjustified.
+
+% Rahman et al. \cite{Rahman2022} proposed error consistency metrics to quantify the degree of agreement between models. Of the proposed variations of the two error consistency metrics, this work recommends the following equation:
+% % \input{equations/eqn_error_consistency}%
+% \begin{equation}\label{eqn:error consistency}
+%     \begin{gathered}
+%         f(x) = \hat{y} \approx y %\\
+%         \ \textnormal{and} \ 
+%         r = \hat{y} - y \\
+%         \rho_{EC} = \frac{1}{N}\sum_{n=1}^N \textnormal{sign}(r_{i,n}\cdot r_{j,n}) \cdot \frac{||r_{i,n}|-|r_{j,n}||}{||r_{i,n}|+|r_{j,n}||}
+%     \end{gathered}
+% \end{equation}%
+% \noindent where $f(x)$ is one of the models, ŷ is the set of ground truth values, y is the set of predicted values, $r_i$ is the set of residual vectors from model $i$ and $r_j$ is the set of residual vectors from model $j$, and $N$ is the sample size. These metrics evaluate the residual differences across models and produce a bounded value between $[-1,1]$. A $\rho_{EC}$ value close to zero indicates high error consistency, while values near $\pm1$ signal high inconsistency, with the sign reflecting over- or underestimation in the outputs. Such metrics are particularly useful for studying variability introduced by factors such as random seeding, weight initialization, or hyperparameter changes. A robust model will demonstrate high error consistency across training runs or ensemble networks, ensuring that observed improvements in accuracy reflect genuine advancements in predictive capability rather than redistribution of errors.
+
+Rahman et al.~\cite{Rahman2022} proposed error consistency metrics ($\rho_{EC}$) to quantify sample-wise difference in residual errors between models. Of those proposed variations, this work recommends: % the following $\rho_{EC}$:
+% equation
+\input{equations/eqn_error_consistency}%
+\noindent where $y_n$ is the ground truth, $\hat{y}_{i,n}$ and $\hat{y}_{j,n}$ are the predictions of models $i$ and $j$ for sample $n$, $r_{i,n}$ and $r_{j,n}$ are their respective residuals, and $N$ is the sample size. $\rho_{EC} \in [-1, 1]$. At the sample level, contributions near zero indicate similar residual magnitudes, irrespective of residual sign. Positive contributions indicate residuals with the same sign, whereas negative contributions indicate residuals with opposite signs. The magnitude of each contribution increases as the relative difference between the two residual magnitudes increases. Because $\rho_{EC}$ averages these signed contributions, values near zero can reflect either similar residual magnitudes across models or cancellation between positive and negative sample-wise contributions and should therefore not be interpreted as evidence of high error consistency in isolation. This metric is particularly useful for studying variability introduced by random seeding, weight initialization, or hyperparameter changes. 
+% A robust model will demonstrate high error consistency, corresponding here to $\rho_{EC}$ values near zero, across training runs or ensemble members, 
+% % ensuring that observed improvements in accuracy reflect genuine advances in predictive capability rather than redistribution of errors.
+% helping determine whether observed improvements in accuracy reflect improved predictive capability rather than a redistribution of errors.
+Evaluating $\rho_{EC}$ across training runs or ensemble members can help identify whether changes in aggregate performance are accompanied by systematic changes in the models' sample-wise residual behavior rather than merely a redistribution of errors. Considering churn together with $\rho_{EC}$ helps distinguish genuine improvements in predictive capability from a redistribution of errors that produces similar aggregate performance.
+
+
+
+
+% \subsection{Quantifying Distributional Similarity}
+% When characterizing model performance, an intuitive approach is to evaluate whether or not the ground-truth distribution of the metabolite quantities is actually recovered. In this case, hypothesis tests are a good statistical tool to determine whether two distributions match. These tests evaluate three primary characteristics: location, scale, and shape. Location refers to the mean or median, i.e. centroid, of the distribution. Scale refers to the dispersion of the distribution, e.g. the standard deviation or the IQR, if non-gaussian. Shape describes the center and tails of the distribution across its parameter space. 
+\subsection{Quantifying Distributional Similarity}
+\label{sec:Eval:subsec:DistSim}
+A complementary approach to regression-based evaluation is to assess whether there is statistical evidence that the predicted distribution of metabolite quantities differs from the ground truth distribution. Hypothesis tests provide a principled framework for this, evaluating three primary characteristics: location, scale, and shape. \textit{Location} refers to the centroid and is described by the mean and median. \textit{Scale} refers to the dispersion of the distribution and is measured by, for example, the standard deviation or IQR. The \textit{shape} of the distribution refers to higher order features, such as skewness and kurtosis, that are beyond what is captured by location and scale alone.
+
+% A key interpretive point is that failing to reject the null hypothesis, i.e. that the two samples are drawn from the same distribution, does not confirm that the distributions are identical. It means only that the test did not find sufficient evidence of a difference at the chosen significance level $\alpha$. This distinction is particularly important in small samples, where low statistical power may obscure genuine differences. The binary outcome of these tests is nonetheless useful as a supplemental tool: strong regression metrics such as $\rho_C$ are consistent with distributional similarity but do not guarantee it, since two samples can be highly correlated while differing substantially in their marginal distributions. Hypothesis tests directly assess those marginal properties and can identify specific aspects, such as location, scale, or shape, that are responsible for model failures that aggregate metrics do not expose.
+To interpret these tests properly, it is essential to identify what each test evaluates. After calculating the test statistic, it is compared against a \textit{critical value}, i.e. a threshold determined by the sample size and chosen confidence level. If the test statistic does not exceed the critical value, the null hypothesis, that the two samples are drawn from the same distribution, is not rejected. Importantly, failing to reject the null does not confirm that the distributions are identical. It indicates that the evidence against the null is insufficient at the chosen confidence level. This distinction is particularly relevant for small sample sizes, where low statistical power may obscure genuine differences.
+
+The binary nature of this decision provides a straightforward criterion for indicating evidence of distributional differences within a defined scope. However, these tests do not capture the linearity between ground truth and predictions, which is addressed by the regression metrics presented in Section~\ref{sec:Eval:subsec:RegMetrics}. Furthermore, strong association or agreement metrics, such as $\rho_C$, are consistent with distributional similarity but do not guarantee it, since two samples can be highly correlated while differing in their marginal distributions. Hypothesis tests therefore serve as a supplemental tool, particularly useful for identifying whether specific distributional characteristics, like location, scale, or shape, contribute to model failures that aggregate metrics do not expose.
+
+% To interpret the test properly, it is essential identify what the test evaluates. After calculating the test statistic, a decision is made using a critical value, which is a threshold determined by the sample size and chosen confidence level. If the test statistic is less than or equal to the critical value, the null hypothesis\textemdash that the two samples come from the same distribution\textemdash is not rejected.
+
+% The key benefit of such a test is its binary answer: yes, the underlying distributions are the different, or no they are not. This binary approach provides a straightforward test of success within a given scope. However, a primary limitation of these tests is that they do not account for the linearity between the ground truth and predictions. On the other hand, robust measures of linearity that indicate strong correlations between the two samples inherently reflect distributional similarity. Therefore, these tests serve as a supplemental tool, especially useful for identifying specific aspects of distributions (e.g., location, scale, or shape) that may cause poor performance.
+
+% The intuitive approach for using hypothesis tests is to look for a non-parametric, two-sample test for paired, or dependent, data. This type of test would then be used to compare the ground truth values with the predicted quantities. However, finding suitable tests designed for nonparametric, dependent data is very challenging. This challenge can be addressed by re-posing the problem to evaluate independent samples, allowing for the use of a broader range of hypothesis tests. This re-framing involves comparing results from the test set with a fitted subset of the training dataset, provided both are simulated with the independently and identically distributed (i.i.d.) parameters. Trained models should perform near perfectly on the training data, offering high-quality ground truth values for comparison.
+The natural formulation is a nonparametric two-sample test for dependent (paired) data, comparing predicted values directly against ground truth. However, nonparametric tests designed for dependent data with no distributional assumptions are scarce. This work proposes reframing the problem as a comparison of independent samples: model outputs on the test set are compared against ground truth values from a sampled subset of the training data, provided both are generated under the same i.i.d. simulation parameters. 
+Under this condition, 
+% any distributional discrepancy between the two reflects model error rather than sampling variability. 
+% a systematic distributional discrepancy between the two may reflect model error, while finite-sample variability remains part of the two-sample comparison.
+the two samples share the same parent distribution by construction, and finite-sample variability is explicitly accounted for by the null distribution of the two-sample test. A statistically significant distributional discrepancy can therefore be attributed to model error at the chosen significance level rather than to differences in the underlying data-generating distribution. 
+
+The second required condition is that the neural network model must be sufficiently trained. 
+% As can be confirmed by evaluating the training curves of the loss function and evaluation metrics, \DL models typically memorize their training data meaning that the model should predict ground truth values for the sampled subset. 
+In supervised learning, model optimization explicitly minimizes the discrepancy between predictions and the corresponding training labels, and sufficiently expressive \DL models commonly fit, or memorize, their training data to very low error. Therefore, once convergence and low training error have been confirmed from the training curves of the loss function and evaluation metrics, the model should closely reproduce the ground truth values for the sampled training subset. This provides the mechanism that justifies using those ground truth values as an independent reference distribution. 
+This reframing then enables the use of a broader class of nonparametric two-sample tests. Because this approach assumes i.i.d. simulation conditions, its validity in settings where training and test data are not drawn from the same generative distribution should be carefully assessed.
+
+% % and therefore will provide high quality ground truth values for comparison. The rest of this section will present several tests that are appropriate for this type of work.
+
+% \subsubsection{Recommended Hypothesis Tests for \DL-Based Studies}
+% The following tests are nonparametric and distribu\-tion-free, making them applicable to \DL-based studies. According to the Central Limit Theorem \cite{Laplace1812, Lindeberg1922, Levy1937}, sample sizes need to be greater than or equal to 30 for reliable results. However, this work strongly recommends using sample sizes of at least 500 to 1000 to maximize robustness.
+\subsubsection{Hypothesis Tests for \DL-Based Studies}
+\label{sec:Eval:subsec:DistSim:subsubsec:hypothesis tests}
+%The following tests are nonparametric and distribu\-tion-free, making them applicable to \DL-based studies without distributional assumptions. A minimum sample size of $n \geq 30$ is required for asymptotic results to hold \cite{}, though this work strongly recommends $n \geq 500$ based on the increased robustness this affords in practice for the sample sizes typical of \DL evaluation sets \cite{Armstrong2019}.
+The following tests are nonparametric procedures for independent samples, making them applicable to \DL-based studies without requiring a specified parametric distribution. While asy\-mptotic approximations are often considered reasonable for moderate sample sizes (commonly $n \geq 30$), larger samples improve the accuracy and robustness of statistical inference \cite{Conover1999,Hollander2015}. This work strongly recommends $n \geq 500$ based on the increased robustness this affords in practice for the sample sizes typical of \DL evaluation sets \cite{Armstrong2019}.
+
+% While most hypothesis tests focus on testing one of the three primary characteristics, some examine combinations. Kössler and Mukherjee \cite{Kossler2019} introduced the concept of \textit{versatile alternatives}, which combine evaluations of location and scale with Lehmann-type alternatives to address changes in shape. They originally proposed the ECWAS test statistic \cite{Kossler2019}, Eqn. \ref{eqn:ecwas}, as a composite metric based on the squared euclidean distance between individual tests for location, scale, and shape. ECWAS tests each characteristic using standardized versions of the Wilcoxon-Mann-Whitney U test (WI), the Ansari-Bradley test (AB), and the AntiSavage test (AS) statistics, respectively.
+% \input{equations/eqn_ecwas}
+K\"{o}ssler and Mukherjee \cite{Kossler2019} introduced the concept of \textit{versatile alternatives}, which are tests that jointly evaluate location, scale, and shape. They proposed the ECWAS statistic (Eqn.~\ref{eqn:ecwas}) as a composite metric based on the squared Euclidean distance between standardized versions of: the Wilcoxon-Mann-Whitney U test (WI) for location, the Ansari-Bradley test (AB) for scale, and the AntiSavage test (AS) for shape.
+\input{equations/eqn_ecwas}%
+\noindent where $WI$, $AB$, and $AS$ are the Wilcoxon-Mann-Whitney, Ansari-Bradley, and AntiSavage test statistics, evaluating location, scale, and shape respectively; $\mu_{WI}$, $\mu_{AB}$, and $\mu_{AS}$ are their respective means under the null hypothesis, derived analytically from the null distributions as functions of sample size; and $\sigma_{WI}$, $\sigma_{AB}$, and $\sigma_{AS}$ are their respective standard deviations under the null hypothesis. Each term is a standardized statistic, and $T_{ECWAS}$ is their squared Euclidean distance, combining evidence against the null across all three distributional characteristics into a single composite test statistic. Each component can be evaluated individually, enabling targeted diagnosis of whether distributional divergence arises from differences in location, scale, or shape, an important capability when characterizing specific failure modes of \DL models.
+
+% While composite metrics like ECWAS leverage the strengths of their components, they also inherit their limitations. For example, the AntiSavage test is highly sensitive to the skewness of the distribution. Funato et al. \cite{Funato2024} addressed this limitation by introducing a modified approach. Their work proposed a max-type test returning the maximum value from the set including the AntiSavage statistic, optimized for right-skewed Gumbel distributions, and the Savage statistic, suited for left-skewed Gumbel distributions.
+
+While composite metrics like Euclidean-type Combined Wilcoxon, Ansari-Bradley, and Savage-type statistic (ECWAS) leverage the strengths of their components, they also inherit their limitations. In this work, the primary limitation of the AntiSavage statistic is its sensitivity to distributional skewness: it is optimized for right-skewed distributions and may underperform on left-skewed or symmetric distributions. Funato et al.~\cite{Funato2024} addressed this by proposing a max-type variant that returns the maximum of the AntiSavage statistic $AS$ and the Savage statistic $S$, the latter being suited to left-skewed Gumbel distributions. This modification is recommended when the skewness of \DL model outputs cannot be assumed in advance, which is the typical situation in model fitting. Eqn.~\ref{eqn:ecwas} is then reformulated as follows:
+\input{equations/eqn_ecwas_funato}
+
+% % ECWAS statistics are calculated using each statistic and the maximum value is returned,  Tmax(1). In addition to being a robust metric, this particular test has the added benefit that each component can be evaluated individually to better understand how distributions diverge.
+
+% An added benefit of the ECWAS test is that its components can be analyzed individually, providing deeper insights into how distributions diverge across specific characteristics. This makes the test particularly robust and informative when characterizing the performance of \DL models.
+
+\paragraph{Critical values for the composite statistics.}
+The three components of Eqns.~\ref{eqn:ecwas} and \ref{eqn:funato} are linear rank statistics computed from the same pooled ranks and are therefore not independent under the null hypothesis. For linear rank statistics, the null correlation between two components equals the correlation between their score functions~\cite{Hajek1999}, so it depends only on the sample sizes. The Wilcoxon and Ansari-Bradley components are uncorrelated, because the Ansari-Bradley scores are symmetric about the middle rank. In contrast, the Wilcoxon and AntiSavage components have a correlation of approximately $-0.87$, which tends to $-\sqrt{3}/2$ in large samples, and the Ansari-Bradley and AntiSavage components have a correlation of approximately $-0.34$. Consequently, $T_{ECWAS}$ does not follow a $\chi^2$ distribution with three degrees of freedom, and using that reference distribution inflates the type-I error rate. K\"{o}ssler and Mukherjee~\cite{Kossler2019} derived the asymptotic null distributions of the Euclidean and Mahalanobis forms of the statistic, but no closed form is available for the max-type shape component of Eqn.~\ref{eqn:funato}.
+
+This work therefore obtains critical values from the permutation distribution of the composite statistic~\cite{Good2005}, following the procedure in Section~\ref{sec:perf:subsec:bootstrap}. Under the null hypothesis, the group labels of the pooled sample are exchangeable. The labels are randomly reassigned $P$ times with the group sizes held fixed. For each relabeling $k$, all three components are recomputed and standardized by the same null means and standard deviations as the observed statistic, yielding $T^{(k)}_{\mathrm{perm}}$. Recomputing the components jointly preserves their correlation structure. The critical value at significance level $\alpha$ is the $(1-\alpha)$ quantile of $\{T^{(k)}_{\mathrm{perm}}\}_{k=1}^{P}$, and the $p$-value follows Eqn.~\ref{eqn:permutation_pval}, which counts the observed statistic as a member of the permutation distribution and therefore cannot be zero~\cite{Phipson2010}. For the max-type variant, $\mu_{\max}$ and $\sigma_{\max}$ are estimated as the mean and standard deviation of $\max(AS, S)$ over the same relabelings. Because the statistics depend on the data only through their ranks, the permutation distribution depends only on the two sample sizes when there are no ties. Tied values are assigned averaged (midrank) scores. The procedure is distribution-free, valid for any sample size, and applies unchanged to both variants. This work uses $P = 10\,000$ relabelings. The number of relabelings and the random seed should be reported so that the result can be reproduced exactly.
+
+
+
+
+% \subsection{Extension to Multivariate Analyses}
+% \label{sec:Eval:subsec:multivariate}
+% - Multivariate analyses require modifications: 
+%   - Scale by 1/sqrt(mSNR) to resolve clustering problems
+%   - This scaling converts from concentrations to information units: concentration in terms of the noise floor
+% \subsection{\textcolor{ForestGreen}{Extension to Multivariate Analyses}}
+% \label{sec:Eval:subsec:multivariate}
+% Univariate analyses are necessary for characterizing model performance on a per-metabolite basis. However, they make it difficult to compare high-dimensional outputs across multiple methods. %In the context of this Section~\ref{sec:eval metrics}, 
+% To extend these analyses to the full multivariate setting of the joint set of metabolites %per method, some modifications must be made. 
+% we must account for systematic differences across metabolites. Specifically, metabolites span different concentration ranges, forming clustered distributions, and exhibit heteroscedastic variance across their parameter spaces. 
+% % The primary problem is that metabolites have different ranges, that form clusters that can skew these metrics, and have heteroscedastic variances across their parameter spaces. The root cause of this heteroscedasticity is primarily the performance dependence on SNR, discussed in more detail in Section~\ref{sec:Reg:subsec:SNR dependence}. 
+% As discussed in Section~\ref{sec:Reg:subsec:SNR dependence}, this heteroscedasticity arises primarily from the dependence of model performance on the SNR.
+
+% % To account for these differences and bring the data into a uniform space, this work recommends scaling that data by the inverse of the mSNR. Eqn.~\ref{eqn:noise scaling} shows how errors can be scaled in \ref{eqn:standardized residual} and the ground truths and predictions can be scaled using \ref{eqn:physical z-score}.
+% To address these effects and map the data into a more uniform space, there are several transformations that can be used depending on the analysis. 
+
+% For evaluating errors, the joint set of residuals need to be scaled by the inverse square root of their specific mSNR. This transformation normalizes both the dynamic range and the variance structure across metabolites. Specifically, Eqn.~\ref{eqn:noise scaling} defines the scaled residuals and transformed variables. 
+% \begin{subequations}\label{eqn:noise scaling}
+% \begin{align}
+%     \epsilon_{scaled, m} = \frac{\hat{y}_m - y_m}{\sqrt{mSNR}}\label{eqn:standardized residual}\\
+%     y^\prime_{m} = y_m \cdot \frac{1}{\sqrt{mSNR}}\label{eqn:SNR weighted}
+% \end{align}
+% \end{subequations}
+% The absolute error is scaled using Eqn.~\ref{eqn:standardized residual} while the ground truth and predicted values are scaled using Eqn.~\ref{eqn:SNR weighted}. This scaling reduces the dominance of high-SNR metabolites and mitigates the variance inflation in low-SNR regimes, resulting in a more balanced contribution across the metabolite set.
+
+% % The choice of SNR definition determines what information is being conveyed. 
+% % The power SNR converts the units to a signal contribution scale whereas the spectral SNR would convert them to a visibility/detectability scale. However, both definitions reframe the units from concentrations to information units, i.e. concentration in terms of the noise floor.
+% The choice of SNR definition determines the interpretation of the transformed quantities. A power-based SNR rescales concentrations into units proportional to signal contribution, whereas a spectral SNR emphasizes visibility or detectability. In both cases, the transformation reframes concentrations relative to the noise floor, such that the resulting variables can be interpreted as concentration normalized by measurement uncertainty. This representation facilitates more meaningful aggregation of regression metrics across metabolites and supports direct comparison between models in the multivariate setting.
+
+
+\subsection{Extension to Multivariate Analyses}
+\label{sec:Eval:subsec:multivariate}
+The metrics defined above are most informative on a per-metabolite basis. Nevertheless, extending these analyses to the joint metabolite set provides complementary, model-level information that makes it easier to compare multiple methods. Na\"{\i}ve pooling of the data across metabolites could introduce Simpson's paradox \cite{Blyth1972, Simpson1951}, in which an association present within each subgroup is obscured or reversed upon aggregation, when inter-metabolite variance dominates the pooled statistic. The transformations below address this directly, each encoding distinct information about model behavior across the joint set. %The first governs error analysis; the latter two govern pooled correlation.
+
+\begin{figure*}
+    \centering
+    \begin{subfigure}[b]{0.50\textwidth}
+        \centering
+        \def\svgwidth{\textwidth}
+        \input{images/updated_figures/marginal_a.eps_tex}
+        \caption{Matching marginal distributions for Metabolite A}
+        \label{}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \def\svgwidth{\textwidth}
+        \input{images/updated_figures/marginal_b.eps_tex}
+        \caption{Matching marginal distributions for Metabolite B}
+        \label{}
+    \end{subfigure}\\
+    \begin{subfigure}[b]{0.50\textwidth}
+        \centering
+        \def\svgwidth{\textwidth}
+        \input{images/updated_figures/ground_truth_joint.eps_tex}
+        \caption{Ground-truth joint structure of Metabolites A \& B}
+        \label{}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \def\svgwidth{\textwidth}
+        \input{images/updated_figures/prediction_joint.eps_tex}
+        \caption{Prediction joint structure of Metabolites A \& B}
+        \label{}
+    \end{subfigure}
+    % \includegraphics[width=0.95\linewidth,keepaspectratio]{images/08_correct_marginals_can_hide_wrong_joint_structure.png}
+    \caption{Caption:: Correct marginal distributions can hide an incorrect multivariate structure. Concentrations of two correlated metabolites, A and B, were simulated (n = 600). The predictions keep the exact values of each metabolite, but the B values are randomly reshuffled relative to the A values. Top: the predicted distributions of A and B each match the truth exactly. Bottom left: the ground truth shows a strong positive dependence between A and B (correlation 0.69), summarized by the tilted covariance ellipse. Bottom right: in the predictions the dependence is gone (correlation 0.01) and the ellipse is nearly circular. Checking each metabolite separately would miss the error entirely. Applications that depend on relationships between metabolites need multivariate checks, such as comparing covariance or correlation matrices or using a joint-distribution distance. Ellipses show the 95\% bivariate-normal coverage region implied by the sample covariance}% \hl{(${\Chi^2}_2$ χ²₂ quantile).}}
+    \label{fig:marginals ignore covariance}
+\end{figure*}
+
+% \subsubsection{Error Analysis}
+% \label{sec:Eval:subsec:multivariate:subsubsec:error}
+% To construct a joint error analysis that accounts for the heterogeneous noise structure across metabolites, the residuals and their corresponding concentration values are scaled by the inverse square root of the metabolite-specific signal-to-noise ratio, \mSNR. The scaled residuals and transformed variables are defined as:
+% \begin{subequations}\label{eqn:noise_scaling}
+% \begin{align}
+%     \epsilon_{\text{scaled},m} &= \frac{\hat{y}_m - y_m}{\sqrt{\text{mSNR}_m}} \label{eqn:scaled_residual} \\
+%     y^\prime_m &= \frac{y_m}{\sqrt{\text{mSNR}_m}} \label{eqn:snr_scaled_value}
+% \end{align}
+% \end{subequations}
+% where Eqn.~\ref{eqn:scaled_residual} is applied to residual errors and Eqn.~\ref{eqn:noise_scaling} is applied identically to both ground truth and predicted values. %Because the standard deviation of a fitted concentration estimate scales approximately as $1/\sqrt{\text{mSNR}_m}$ by the Cram{\'e}r-Rao lower bound, 
+% this transformation reduces the leverage of high-SNR metabolites on the pooled error distribution and attenuates the dominance of large-magnitude residuals originating from high-dynamic-range metabolites, yielding a more balanced inter-set comparison. It does not homogenize intra-metabolite variance, but rather rebalances inter-metabolite leverage on the pooled statistic.
+
+% \begin{enumerate}
+%     \item plot absolute error against mSNR both spectral and power-based
+%     \item Using both SNR definitions allows you to compare errors versus visibility and errors versus contribution
+%     \item This treats metabolites as independent
+%     \item Numerically or quantitatively, these values can be averaged per metabolite and then take the mean of the averages. Make's it easier to compare models, but does not tell the whole picture
+%     \item This alleviates the problem of uneven sample sizes arising when weakly visible metabolites get absorbed into the baseline during fitting.
+%     \item also, large singlets don't dominate
+%     \item These can be visualized per metabolite or jointly across the entire set
+%     \item For a more individualized analysis, the errors can be plotted directly against things like concentration and linewidth. But that level of granularity should be done on a per-metabolite basis.
+% \end{enumerate}
+\subsubsection{Error Analysis}
+\label{sec:Eval:subsec:multivariate:subsubsec:error}
+Absolute prediction error should first be evaluated as a function of metabolite-level \mSNR. For each metabolite, absolute error can be plotted against both spectral and power-based \mSNR. The two definitions provide complementary perspectives: spectral \mSNR characterizes error relative to metabolite visibility in the spectrum, whereas power-based \mSNR characterizes error relative to the metabolite's contribution to the measured signal. Until their relative utility has been established empirically, both should be considered. These relationships may be visualized separately for each metabolite or jointly across the metabolite set. %, while retaining metabolite identity in the latter case.
+
+Because these analyses treat metabolites independently, aggregate error should be calculated in a metabolite-balanced manner. The error metric is first averaged within each metabolite and the resulting metabolite-specific values are then averaged across metabolites. This prevents metabolites with larger numbers of valid estimates, larger signal amplitudes, or prominent singlet resonances from dominating the aggregate statistic. It also reduces the influence of unequal effective sample sizes that can arise when weakly visible metabolite signals are not reliably distinguished from the fitted baseline. The resulting summary facilitates comparison between models, although it should be interpreted alongside the metabolite-specific error distributions rather than as a complete characterization of performance.
+
+More detailed analyses may examine absolute error directly as a function of individual factors such as concentration, linewidth, or frequency offset. Because the relevance and range of these variables can differ substantially among metabolites, this level of analysis is most appropriately performed on a metabolite-specific basis rather than by pooling all metabolites into a common response curve.
+
+
+\subsubsection{Regression Analysis}
+\label{sec:Eval:subsec:multivariate:subsubsec:regression}
+To isolate intra-metabolite predictive linearity in a pooled setting and suppress the inter-metabolite cluster structure responsible for Simpson's paradox, the reference and predicted values for each metabolite are standardized to zero mean and unit variance prior to pooling:
+\begin{subequations}\label{eqn:standardized_pooled}
+\begin{align}
+    y^\prime_m = \frac{y_m - \mu_m}{\sigma_m}, \qquad \hat{y}^\prime_m = \frac{\hat{y}_m - \mu_m}{\sigma_m}\label{eqn:standardize normal data}\\
+    y^\prime_m = \frac{y_m - \tilde{\mu}_m}{{IQR}_m}, \qquad \hat{y}^\prime_m = \frac{\hat{y}_m - \tilde{\mu}_m}{{IQR}_m}\label{eqn:standardize nonnormal data}
+\end{align}
+\end{subequations}
+where $\mu_m$ and $\sigma_m$ are the mean and standard deviation of the reference values for metabolite $m$ in Eqn.~\ref{eqn:standardize normal data} for standardizing normal data. For nonnormal data, Eqn.~\ref{eqn:standardize nonnormal data} uses the median $\tilde{\mu}_m$ and the interquartile range ${IQR}_m$ instead of the mean and standard deviation. Transforming all metabolites to a common origin and scale before aggregation removes the inter-metabolite location and scale differences that would otherwise dominate the pooled correlation while preserving deviations of the predictions from their corresponding reference distributions. 
+% The resulting Pearson $r$ is approximately the sample-size-weighted mean of the per-metabolite correlations and serves as a compact scalar summary for comparing models across a large metabolite set. 
+The resulting analyses summarize the pooled intra-metabolite correlation after suppressing inter-metabolite differences in location and scale and serves as a compact scalar summary for comparing models across a large metabolite set.
+It encodes no information beyond what the per-metabolite values already provide, but offers a convenient aggregate figure of merit.
+
+
+
+\subsubsection{Agreement Analysis}
+\label{sec:Eval:subsec:multivariate:subsubsec:agreement}
+Lin's $\rho_C$ evaluates univariate agreement. To extend this concept to the joint metabolite set, the multivariate concordance correlation coefficient \cite{Choi2025} is defined for paired vector observations. Let $\boldsymbol{x}$ be the $d \times p$ matrix of fitting parameters, with each row in $d$ containing the results from one fitting method $i$. 
+The multivariate concordance correlation coefficient is given by:
+\input{equations/eqn_multivariate rho_c}
+\noindent where $d$ is the total number of fitting methods $i$, indexed into unique pairs by $i$ and $j$, $\text{tr}$ indicates the trace, $\text{Var}$ and $\text{Cov}$ represent the variance-covariance and the cross-covariance matrices, and $\boldsymbol{\mu}_i$ and $\boldsymbol{\mu}_j$ are the expected values. Choi et al.~\cite{Choi2025} provide detailed mathematical and theoretical derivations and proofs of this proposed metric, and a series of properties that $\rho_C^{(M)}$ satisfies which reinforce its interpretability as an analog of $\rho_C$.
+
+Assuming that the correlation between fitting methods is independent of the variables and that the correlation between variables is independent of the fitting methods, inference on a dataset is given by:
+\input{equations/eqn_cccm_estimator}%
+\noindent where $\hat{\mathbf{M}} = \frac{1}{n}\sum_{i=1}^n Y_i$ denotes the sample mean matrix and $\hat{\mathbf{M}}_2 = \frac{1}{n}\sum_{i=1}^n Y_i Y_i^\top$ denotes the second-moment matrix. Here, $Y_i$ is the $d \times p$ matrix of measurements for subject $i$, $n$ is the number of samples, and $\mathbf{1}$ is a $d \times 1$ vector of ones. This expression is obtained by substituting the method-of-moments estimators into Eqn.~\ref{eqn:multivariate rho_c} and simplifying, yielding a form that depends only on the measurements. 
+
+The second assumption above limits what soft-constraints can be used in the fitting methods. Instead of eliminating them, it is best to combine the affected metabolites during analysis. At 3\,T, this means using tNAA instead of NAA and NAAG separately. Similarly, tCr, tCho, and Glx should be used based on the achievable spectral separability. The joint set of moieties and metabolites that need to be modeled jointly must be identified for each field strength individually.
+
+For two fitting methods, this formulation reduces to a direct multivariate extension of Lin's coefficient for the pooled data, combining correlation and mean agreement into a single scalar metric. In this setting, the coefficient quantifies agreement between two fitting methods over the full metabolite set. 
+% The trace operator summarizes the total marginal variance across metabolites and the corresponding cross-method covariance, while the mean difference term penalizes global bias. 
+The trace operator summarizes the overall variation across the metabolite set, while the terms involving $\mathbf{1}$ incorporate the corresponding covariance between fitting methods. The mean difference terms penalize systematic disagreement.
+Thus, $\rho_C^{(M)}$ provides a compact measure of agreement that 
+% accounts for inter-metabolite dependence and systematic deviations across the joint output space.
+aggregates agreement across the joint metabolite output space while accounting for systematic deviations between methods.
+
+
+% The trace operator \textcolor{red}{summarizes variance and covariance across metabolites}\textcolor{blue}{summarizes the total second-moment contribution across the metabolite set, while the quadratic terms involving $\mathbf{1}$ incorporate the corresponding cross-method relationships}, and the mean difference terms penalize systematic disagreement. 
+
+% {\onecolumn 
+% \todo[inline]{Narrative revisions done up to here!}
+% \twocolumn}
+
+% \input{sections/sec5.1_info-standardizedCharacterization}

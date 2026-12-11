@@ -1,0 +1,293 @@
+\begingroup
+\renewcommand{\arraystretch}{1.5}
+\begin{table*}[h]
+    \centering
+    % \begin{tabular}{|l|c|c|c|}\hline
+    % \begin{tabular}{|p{89.3601pt}|p{110.1879pt}|p{112.1489pt}|p{132.08827pt}|}\hline
+    \begin{tabular}{|
+    >{\raggedright\arraybackslash}p{89.3601pt}|| % Column 1: Left
+    >{\centering\arraybackslash}p{110.1879pt}|  % Column 2: Center
+    >{\centering\arraybackslash}p{112.1489pt}|  % Column 3: Center
+    >{\centering\arraybackslash}p{132.08827pt}| % Column 4: Right
+}\hline
+        % \settowidth{\colwidth}{\hbox{Random-Effect term(s)}}\the\colwidth &
+        % \settowidth{\colwidth}{\hbox{$y_i - x_i = \alpha + \beta(x_i - \bar{x}) + \nu_i$}}\the\colwidth &
+        % \settowidth{\colwidth}{\hbox{$y_i - x_i = \alpha + \beta(x_i + y_i) + \theta_i$}}\the\colwidth &
+        % \settowidth{\colwidth}{\hbox{$y_i - x_i = \alpha + (\beta-1)x_i + \delta_i - \beta\epsilon_i$}}\the\colwidth \\\hline
+         & Test 1: Accuracy & Test 2: Precision & Test 3: Agreement \\\hline\hline
+        Structural H\textsubscript{0,[1,2,3]}
+            & $\mathcal{E}[X]=\mathcal{E}[Y]$
+            & $\lambda=\text{V}[\epsilon]/\text{V}[\delta]=1$
+            & \makecell[c]{$X=Y$, or equivalently \\ $X-Y=\alpha+(\beta-1)Y$ \\ given $\alpha=0$ and $\beta=1$} \\\arrayrulecolor{lightgray}\hline\
+        Functional H\textsubscript{0,[1,2,3]}
+            & $\alpha=0$
+            & $\rho(x-y,\,x+y)=0$
+            & $\mathcal{E}[x]=y$ \\\arrayrulecolor{lightgray}\hline
+        Regression
+            % & $y_i - x_i = \alpha + \beta(x_i - \bar{x}) + \nu_i$
+            % & $y_i - x_i = \alpha + \beta(x_i + y_i) + \theta_i$
+            % & $y_i - x_i = \alpha + (\beta-1)x_i + \delta_i - \beta\epsilon_i$ 
+            & $x_i - y_i = \alpha + \beta(y_i - \bar{y}) + \nu_i$
+            & $x_i - y_i = \alpha + \beta(y_i + x_i) + \theta_i$
+            & $x_i - y_i = \alpha + (\beta - 1)y_i + \epsilon_i - \beta\delta_i$
+            \\\arrayrulecolor{lightgray}\hline
+        Error term(s)
+            & $\nu_i$
+            & $\theta_i$
+            & $\delta_i,\,\epsilon_i$ \\\arrayrulecolor{black}\hline\hline
+        \makecell[l]{Mixed-Effects \\ \ \ Regression}
+            & \makecell[c]{$x_{i,n} - y_{i,n} = (\alpha + u_i) +$ \\
+                           $\, \beta(y_{i,n} - \bar{y}_i) + \nu_{i,n}$}
+            & \makecell[c]{$x_{i,n} - y_{i,n} = (\alpha + u_i) +$ \\
+                           $\,(\beta + v_i)(x_{i,n} + y_{i,n}) + \theta_{i,n}$}
+            & \makecell[c]{$x_{i,n} - y_{i,n} = (\alpha + u_i) +$ \\
+                           $\,(\beta - 1 + v_i)\,y_{i,n} +$ \\
+                           $\;\epsilon_{i,n} - (\beta+v_i)\delta_{i,n}$} \\\arrayrulecolor{lightgray}\hline
+        Fixed-Effect term(s)
+            & $\alpha,\,\beta$
+            & $\alpha,\,\beta$
+            & $\alpha,\,\beta$ \\\arrayrulecolor{lightgray}\hline
+        \makecell[l]{Fixed-Effect Null}
+            & $\alpha = 0$
+            & $\beta = 0$
+            & $\alpha=0$ and $\beta=1$\textsuperscript{\dagger} \\\arrayrulecolor{lightgray}\hline
+        Random-Effect term(s)
+            & $u_i \sim \mathcal{N}(0,\tau^2_\alpha)$
+            & \makecell[c]{$u_i \sim \mathcal{N}(0,\tau^2_\alpha)$, \\
+                           $v_i \sim \mathcal{N}(0,\tau^2_\beta)$}
+            & \makecell[c]{$u_i \sim \mathcal{N}(0,\tau^2_\alpha)$, \\
+                           $v_i \sim \mathcal{N}(0,\tau^2_\beta)$} \\\arrayrulecolor{black}\hline
+        % \the\textwidth & \the\textwidth & \the\textwidth & \the\textwidth \\
+    \end{tabular}
+    \caption{Protocol from Silveira~\cite{Silveira2024} to supplement Bland-Altman plots with inferential statistics to confirm equivalence (top block), and its proposed mixed-effects extension for model-level inference over the joint metabolite set (bottom block). Index $i$ denotes metabolite and $n$ denotes spectrum. $x$ and $X$ denote the observed and structural values for the \DL-based candidate method, whereas $y$ and $Y$ similarly correspond to the target or reference values. The measurement errors of $x$ and $y$ are denoted by $\epsilon$ and $\delta$, respectively. Random effects $u_i$ and $v_i$ capture between-metabolite heterogeneity in constant and proportional bias respectively. Their variances $\tau^2_\alpha$ and $\tau^2_\beta$ quantify the consistency of model performance across the metabolite profile. $^{\dagger}$Bonferroni correction applied to the joint intercept and slope assessment, giving the effective significance level $\alpha=0.025$ for each parameter. Standard errors on all fixed-effect estimates are cluster-robust, clustered on spectrum index $n$, to account for intra-spectrum cross-metabolite estimation correlation.}
+    \label{tab:Silveira_table}
+\end{table*}
+\endgroup
+
+
+% \begingroup
+% \renewcommand{\arraystretch}{1.5}
+% \begin{table*}[h]
+%     \centering
+%     % \begin{tabular}{|l|c|c|c|}\hline
+%     % \begin{tabular}{|p{89.3601pt}|p{110.1879pt}|p{112.1489pt}|p{132.08827pt}|}\hline
+%     \begin{tabular}{|
+%     >{\raggedright\arraybackslash}p{89.3601pt}| % Column 1: Left
+%     >{\centering\arraybackslash}p{110.1879pt}|  % Column 2: Center
+%     >{\centering\arraybackslash}p{112.1489pt}|  % Column 3: Center
+%     >{\centering\arraybackslash}p{132.08827pt}| % Column 4: Right
+% }\hline
+%         % \settowidth{\colwidth}{\hbox{Random-Effect term(s)}}\the\colwidth &
+%         % \settowidth{\colwidth}{\hbox{$y_i - x_i = \alpha + \beta(x_i - \bar{x}) + \nu_i$}}\the\colwidth &
+%         % \settowidth{\colwidth}{\hbox{$y_i - x_i = \alpha + \beta(x_i + y_i) + \theta_i$}}\the\colwidth &
+%         % \settowidth{\colwidth}{\hbox{$y_i - x_i = \alpha + (\beta-1)x_i + \delta_i - \beta\epsilon_i$}}\the\colwidth \\\hline
+%          & Test 1: Accuracy & Test 2: Precision & Test 3: Agreement \\\hline
+%         Structural H\textsubscript{0,[1,2,3]}
+%             & $\text{E}[X]=\text{E}[Y]$
+%             & $\lambda=\text{V}[\delta]/\text{V}[\epsilon]=1$
+%             & \makecell[c]{$Y=X$, or equivalently \\ $Y-X=\alpha+(\beta-1)X$ \\ given $\alpha=0$ and $\beta=1$} \\\arrayrulecolor{lightgray}\hline
+%         Functional H\textsubscript{0,[1,2,3]}
+%             & $\alpha=0$
+%             & $\rho(x-y,\,x+y)=0$
+%             & $\text{E}[y]=x$ \\\arrayrulecolor{lightgray}\hline
+%         Regression
+%             % & $y_i - x_i = \alpha + \beta(x_i - \bar{x}) + \nu_i$
+%             % & $y_i - x_i = \alpha + \beta(x_i + y_i) + \theta_i$
+%             % & $y_i - x_i = \alpha + (\beta-1)x_i + \delta_i - \beta\epsilon_i$ 
+%             & \begin{minipage}[t]{\linewidth} % [t] keeps it top-aligned with 'Regression'
+%                     \vspace{-1.8\baselineskip}    % Pulls the equation up to align with text baseline
+%                     \begin{equation}
+%                         \begin{aligned}
+%                             y_i - x_i = \alpha + \\\beta(x_i - \bar{x}) + \nu_i
+%                         \end{aligned}
+%                     \end{equation}
+%                     \vspace{-0.8\baselineskip}    % Removes the bottom padding
+%                   \end{minipage}
+%             & \begin{minipage}[t]{\linewidth} % [t] keeps it top-aligned with 'Regression'
+%                     \vspace{-1.8\baselineskip}    % Pulls the equation up to align with text baseline
+%                     \begin{equation}
+%                         \begin{aligned}
+%                             y_i - x_i = \alpha + \\\beta(x_i + y_i) + \theta_i
+%                         \end{aligned}
+%                     \end{equation}
+%                     \vspace{-0.8\baselineskip}    % Removes the bottom padding
+%                   \end{minipage}
+%             & \begin{minipage}[t]{\linewidth} % [t] keeps it top-aligned with 'Regression'
+%                     \vspace{-1.8\baselineskip}    % Pulls the equation up to align with text baseline
+%                     \begin{equation}\centering
+%                         \begin{aligned}
+%                             y_i - x_i = \alpha + \\(\beta- 1)x_i + \delta_i - \beta\epsilon_i
+%                         \end{aligned}
+%                     \end{equation}
+%                     \vspace{-0.8\baselineskip}    % Removes the bottom padding
+%                   \end{minipage} 
+%                   \\\arrayrulecolor{lightgray}\hline
+%         Error term(s)
+%             & $\nu_i$
+%             & $\theta_i$
+%             & $\delta_i,\,\epsilon_i$ \\\arrayrulecolor{black}\hline
+%         \begin{minipage}[t]{\linewidth}\vspace{.2\baselineskip} {Mixed-Effects \\ \ \ Regression}\end{minipage} 
+%             % & \makecell[c]{$y_{i,n} - x_{i,n} = (\alpha + u_i) +$ \\
+%             %                $\, \beta(x_{i,n} - \bar{x}_i) + \nu_{i,n}$}
+%             % & \makecell[c]{$y_{i,n} - x_{i,n} = (\alpha + u_i) +$ \\
+%             %                $\,(\beta + v_i)(x_{i,n} + y_{i,n}) + \theta_{i,n}$}
+%             % & \makecell[c]{$y_{i,n} - x_{i,n} = (\alpha + u_i) +$ \\
+%             %                $\,(\beta - 1 + v_i)\,x_{i,n} +$ \\
+%             %                $\;\delta_{i,n} - (\beta+v_i)\epsilon_{i,n}$} \\\arrayrulecolor{lightgray}\hline
+%             & \begin{minipage}[t]{\linewidth} % [t] keeps it top-aligned with 'Regression'
+%                     \vspace{-1.2\baselineskip}    % Pulls the equation up to align with text baseline
+%                     \begin{equation}\centering
+%                         \begin{aligned}
+%                             y_{i,n} - x_{i,n} = (\alpha + u_i) \\ + 
+%                             \beta(x_{i,n} - \bar{x}_i) + \nu_{i,n}
+%                         \end{aligned}
+%                     \end{equation}
+%                     \vspace{-0.5\baselineskip}    % Removes the bottom padding
+%                   \end{minipage} 
+%             & \begin{minipage}[t]{\linewidth} % [t] keeps it top-aligned with 'Regression'
+%                     \vspace{-1.8\baselineskip}    % Pulls the equation up to align with text baseline
+%                     \begin{equation}\centering
+%                         \begin{aligned}
+%                             y_{i,n} - x_{i,n} = (\alpha + u_i)\\ + 
+%                            \,(\beta + v_i)(x_{i,n} + y_{i,n}) \\+ \theta_{i,n}
+%                         \end{aligned}
+%                     \end{equation}
+%                     \vspace{-0.5\baselineskip}    % Removes the bottom padding
+%                   \end{minipage} 
+%             & \begin{minipage}[t]{\linewidth} % [t] keeps it top-aligned with 'Regression'
+%                     \vspace{-1.8\baselineskip}    % Pulls the equation up to align with text baseline
+%                     \begin{equation}\centering
+%                         \begin{aligned}
+%                             y_{i,n} - x_{i,n} = (\alpha + u_i)\\ + 
+%                            \,(\beta - 1 + v_i)\,x_{i,n}\\ +
+%                            \;\delta_{i,n} - (\beta+v_i)\epsilon_{i,n}
+%                         \end{aligned}
+%                     \end{equation}
+%                     \vspace{-0.5\baselineskip}    % Removes the bottom padding
+%                   \end{minipage}  \\\arrayrulecolor{lightgray}\hline
+%         Fixed-Effect term(s)
+%             & $\alpha,\,\beta$
+%             & $\alpha,\,\beta$
+%             & $\alpha,\,\beta$ \\\arrayrulecolor{lightgray}\hline
+%         \makecell[l]{Fixed-Effect Null}
+%             & $\alpha = 0$
+%             & $\beta = 0$
+%             & $\alpha=0$ and $\beta=1$$^{\dagger}$ \\\arrayrulecolor{lightgray}\hline
+%         Random-Effect term(s)
+%             & $u_i \sim \mathcal{N}(0,\tau^2_\alpha)$
+%             & \makecell[c]{$u_i \sim \mathcal{N}(0,\tau^2_\alpha)$, \\
+%                            $v_i \sim \mathcal{N}(0,\tau^2_\beta)$}
+%             & \makecell[c]{$u_i \sim \mathcal{N}(0,\tau^2_\alpha)$, \\
+%                            $v_i \sim \mathcal{N}(0,\tau^2_\beta)$} \\\arrayrulecolor{black}\hline
+%         % \the\textwidth & \the\textwidth & \the\textwidth & \the\textwidth \\
+%     \end{tabular}
+%     \caption{Protocol from Silveira~\cite{Silveira2024} to supplement
+%              Bland-Altman plots with inferential statistics to confirm
+%              equivalence (top block), and its proposed mixed-effects extension
+%              for model-level inference over the joint metabolite set
+%              (bottom block). Index $i$ denotes metabolite and $n$
+%              denotes spectrum. Random effects $u_i$ and $v_i$ capture
+%              between-metabolite heterogeneity in constant and
+%              proportional bias respectively. Their variances
+%              $\tau^2_\alpha$ and $\tau^2_\beta$ quantify the
+%              consistency of model performance across the metabolite
+%              profile. $^{\dagger}$Bonferroni correction applied;
+%              effective significance level 2.5\% per parameter.
+%              Standard errors on all fixed-effect estimates are
+%              cluster-robust, clustered on spectrum index $n$, to
+%              account for intra-spectrum cross-metabolite estimation
+%              correlation.}
+%     \label{tab:Silveira_table}
+% \end{table*}
+% \endgroup
+
+
+
+
+% \begin{table*}[h]
+%     \centering
+%     \begin{tabular}{|l|c|c|c|}\hline
+%          & Test 1: Accuracy & Test 2: Precision & Test 3: Agreement \\\hline
+%         Structural H\textsubscript{0,[1,2,3]} & $\text{E[X]=E[Y]}$ & $\lambda=$\text{V[$\delta$]} $/$ V[$\epsilon$] $= 1$ & Y=X or Y-X = $\alpha+(\beta-1)$X$|_{\alpha=0 \text{and} \beta=1}$ \\
+%         Functional H\textsubscript{0,[1,2,3]} & $\alpha=0$ & $\rho(x-y, x+y)=0$ & E[y]=x\\
+%         Regression & $y_i - x_i = \alpha + \beta(x_i - \bar{x}) + \nu_i$ & $y_i - x_i = \alpha + \beta(x_i + y_i) + \theta_i$ & $y_i - x_i = \alpha + (\beta-1)x_i + \delta_i - \beta\epsilon_i$ \\
+%         Error term(s) & $\nu_i$ & $\theta_i$ & $\delta_i$, $\epsilon_i$ \\\hline
+%         \makecell[l]{Mixed-Effects \\\ \ Regression} & \makecell[c]{$y_{i,n} - x_{i,n} = (\alpha+u_i) +$ \\ $\beta(x_{i,n} - \bar{x}_n) + \nu_i$} & \makecell[c]{$y_{i,n} - x_{i,n} = (\alpha+u_i) + $\\$\beta(x_{i,n} + y_{i,n}) + \theta_{i,n}$} & $y_i - x_i = \alpha + (\beta-1)x_i + \delta_i - \beta\epsilon_i$ \\
+%         Fixed-Effect term(s) & $\alpha, \beta$ & $\beta=0$ & $\delta_i$, $\epsilon_i$ \\
+%         Random-Effect term(s) & $u_i\approx \mathcal{N}(0,\tau^2_\alpha)$ & $u_i\approx \mathcal{N}(0,\tau^2_\alpha)$ & $\delta_i$, $\epsilon_i$ \\\hline
+%     \end{tabular}
+%     \caption{Protocol from Silveira~\cite{Silveira2024} to supplement Bland-Altman plots with inferential statistics to confirm equivalence.}
+%     \label{tab:placeholder}
+% \end{table*}
+% \begin{table*}[h]
+%     \centering
+%     \begin{tabular}{|l|c|c|c|}\hline
+%          & Test 1: Accuracy & Test 2: Precision & Test 3: Agreement \\\hline
+%         Structural H\textsubscript{0,[1,2,3]} & $\text{E[X]=E[Y]}$ & $\lambda=$\text{V[$\delta$]} $/$ V[$\epsilon$] $= 1$ & \makecell[c]{Y=X or Y-X = $\alpha+(\beta-1)$X, \\given $\alpha=0 \text{ and } \beta=1$} \\
+%         Functional H\textsubscript{0,[1,2,3]} & $\alpha=0$ & $\rho(x-y, x+y)=0$ & E[y]=x\\
+%         Regression & $y_i - x_i = \alpha + \beta(x_i - \bar{x}) + \nu_i$ & $y_i - x_i = \alpha + \beta(x_i + y_i) + \theta_i$ & $y_i - x_i = \alpha + (\beta-1)x_i + \delta_i - \beta\epsilon_i$ \\
+%         Error term(s) & $\nu_i$ & $\theta_i$ & $\delta_i$, $\epsilon_i$ \\\hline
+%         \makecell[l]{Mixed-Effects \\\ \ Regression} & \makecell[c]{$y_{i,n} - x_{i,n} = (\alpha+u_i) +$ \\ $\beta(x_{i,n} - \bar{x}_i) + \nu_{i,n}$} & \makecell[c]{$y_{i,n} - x_{i,n} = (\alpha+u_i) + $\\$(\beta+v_i)(x_{i,n} + y_{i,n}) + \theta_{i,n}$} &  \\
+%         Fixed-Effect term(s) & $\alpha, \beta$ & $\alpha, \beta$ &  \\
+%         Random-Effect term(s) & $u_i\approx \mathcal{N}(0,\tau^2_\alpha)$ & $u_i\approx \mathcal{N}(0,\tau^2_\alpha)$, $v_i\approx \mathcal{N}(0,\tau^2_\beta)$ &  \\\hline
+%     \end{tabular}
+%     \caption{Protocol from Silveira~\cite{Silveira2024} to supplement Bland-Altman plots with inferential statistics to confirm equivalence.}
+%     \label{tab:placeholder}
+% \end{table*}
+
+
+% \begingroup
+% \renewcommand{\arraystretch}{1.5}
+% \begin{table*}[h]
+%     \centering
+%     \begin{tabular}{|
+%     >{\raggedright\arraybackslash}p{89.3601pt}|| % Column 1: Left
+%     >{\centering\arraybackslash}p{110.1879pt}|  % Column 2: Center
+%     >{\centering\arraybackslash}p{112.1489pt}|  % Column 3: Center
+%     >{\centering\arraybackslash}p{132.08827pt}| % Column 4: Right
+% }\hline
+%          & Test 1: Accuracy & Test 2: Precision & Test 3: Agreement \\\hline\hline
+%         Structural H\textsubscript{0,[1,2,3]}
+%             & $\text{E}[X]=\text{E}[Y]$
+%             & $\lambda=\text{V}[\delta]/\text{V}[\epsilon]=1$
+%             & \makecell[c]{$Y=X$, or equivalently \\ $Y-X=\alpha+(\beta-1)X$ \\ given $\alpha=0$ and $\beta=1$} \\\arrayrulecolor{lightgray}\hline\
+%         Functional H\textsubscript{0,[1,2,3]}
+%             & $\alpha=0$
+%             & $\rho(x-y,\,x+y)=0$
+%             & $\text{E}[y]=x$ \\\arrayrulecolor{lightgray}\hline
+%         Regression
+%             & $y_i - x_i = \alpha + \beta(x_i - \bar{x}) + \nu_i$
+%             & $y_i - x_i = \alpha + \beta(x_i + y_i) + \theta_i$
+%             & $y_i - x_i = \alpha + (\beta- 1)x_i + \delta_i - \beta\epsilon_i$
+%             \\\arrayrulecolor{lightgray}\hline
+%         Error term(s)
+%             & $\nu_i$
+%             & $\theta_i$
+%             & $\delta_i,\,\epsilon_i$ \\\arrayrulecolor{black}\hline\hline
+%         \makecell[l]{Mixed-Effects \\ \ \ Regression}
+%             & \makecell[c]{$y_{i,n} - x_{i,n} = (\alpha + u_i) +$ \\
+%                            $\, \beta(x_{i,n} - \bar{x}_i) + \nu_{i,n}$}
+%             & \makecell[c]{$y_{i,n} - x_{i,n} = (\alpha + u_i) +$ \\
+%                            $\,(\beta + v_i)(x_{i,n} + y_{i,n}) + \theta_{i,n}$}
+%             & \makecell[c]{$y_{i,n} - x_{i,n} = (\alpha + u_i) +$ \\
+%                            $\,(\beta - 1 + v_i)\,x_{i,n} +$ \\
+%                            $\;\delta_{i,n} - (\beta+v_i)\epsilon_{i,n}$} \\\arrayrulecolor{lightgray}\hline
+%         Fixed-Effect term(s)
+%             & $\alpha,\,\beta$
+%             & $\alpha,\,\beta$
+%             & $\alpha,\,\beta$ \\\arrayrulecolor{lightgray}\hline
+%         \makecell[l]{Fixed-Effect Null}
+%             & $\alpha = 0$
+%             & $\beta = 0$
+%             & $\alpha=0$ and $\beta=1$$^{\dagger}$ \\\arrayrulecolor{lightgray}\hline
+%         Random-Effect term(s)
+%             & $u_i \sim \mathcal{N}(0,\tau^2_\alpha)$
+%             & \makecell[c]{$u_i \sim \mathcal{N}(0,\tau^2_\alpha)$, \\
+%                            $v_i \sim \mathcal{N}(0,\tau^2_\beta)$}
+%             & \makecell[c]{$u_i \sim \mathcal{N}(0,\tau^2_\alpha)$, \\
+%                            $v_i \sim \mathcal{N}(0,\tau^2_\beta)$} \\\arrayrulecolor{black}\hline
+%     \end{tabular}
+%     \caption{Protocol from Silveira~\cite{Silveira2024} to supplement Bland-Altman plots with inferential statistics to confirm equivalence (top block), and its proposed mixed-effects extension for model-level inference over the joint metabolite set (bottom block). Index $i$ denotes metabolite and $n$ denotes spectrum. Random effects $u_i$ and $v_i$ capture between-metabolite heterogeneity in constant and proportional bias respectively. Their variances $\tau^2_\alpha$ and $\tau^2_\beta$ quantify the consistency of model performance across the metabolite profile. $^{\dagger}$Bonferroni correction applied; effective significance level 2.5\% per parameter. Standard errors on all fixed-effect estimates are cluster-robust, clustered on spectrum index $n$, to account for intra-spectrum cross-metabolite estimation correlation.}
+%     \label{tab:Silveira_table}
+% \end{table*}
+% \endgroup

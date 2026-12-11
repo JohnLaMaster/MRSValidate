@@ -1,0 +1,199 @@
+Abstract idea:
+The paper is fundamentally about a field transitioning from **demonstrating that deep-learning-based spectral fitting can work to establishing when such models can be trusted**. As DL fitting becomes faster, more scalable, and increasingly plausible for research and clinical use, conventional demonstrations of performance—such as high correlation or low average error—are no longer sufficient. A trustworthy model must instead be evaluated across the full conditions under which it may be deployed, including the validity and representativeness of its training and test data, statistical independence and sample size, accuracy and precision, distributional behavior, SNR dependence, pathological and out-of-distribution regimes, uncertainty, and calibration. 
+
+The framework therefore asks a sequence of increasingly consequential questions: **Does the model work? Where does it fail? Does it know when it is uncertain? And is its performance sufficiently good to replace or complement an established fitting method?** This progression moves evaluation from descriptive model performance toward rigorous validation. Method-comparison tools such as Bland–Altman analysis, Passing–Bablok and Deming regression, equivalence testing, and mixed-effects approaches provide the final bridge from statistical characterization to clinically meaningful questions of agreement and interchangeability. 
+
+Ultimately, the contribution is not a particular metric or statistical test, but a **shared methodological foundation** for evaluating DL-based MRS fitting. By providing common principles for data, statistics, uncertainty, comparison, and reporting, the framework aims to make models more comparable and reproducible while establishing the evidentiary structure needed for responsible clinical translation. 
+
+Below is the handover text from a LLM I asked to help me frame a narrative for presenting this work as a poster. I liked the narrative and realized that our current paper actually lacks a narrative. I want you to read all of this and the table of contents at the end and then we'll go section by section and I want you to help me incorporate this narrative into the manuscript. More than likely this can be done by editing the initial paragraphs of the sections and subsections before really delving into the information being present.
+# Handover: Poster Narrative for “Laying the Foundation for the Clinical Translation of Deep Learning-based Spectral Fitting Models in MRS”
+
+## Core narrative
+
+The poster should **not attempt to summarize the entire manuscript**. It should communicate the manuscript’s central argument as a progression from **DL model development toward trustworthy clinical measurement**.
+
+The central premise is:
+
+> Deep learning has made MRS spectral fitting increasingly fast, scalable, and promising, but demonstrating that a model “works” is not sufficient to establish that it is trustworthy or clinically usable. The field therefore needs a rigorous, shared framework for determining **when a DL fitting model can be trusted, under what conditions, and whether it provides measurements sufficiently comparable to established methods for the intended application**.
+
+The poster narrative should combine four concepts:
+
+1. **From “Does it work?” to “Can we trust it?”**
+   Current DL-MRS studies often demonstrate feasibility using metrics such as correlation or average error, but these do not fully characterize model behavior. The poster should frame the problem as a transition from simple performance demonstration toward rigorous validation.
+
+2. **What does good validation actually mean?**
+   Validation is multidimensional. A model must be evaluated with respect to:
+
+   * the validity and representativeness of its data;
+   * accuracy and precision;
+   * failure modes and operating range;
+   * SNR dependence and OOD behavior;
+   * statistical dependence/sample size;
+   * uncertainty and calibration;
+   * agreement with reference methods.
+
+   The framework should therefore be presented as a sequence of questions rather than as a catalogue of statistical metrics.
+
+3. **What evidence would be required before clinical use?**
+   The evaluation pathway should progressively strengthen the claim that a model is trustworthy:
+
+   **Data validity → predictive performance → robustness → reliability/uncertainty → method comparison → clinical acceptability**
+
+   The endpoint is not simply “high accuracy.” For clinical translation, the relevant question becomes whether disagreement with an established method is sufficiently small and well-characterized for the intended use. This motivates agreement analysis, Passing–Bablok/Deming regression, Bland–Altman analysis, equivalence testing, and mixed-effects/multivariate comparison.
+
+4. **The framework as shared infrastructure for the field**
+   The contribution is not a proposal for one “best” metric or statistical test. It is a **common methodological foundation** that can make independently developed DL-MRS models more consistently characterized, compared, reproduced, and ultimately evaluated for clinical deployment.
+
+## Suggested conceptual flow
+
+The poster should visually/readably progress as:
+
+**DL models are increasingly capable**
+↓
+**Current evaluation practices are heterogeneous/incomplete**
+↓
+**“Does it work?” is insufficient**
+↓
+**What must we actually establish about a model?**
+↓
+**Comprehensive validation pathway**
+↓
+**Can the model be trusted within a defined operating envelope?**
+↓
+**Does it agree sufficiently with established methods?**
+↓
+**Is the evidence sufficient for the intended research/clinical use?**
+
+## Important framing
+
+Do **not** make the poster feel like a statistical methods review. The individual analyses are evidence used to answer specific questions about trustworthiness.
+
+The poster should emphasize the distinction between:
+
+> **Metric → property being measured → claim that the evidence supports**
+
+Examples:
+
+* High correlation → association → **not necessarily agreement**
+* Low average error → average performance → **not necessarily robustness**
+* Predicted uncertainty → uncertainty output → **not necessarily calibrated reliability**
+* Significant difference → statistical detectability → **not necessarily clinical relevance**
+
+This distinction is one of the strongest conceptual threads connecting the manuscript’s sections.
+
+## Recommended “anchor” examples
+
+Use a small number of concrete examples to make the framework intuitive rather than showing every method:
+
+* **Correlation ≠ agreement**
+* **Pooled performance ≠ performance across pathological/OOD regimes**
+* **Performance depends on metabolite-specific SNR**
+* **Uncertainty must be calibrated to be trustworthy**
+* **10,000 MRSI spectra ≠ 10,000 independent observations**
+* **Statistical significance ≠ clinical equivalence/relevance**
+
+These examples should demonstrate why the framework is necessary, not merely illustrate statistical techniques.
+
+## Desired takeaway
+
+The audience should leave with three ideas:
+
+1. **DL spectral fitting is moving beyond proof-of-concept toward potential use as a quantitative measurement method.**
+2. **Trustworthiness requires much more than accuracy: data validity, robustness, uncertainty, statistical validity, and method agreement all matter.**
+3. **The field needs a shared evaluation framework so that future DL-MRS models can be compared consistently and their progression toward clinical use can be supported by defensible evidence.**
+
+The poster should therefore communicate the manuscript as **a roadmap for establishing trustworthy DL-based MRS fitting**, rather than as an exhaustive list of statistical recommendations.
+
+Table of contents:
+1 Introduction 4
+2 Background 5
+2.1 Current State of the Field . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5
+3 Data Considerations 6
+3.1 Synthetic Data in Model Validation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6
+3.2 Data Curation and Annotation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+3.2.1 Class Balance, Sampling Distributions, and Bias Mitigation . . . . . . . . . . . . . . . . . . 7
+3.2.2 Defining the Signal-to-Noise Ratio (SNR) . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+3.2.3 Out-of-Distribution Errors . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+3.2.4 Annotation Accuracy and Ground Truth . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+3.3 Dataset Requirements for Model Characterization . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+3.3.1 Dataset Splitting . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+3.3.2 Dataset Size Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+3.3.3 Validation and Test Dataset Size . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9
+3.4 Sample Size Considerations . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9
+3.4.1 In silico . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9
+3.4.2 In vivo . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9
+3.4.3 Correlated Data Samples . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10
+3.4.4 Effective Sample Size Calculations . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10
+4 Statistical Considerations 11
+4.1 Assumptions of Linearity and Nonlinearity . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+4.2 Qualitative and Quantitative Assessments . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+4.3 The Problem with Parametric Metrics . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+4.4 Analytical versus Bootstrapping & Permutation Implementations . . . . . . . . . . . . . . . . . . . 13
+4.5 Raising Awareness . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13
+4.5.1 Statistical Significance: p-values and critical values . . . . . . . . . . . . . . . . . . . . . . . 13
+4.5.2 Weighing Statistical Significance, Effect Size, and Clinical Relevance . . . . . . . . . . . . . 14
+4.5.3 Distributions in Deep Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14
+5 Characterization Metrics 15
+5.1 Error Metrics . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15
+5.1.1 Centroids . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15
+5.1.2 Dispersion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15
+5.1.3 Errors . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16
+5.2 Regression Metrics . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17
+5.2.1 Pearson’s Correlation Coefficient, r . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17
+5.2.2 Coefficient of Determination, ��2 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18
+5.2.3 Adjusted Coefficient of Determination,̄ ��2 . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18
+5.2.4 Concise Score, ��3 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18
+5.2.5 Theil-Sen Estimator . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+5.2.6 Stratification References . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+5.3 Model Benchmarking Metrics . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 20
+5.3.1 Lin’s Concordance Correlation Coefficient, ��C . . . . . . . . . . . . . . . . . . . . . . . . . . 20
+5.3.2 Negative Log Predictive Density, NLPD . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 21
+5.3.3 Error Consistency . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 21
+5.4 Quantifying Distributional Similarity . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 22
+5.4.1 Hypothesis Tests for DL-Based Studies . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 22
+5.5 Extension to Multivariate Analyses . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 23
+5.5.1 Error Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 23
+5.5.2 Regression Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 23
+5.5.3 Agreement Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 23
+6 Analyses & Visualizations 24
+6.1 Correlation Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 24
+6.2 Maps and Marginal Distributions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 25
+6.3 Model Calibration . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 25
+6.3.1 Model Recalibration . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 26
+6.4 Visualizing Comparison Metrics . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 27
+6.4.1 Model-Level Metrics . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 27
+6.4.2 Component-Level Metrics . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 27
+6.5 Dependence of Prediction Quality on SNR . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 28
+6.6 Nonparametric Confidence Bounds for Stratified Error Thresholds . . . . . . . . . . . . . . . . . . 29
+6.7 Remaining Multivariate Parameters . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 29
+7 Uncertainty & Interpretability 29
+7.1 Spectral Modeling versus Metabolite Quantification . . . . . . . . . . . . . . . . . . . . . . . . . . . 30
+7.2 Uncertainty . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 30
+7.3 Predictive Uncertainty Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 32
+7.3.1 Validation: Correlation Between Error and Uncertainty, cobeau . . . . . . . . . . . . . . . . 33
+7.3.2 Calibration: Predictive Entropy & Predictive Marginal Variance . . . . . . . . . . . . . . . 34
+7.3.3 Monte Carlo Prediction Distributions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 34
+7.4 Decomposed Uncertainties . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 35
+7.4.1 Validating the Decomposition . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 35
+7.4.2 Characterizing the Uncertainty of Spectral Components . . . . . . . . . . . . . . . . . . . . 35
+7.5 Reliability and the Cramèr-Rao Lower Bounds . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 35
+8 Method Comparison Studies 37
+8.1 Study Design and Error Structure . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 37
+8.2 Test Set Stratification Across the Patho-physiological Parameter Space . . . . . . . . . . . . . . . . 37
+8.3 Bland-Altman (BA) Agreement Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 38
+8.3.1 Choice of Reference Axis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 38
+8.3.2 Regression-Based Limits of Agreement . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 38
+8.3.3 Robust Estimation of Bias. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 38
+8.3.4 Confidence Intervals and Clinical Acceptability . . . . . . . . . . . . . . . . . . . . . . . . . 38
+8.3.5 Equivalence Testing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 39
+8.4 Regression-Based Comparisons . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 40
+8.4.1 Passing-Bablok Regression . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 40
+8.4.2 Deming Regression . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 41
+8.5 Model-Level Multivariate Method Comparisons . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 41
+8.5.1 SNR as a Common Indexing Axis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 41
+8.5.2 CRLB-Normalized Error and the Efficiency Index . . . . . . . . . . . . . . . . . . . . . . . . 42
+8.5.3 Mixed-Effects Equivalence Testing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 43
+9 Reporting and Reproducibility 44
+10 Conclusion 44
+A Deep Learning Definitions 53
+B Metrics & Statistical Definitions 57

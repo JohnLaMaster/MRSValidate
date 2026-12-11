@@ -1,0 +1,13 @@
+\ProvidesPackage{sortedlist}
+
+\newcounter{SortListTotal}
+\newcommand{\sortitem}[2]{%
+  \expandafter\def\csname SortListItem#1\endcsname{#2}%
+  \stepcounter{SortListTotal}%
+}
+\newcommand{\printsortlist}{%
+  \foreach \currentlistitem in {1,2,...,\value{SortListTotal}} {%
+    \item \csname SortListItem\currentlistitem\endcsname
+  }%
+  \setcounter{SortListTotal}{0}%
+}

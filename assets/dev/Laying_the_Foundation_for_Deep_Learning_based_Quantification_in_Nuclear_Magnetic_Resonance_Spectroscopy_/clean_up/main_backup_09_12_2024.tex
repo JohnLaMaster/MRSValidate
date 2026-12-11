@@ -1,0 +1,713 @@
+\documentclass[12pt,a4paper]{article}
+
+% Set Times New Roman font
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+
+% Set 2cm margins on all sides
+\usepackage[margin=2cm]{geometry}
+
+\usepackage{graphicx} % Required for inserting images
+\usepackage{appendix}
+
+% Load biblatex package with biber backend
+\usepackage[backend=bibtex,style=numeric-comp]{biblatex}
+
+% % Add your bibliography file
+\addbibresource{mybibliography.bib}
+% Customize citation format to superscript
+% \DeclareCiteCommand{\supercite}[\mkbibsuperscript]{%
+%   \usebibmacro{prenote}}
+%   {\usebibmacro{citeindex}%
+%    \usebibmacro{cite}}
+%   {\multicitedelim}
+%   {\usebibmacro{postnote}}
+
+\title{\textbf{Laying the Foundation for Deep Learning-based Quantification in MRS:}\\ A Toolbox of Definitions, Metrics, and Methods}
+% \author{John LaMaster }
+\author{John LaMaster \and Jamie Near \and Roland Kreis \and Rudy Rizzo}
+\date{August 12 2024}
+
+
+
+\begin{document}
+
+% \author[1,2]{John LaMaster*}
+
+% \author[3]{Jamie Near}
+
+% \author[4]{Roland Kreis}
+
+% \author[5]{Rudy Rizzo}
+
+% \authormark{J. LaMaster \textsc{et al.}}
+
+% \address[1]{\orgdiv{Munich Institute of Biomedical Engineering}, \orgname{Technical University of Munich}, \orgaddress{\state{Bavaria}, \country{Germany}}}
+
+% \address[2]{\orgdiv{School of Computation, Information, and Technology}, \orgname{Technical University of Munich}, \orgaddress{\state{Bavaria}, \country{Germany}}}
+
+% \address[3]{\orgdiv{Russel H. Morgan Department of Radiology and Radiological Sciences}, \orgname{The Johns Hopkins' University School of Medicine}, \orgaddress{\state{Maryland}, \country{USA}}}
+
+% \address[4]{\orgdiv{Department of Radiology and Biomedical Imaging}, \orgname{University of California, San Francisco}, \orgaddress{\state{California}, \country{USA}}}
+
+% \corres{John LaMaster. \\\email{john.t.lamaster@gmail.com} \\Twitter: @JohnTLaMaster}
+
+% \presentaddress{Munich Institute of Biomedical Engineering, School of Computation, Information, and Technology, Technical University of Munich in the City of Garching bei München, Boltzmannstr 11. 85748 Garching bei München, Bavaria, Germany.}
+
+\maketitle
+
+\section*{Current Author List}
+\begin{itemize}
+    \renewcommand{\labelitemi}{\hspace{-3mm}}
+    \item \textbf{First author:} John LaMaster
+    \item \textbf{Last author:} Rudy Rizzo
+    \item \textbf{Other collaborators:} Brian Soher, Jamie Near, Georg Oeltzschner, Stephan Haug (Statistician), Roland Kreis, Helge Zoellner Mauricio Reyes
+\end{itemize}
+
+\section{Introduction}\label{sec:intro}
+Magnetic Resonance Spectroscopy (MRS) is a powerful non-invasive tool used to measure metabolite concentrations in vivo, providing critical insights into various biochemical processes. Recently, deep learning (DL) approaches have shown promise in enhancing metabolite quantification\supercite{Das2017, Das2018a, Olliverre2018, Iqbal2021, schmid2023, Shamaei2023} and denoising tasks\supercite{Lei2021, Chen2023, Lam2020, Li2022}, offering potential improvements over traditional iterative methods. However, the current body of literature reveals a significant inconsistency in the methodologies employed to characterize the performance of these DL models. Many studies exhibit incomplete or poorly justified statistical methods, undermining the reliability and comparability of their findings. This inconsistency hampers the field's progress and calls for a more standardized approach to evaluating and reporting model performance.
+
+This review aims to address these issues by clarifying relevant DL terminology for the Nuclear Magnetic Resonance (NMR) community, thereby bridging the gap between MR spectroscopists and machine learning (ML) experts through clear definitions and explanations of key DL concepts. Additionally, it proposes and motivates a set of assumptions and recommendations designed to enhance the quality, translatability, and reproducibility of research in DL-based MRS. MRS and DL are two very different fields that each have their own customs and their own points of view regarding what is relevant or most important. Some of those have historical motivations which can justify their continued use or obscure the need for improved alternatives. The following work has been developed by MRS and deep learning researchers to accommodate the needs of both fields and identify common ground.
+
+To further support researchers, this review provides a comprehensive toolbox of practical tools and guidelines for the development, characterization and evaluation of models for DL based spectral fitting and metabolite quantification. Moreover, it introduces concise characterization metrics and standardized reporting methods to facilitate straightforward and meaningful comparisons between different DL models. Although the primary focus of this work spins around characterizing the results of metabolite quantification models - motivated primarily by the increasing adoption of DL techniques to supplant traditional quantification approaches - the methodologies and insights presented are broadly applicable to various NMR related traditional and DL based tasks. In fact, whenever a given NMR spectrum is manipulated, there is typically a non-negligible risk of impacting the quantification results. Consequently, the framework proposed here can also be used to assess the effects of DL based data preprocessing methods, such as denoising and artifact removal, as its impact on follow up metabolite quantification.
+
+This review begins with a "Background" section that acknowledges the differences in terminology between the domains of NMR spectroscopy and deep learning, providing references to facilitate interaction and understanding between these fields.  In the "Laying the Foundation" section, a series of statements will seek to establish a foundation for future research addressing discrepancies between traditional spectral fitting routines and deep learning with emphasis on characterization and requirements uniquely featuring the deep learning realm. The core of the manuscript lies in the "Evaluation Metrics" following section, where a set of metrics capable of capturing model-level and metabolite-level reliability, informativeness, regression capacity, and  linearity of DL-based quantification algorithms are identified.
+
+The subsequent “Regression Analysis” section analyzes the matter of testing for in-silico data and highlights the importance of data distributions. Aspects linked to dataset sizing and power analysis are investigated thereafter in section “Data Size and Power Analysis” whereas the  "Toward Interpretable DL in MRS" section aims to shed light to the yet still hard to unveil black-box concept that features DL models, offering an accessible high-level overview of various methods through which DL models can partially explain their internal mechanisms. Last section “Community reporting and standards” suggests good practice to benefit reproducibility and resource sharing within the research community.
+
+\section{Background}\label{sec:background}
+In this review, we acknowledge the differences in terminology, potential related discrepancies and overlaps between the fields of NMR spectroscopy and DL. To address these differences and favor clarity, we provide a set of glossary entries in Appendix 1 defining key terms from the DL realm. Whilst an in depth reference for MRS terminology\supercite{Kreis2020} is already available for DL readers, the definition of primarily DL terminology is intended to aid NMR scientists in following this manuscript more effectively. We believe this will promote dialogue, enhance translation, and foster mutual understanding, thereby facilitating future collaborative work and research between these two fields.
+
+For researchers developing deep learning algorithms in the field of MRS, we recommend consulting the series of consensus papers and guidelines issued by multiple MRS expert groups of the International Society for Magnetic Resonance in Medicine (ISMRM). These papers provide a comprehensive reference library for understanding, planning, acquiring, processing, analyzing, and publishing MRS studies. The series includes volumes on MRS clinical method development for the brain\supercite{Wilson2019}, B0 shimming\supercite{Juchem2021}, advanced spectroscopic imaging\supercite{Maudsley2020}, advanced single voxel techniques in humans\supercite{Oz2021}, preclinical MRS for the rodent brain\supercite{Lanz2021}, pre-processing, analysis and quantification\supercite{Near2021}, water and lipid suppression techniques\supercite{Tkac2021}, 31P and proton MRS in skeletal muscle\supercite{Meyerspeer2020,Krssak2021}, diffusion weighted MRS\supercite{Ligneul2023}, contribution of macromolecules to brain MRS\supercite{Cudalbu2021}, and description of the minimum reporting standard for publishing\supercite{Lin2021}.
+
+\section{Laying the Foundation: Approaches, Assumptions, and Recommendations}\label{sec:laying the foundation}
+In the following section, a series of statements will be presented to establish a foundation which future research can build upon. Many of these topics arise from discrepancies between traditional spectral fitting routines and the nature of DL. These statements aim to (1) address how to pose the problem of developing and characterizing DL-based metabolite quantification models, (2) highlight dependency and thus requirements of data for training and testing DL models, and (3) clarify and recommend methods for characterizing DL models while reporting their results. 
+
+\subsection{Assumptions of linearity and nonlinearity}\label{subsec: assumptions}
+DL quantification and DL-based spectral modeling are inherently nonlinear inverse problems. Given a measured NMR signal (either in time or spectral domain), the objective is to estimate the input parameters of a priori defined fitting model, based on the observed data. This characterizes an inverse problem. Whilst traditional model fitting applies linear-combination models whereby concentrations fulfill linearity assumptions and only a few parameters do not (ie, lineshapes, spectral artifacts,etc.), in the context of DL-based models the inverse problem is further complicated by the intrinsic presence of nonlinear activation functions that are used to filter operators (ie, for the vast majority convolutions) within given DL architectures. This forms the cornerstone of the mathematical complexity underlying the success of DL models and is what enables DL networks to model complex systems effectively.
+
+Despite the nonlinearity in DL quantification and spectral modeling, the parameter estimation step (ie, the last fully connected layer of a DL network) needs to be linear. This requires either a linear activation function, such as the identity function, or no activation function to be used after the final layer of the model. The complexity of nonlinearities is beneficial in feature extraction and feature embedding layers, but in the final layer, they would overcomplicate statistical characterizations. Thus, the final layer should perform a linear regression from the embedded feature space to the output space. Last-layer (LL) approaches, such as Bayesian last layer (BLL)\supercite{Weber2018, Brosse2020, Watson2021, Fiedler2023}, have become common in statistics-based DL, treating all layers until the final one as point-estimates, simplifying network optimization and enabling the use of standard linear regression metrics in evaluating model performances.
+
+\subsection{Qualitative and quantitative assessments}
+Recent works have focused on predicting metabolite quantities\supercite{add citations}, but there is a strong advantage in favor of DL-based spectral modeling over metabolite-only predictions. DL models should either predict the entirety of the spectral fitting parameters (e.g., concentrations, lineshapes, phase and frequency offsets, etc.) or predict concentrations only but embed them in tailored model fitting algorithms to regress the remaining parameters necessary for NMR signal fitting (ie, to model NMR patterns). In fact, evaluating model fits is always necessary, even when estimated parameter uncertainty measures are reported. The quality of the fit is generally judged with its residual by comparing the reconstructed fit with the original data. This evaluation is essential for assessing the appropriateness of the predictions and the underlying model. It is also necessary for evaluating the fit quality number (FQN), which is recommended by the consensus papers.\supercite{Near2021}
+
+Reliable quantitative metrics must be developed and adopted for evaluating and comparing multiple models. Especially in deep learning applications, large-scale contexts are the norm with thousands to millions of NMR samples to be evaluated. In such cases, visual inspection of model fit quality is reasonably impractical and evaluating performance scores for 5 to 20 single metabolites is likewise nonviable. These limitations motivate the need for robust and reliable quantitative metrics for evaluating and comparing models and their effects.
+
+\subsection{Data and DL architectures seen as an aggregate}
+The nature of machine learning and deep learning implies a strong data dependency, meaning that (1) large datasets must be considered in their entirety together with the DL model as an aggregate and (2) these methods necessitate extensive and methodical curation of in vivo data and meticulously simulated synthetic data. 
+
+Neural networks learn from their training data. Thus, to ensure reliable performance, training data (regardless whether simulated or recorded in vivo) must closely approximate the data the model will encounter at regime in the practical deployment. This requirement distinguishes DL models from traditional techniques that optimize fitting parameters for each sample at regime. DL models will use features learned from the training data to characterize new samples. How closely those learned feature representations match the features in the new unseen data will be directly reflected in the accuracy and precision of the new results. On the other hand, the classes of data and their parameter ranges must be presented in a balanced manner to avoid the well-known problems that arise from class imbalance. This is generally achieved using data encompassing parameter space described by uniform distributions instead of normal distributions. 
+
+The characterization of DL performance should be dependent on the identification of the dataset boundaries and linked limited DL model’s capabilities. Both ML and DL techniques underperform with data entries located at the dataset edges \supercite{Rizzo2023}, i.e. data entries featuring parameters located at the tails of the training data distributions. (Such limitations were illustrated also for MRS specific DL-based quantification models, where they were found to generally struggle with quantifying metabolite content at the training set edges (ie, very low and very high metabolite concentrations).\supercite{Rizzo2023} Therefore, for the purpose of model characterization, it is equally important to report where a model fails as well as how it performs when it is not failing. Workaround to critical parameter space edge conditions have been explored. It has become common practice to inflate the parameter ranges of the training set to ensure that models reliably perform and learn the entire span of values of interest they are expected to encounter when deployed. These inflated ranges are often taken as referring to in vivo data distributions and may look like [0.9*min, 1.1*max] (look for citations) or [0, 2*max]\supercite{Rizzo2023}, where min and max are the relative minimum and maximum parameter values reported in the literature and thus define the expected range for deployment. Alternatively, data ablation or increased sampling density at the edges of the parameter space are viable techniques. Care should be considered when manipulation of the dataset is used to fix class imbalance. For example, when increasing sampling density for some parameters, performances may improve for the linked parameter estimate but be degraded for others or overall.
+
+It is important to maintain balanced classes and work on improving architectures or training strategies to address model failures in the boundary regions. The exception to this independence is when a metabolite is omitted from a sample, then its corresponding lineshape and other component-specific parameters should also be omitted.
+
+\subsection{Synthetic data: a must have}
+The nature of machine learning and deep learning implies the estimator is by definition a biased estimator. Therefore, proper model characterization requires a simulated validation and test dataset with known ground truth values to monitor robustness, and  reliability.  Whilst it is important to test a model on in vivo data, it is not possible to fully characterize a model’s capacity on in vivo data alone. Simulated data can span the entire parameter range uniformly and independently (i.e. each parameter independently and identically distributed -i.i.d.- from other parameters) helping understand over what ranges the model performs well, where the performance degrades, and where the model fails.  This procedure eliminates naturally occuring correlations and biases from the training data that are present in in vivo data allowing the model to be trained to look for features independently. Additionally, with the exception of the numerical values of the parameter range endpoints, this eliminates any biases arising from age, sex, ethnicity, and potential pathologies. 
+
+This is necessary because of the importance of class balance in DL. In the case of continuous distributions, class balance refers to equal representation of the entire parameter space. When a model is trained with imbalanced data, the model is not able to learn a sufficient feature distribution* to accurately process the sample. In these cases, the model has to revert to what it learned during training, which represents the dominant class(es) or region of the parameter space, leading the model to characterize the sample using a feature representation it learned for a different (albeit hopefully similar) class. Considering brain tumors, for instance, if a dataset has very few samples of a rare pathology like a choroid plexus tumor, then the model may try to use the features it learned for basic gliomas because it did not learn enough about that specific type of tumor. This inevitably generates poor outputs. The same is true for regression tasks. Thus in clinical MRS setting training and testing with only in vivo data may typically result in class imbalances either including pathologically rich or healthy rich datasets. 
+
+When only in vivo data is planned to be used for training, in the testing phase we recommend using an additional synthetic, in vivo-like test dataset that needs to be simulated very closely to approximate the training data. Synthetic data is necessary because it can be simulated to equally represent the entire span of the parameter space that the model is expected to process. 
+
+\subsection{Data curation}
+
+DL intrinsic data dependency spans the training input data as well as the annotations (or labels) used for training and characterization (or testing). 
+
+When using simulated parameters or artifact-free versions of the synthetic data to evaluate DL models, the annotations need to be curated and filtered such that spectral components are only included if they are visible in the input data. For example, when the spectral peak height of a scaled and broadened basis function falls below $2*std\_noise$, it becomes invisible as it is lost to the noise floor. The only way to “recover” information lost to the noise floor is for a DL model to hallucinate the features using a biased inference based on the learned feature representations of other variables. Therefore, the labels used for training and testing should zero-out metabolites that are lost to the noise in a given sample, and along with their respective lineshape and frequency shift parameters. Failure to do so will teach DL models to hallucinate which will degrade the model’s performance and worsen the descriptive statistics of the implementation’s potential. 
+
+Another important consideration is what to actually use as annotations when training and testing DL models. While this will depend upon the research objectives, we recommend two intuitive options: using as labels (1) the simulated parameters themselves or (2) the fitting results yielded by a traditional (or alternative) spectral fitting method used as reference. Comparing the fit results with the simulation parameters will show whether the proposed method aligns to the ground truth values. Whereas, comparing to other fitting results will indicate whether the proposed methods improves the quantification accuracy and precision with respect to the reference. However, the former comparison introduces the bias from the reference fitting model into the evaluation, which varies across fitting protocols.\supercite{Zollner2021} The latter comparison, on the other hand, introduces the model fitting bias to the other side of the comparison as well, converting it to a systematic bias that allows for a more fair comparison of the relative improvement. 
+
+Given the importance of filtering the annotations and the inherent dependence of DL model performance on the SNR of each spectral component, it is necessary to define a clear definition of SNR for the limited context of using a synthetic dataset to characterize model performance. The terminology consensus paper\supercite{Kreis2020} identified many methods for calculating SNR, each of which has their own benefits and drawbacks. They did not endorse one method or another, but simply agreed that the method used must be clearly stated in referencing for simulation and performance. Here, this work recommends defining a metabolite-level SNR (mSNR), that can be calculated when simulating the dataset, as the maximum of the real spectrum component, after modulation and line broadening have been applied, divided by the standard deviation of the sampled Gaussian noise in frequency domain (i.e., where the noise parametric distribution is uniquely defined by signal free spectral ranges). The maximum peak heights should be calculated before any phase or baseline offsets, or macromolecule or lipid contamination have been added. This can be extended when fitting groups of metabolites such as total creatine (tCr) and total choline (tCho). This definition captures the visibility of the metabolite peaks in the data regardless of concentration and coupling-induced splitting patterns. 
+
+\subsection{Bias and metrics}
+To avoid the well-known issues associated with class imbalance, it is essential to present the classes of data and their parameter ranges in a balanced manner. This balance is typically achieved by using data described by uniform distributions rather than normal distributions. When ground truth (true) distributions are assumed and depending on the model initialization strategies, predictions for poorly learned variables will fall into a normal distribution. On the contrary, well-learned variables should closely approximate their true distributions. For variables in between, DL models are not guaranteed to learn any distinct parametric distribution. Rizzo et al.\supercite{Rizzo2023} shows examples in Fig. 6 of the variety of distribution shapes that networks learn. Because these results violate the normality assumption, evaluation of performances based on non-parametric methods need to be adopted, meaning that mean-based metrics should be replaced with their median-based counterparts. These alternatives still approximate the mean-based metrics for normal distributions but can more accurately accommodate non-normal distributions. For consistency in comparisons, this work recommends using these median-based alternatives even when normality is confirmed. A detailed analysis of such metrics is reported in Section 4.
+
+The dependency on data distribution in machine learning and deep learning applications requires model validation and calibration analyses to ensure accurate and reliable performance. Deep learning models use biases that are built into the models' architectures and weights that define their learned feature representations. This is true for all DL models, including quantification and denoising methods. Calibration and validation analyses are necessary to characterize how the model will perform when deployed.  Section 5 offers an overview of methods.
+
+As discussed above, it is strongly recommended to favor DL-based spectral fitting approaches over only predicting metabolite concentrations. When using deep spectral fitting, the same analyses used to characterize metabolite quantification performance should also be used to characterize the predictive performance for the remaining spectral fitting variables. Some may consider these additional parameters as auxiliary to the quantification parameters, which are the primary focus of spectral fitting. However, these variables will also impact metabolite quantification results and the ability to reconstruct fitted spectra. These analyses should, at a minimum, confirm that the model performs as expected. But these can also help one more fully understand the capacity and limitations of the proposed approach.
+
+When visualizing model performance, this work strongly encourages researchers to switch from the commonly-used box-and-whisker plots to violin plots. These plots are used to visualize distributions of cohort measurements or errors from different methodologies. The nature of deep learning prevents making assumptions about a variable’s distribution. Therefore, violin plots should be used to add information about the shape of the distribution to the box-and-whisker plot. As shown in the figure in Sec. Characterizing Metabolite Quantification, violin plots make it much easier to visually inspect distributions, especially given the complexities of testing for differences between these shapes of dependent samples.
+
+\subsection{Reliability and the trouble of Cramer-Rao Lower Bounds as a reference}
+Incorporating uncertainty quantification into DL models for metabolite quantification and spectral fitting is crucial, with uncertainty predictions ideally decomposed into aleatoric and epistemic components. This is vital for indicating model limitations, particularly in medical applications, and for emphasizing that AI models require careful characterization and calibration. While uncertainty prediction methodologies remain an active area of research, significant progress has been made in recent years. Future works should integrate these advancements into MRS, particularly as DL applications continue to emerge in the field. It is crucial to emphasize that AI models are not magic solutions: they are engineered tools that require thorough characterization and calibration, similar to any other instrument. An overview of the current trends is reported in Section 7.
+
+The use of Cramér-Rao Lower Bounds (CRLBs) in conjunction with DL models is not recommended. In the context of mean-based metrics (ie, traditional model fitting), the MRS community commonly uses CRLBs as a proxy to report the standard deviation error. This is due to the practical limitations of recording multiple repetitions of the same experiment within current MRS scan time constraints. In MRS traditional model fitting, CRLBs represent the theoretical strict lower bound for the standard deviation of an estimated parameter, given that efficient estimators cannot be defined due to non-linear NMR signal modeling. CRLBs are derived from the inverse of the Fisher information matrix for a specific model and parameter space and assume the estimator to be unbiased. One of the most practical limitations of using CRLBs in traditional linear combination model fitting extends to DL applications. Specifically, while solving a nonlinear combination model, the solution cannot be expressed in a closed form. Instead, its calculation is implemented through iterative search algorithms, such as Levenberg-Marquardt, which typically introduce regularization terms to minimize variance and prevent inflation of parameter estimates. While this regularization has negligible effects in traditional minimization processes, it cannot be ignored for DL models, where the network’s weights are trained based on the data. Even with the incorporation of physics-derived information or dedicated equations to model underlying biochemistry, training the estimator on a specific dataset introduces regularization that acts as a bias. This bias is often more significant than that introduced by iterative traditional minimization algorithms.Thus for such regularized methods for which bias is unavoidable, the unbiased Cramer-Rao bound is inapplicable.\supercite{Fessler1996} Moreover, the calculation of CRLBs depends on the mathematical expression of the model. Although physically inspired or model-driven DL architectures may be used as proxies for CRLB calculations, this may overlook parts of the DL architecture (e.g., CNN layers, linear layers, dropout, nonlinear activations). Additionally, the assumption of the NMR signal noise distribution must be even more carefully considered in the context of DL based post-processing. CRLB calculations should be used only when the assumption of white Gaussian noise holds true. Finally and generally, as described in Section 5, symmetric based metrics of dispersion and thus their proxies, should not be taken as a reference for median-based estimators.
+
+\section{Evaluation Metrics}
+Currently, models are evaluated based on (1) ill-defined metrics and (2) non-standardized lists of metabolites. This section aims to identify metrics that effectively capture model-level and metabolite-level reliability, informativeness, regression capacity, and linearity of regression. These metrics can be reported to assess model-level performance comprehensively. However, in instances where the overall model-level performance is nonsufficient, a detailed examination of metabolite-level performance can provide insights into the underlying reasons for the model's behavior. However, metabolite-specific metrics are challenging to compare, since one NMR spectrum may feature a number of metabolites ranging from 3 to more than 20, according to investigated tissue type or pathology. Thus it is crucial to identify criteria by which metabolites can be grouped and compared.
+
+\subsection{Error analysis}
+Error analysis breaks down into two main components of interest: accuracy and precision. Accuracy describes the discrepancy, i.e. the bias, between the estimated values and the actual values (ie, ground truth, label, annotation).  Precision describes the consistency of the model to predict estimates with a given bias, and is also referred to as dispersion.  For accuracy and precision to be established, the availability of ground truth (or a proxy to it) is essential. Data curation for the purpose of annotation has been explored in Section 3.4. Here we explore the several ways to characterize accuracy and precision, acknowledging that the most appropriate method depends on the application and the data. In DL, many of the traditional assumptions are violated meaning that standard metrics are not always appropriate. The following section will discuss this in greater detail as well as several common metrics.
+
+\subsubsection{From mean-based to median-based metrics}
+In statistical analysis, mean-based metrics such as the mean and variance are commonly used to describe central tendency and dispersion. However, these metrics are descriptive when the data are hypothesized to arrange into a gaussian distribution, thus assume a symmetric distribution of data around the mean, making them sensitive to outliers and potentially misleading in the presence of skewed distributions. In contrast, median-based metrics like the median (µ̃) and interquartile range (IQR) offer robust alternatives that provide more accurate and reliable insights into the data's central tendency and variability under skewed conditions (ie, when hypothesis testing for normality of the distribution fails). This section explores the transition from mean-based to median-based metrics, emphasizing their importance in handling skewed distributions. 
+
+\subsubsection{From Mean Percent Error to Median Percent Error}
+The Mean Percent Error (MPE) is a measure used to assess the accuracy of predicted estimates. It is calculated by taking the mean of the absolute errors between the predicted x and ground truth values y, expressed as a percentage of the ground truth values. The absolute values of these percentage errors are then averaged to obtain the MPE. Mathematically it is defined as:
+
+\begin{equation}
+    MPE=100Nn=1Nxn-ynyn\textnormal{, where}
+\end{equation}
+N is the total number of samples in the testing set. This metric provides insight into the average magnitude of errors in relation to the true values (i.e., monitoring the presence of biases), making it useful for evaluating the performance of forecasting models. The sign of the error indicates over- or under-estimation and the magnitude indicates the extent of the bias, where lower MPE indicates higher accuracy
+
+\paragraph{Median Percent Error, MePE}
+To cope with outliers and non-normal distributions of errors, the mean can be switched to the median percent error, as shown below. This will more accurately reflect the bulk of the mass of the distribution of the errors.
+
+\begin{equation}
+    MePE=100*medxn-ynynn=1N
+\end{equation}
+
+Mean and median (med) are two fundamental measures of central tendency, each providing different insights into a data set's characteristics. The mean, or average, is calculated by summing all the values in the data set and then dividing by the number of values. This method gives an overall indication of the data's central value but can be significantly influenced by extreme values or outliers. Conversely, the median is determined by arranging the data in ascending order and identifying the middle value. If the data set has an odd number of observations, the median is the middle number; for an even number of observations, it is the average of the two middle numbers. The median provides a robust measure of central tendency that is less affected by outliers and skewed data distributions, making it particularly useful in datasets with non-normal distributions or when outliers are present.
+
+\subsubsection{From Mean (MAPE) to Median Absolute Percent Error (MeAPE)}
+The mean absolute percent error, MAPE, is a measure of the average error dispersion. It is helpful especially when developing models. The consensus paper set the maximum acceptable error threshold at 15\%. In this case, the sign is irrelevant. What is important is the dispersion, or the extent to which the model is wrong. Consider the following scenario: a model can have a mean percent error of 0\% but depending on the dispersion of the errors, the MAPE will be in the range [0,). The calculation of MAPE is bias-dependent because it assumes a mean percent error equal to zero. If this is not the case, then this bias offset must be corrected before the calculations.
+
+\begin{equation}
+    MAPE=100Nn=1Nxn-ynyn
+\end{equation}
+
+\paragraph{Median Absolute Percent Error, MeAPE}
+MAPE is a mean-based metric and assumes normality. A more flexible approach is to replace the mean with the median to accommodate non-normal error distributions. For normally distributed data, this alternative will return the original MAPE, but if the data has skew or kurtosis, this will more accurately reflect the probability density.
+
+\begin{equation}
+    MeAPE=100*medxn-ynynn=1N
+\end{equation}
+The median operator (med) is defined as in Section 4.1.2. 
+
+\subsubsection{From Root Mean Squared Error (RMSE) to Interquartile Range (IQR)}
+Accurately estimating the spread or dispersion of a distribution is crucial in statistical analysis as it provides essential insights into the variability and reliability of data. Measures of dispersion, such as the standard deviation, interquartile range, and coefficient of variation, reveal the degree to which individual data points deviate from the central tendency. This information is vital for comparing datasets, assessing the precision of measurements, and making informed decisions based on the consistency and predictability of the data. Without a clear understanding of distribution spread, statistical conclusions may be misleading, potentially obscuring significant patterns and affecting the validity of inferences drawn from the analysis.
+
+The Root Mean Square Error (RMSE) of a sample is the standard deviation of the differences between predicted and ground truth values, calculated as the quadratic mean of these deviations. RMSE provides a single measure of predictive accuracy by aggregating the magnitudes of the errors across all data points in the test set. It is a widely used metric for comparing the performance of different models on the same dataset, though not suitable for comparison across different datasets due to its scale dependency.\supercite{Hyndman2006}
+
+\begin{equation}
+    RMSE=n=1Nyn-xn2N\textnormal{, where}
+\end{equation}
+N is the sample size, y is the set of observations or ground truth values, and x is the set of estimated values. As a mean-based metric, the RMSE is particularly sensitive to outliers, as the impact of each error on the RMSE is proportional to the square of the error. Consequently, larger errors have a disproportionately greater effect on the RMSE. Despite this sensitivity, RMSE in estimation theory suggests that it converges to the standard deviation of an unbiased estimator, which is why RMSE is often time used as a proxy for comparing the performance of deep learning models with the Cramér-Rao Lower Bound (CRLB) estimated by traditional model fitting algorithms.\supercite{Rizzo2023}
+
+However, there are important considerations to keep in mind when using RMSE in this context. First, RMSE can only serve as a proxy for the standard deviation of the prediction sample if the estimator is unbiased. Second, RMSE is a symmetric measure of sample dispersion, fully representative of sample spread under the assumption of a mean-based estimator, where predictions converge to Gaussian distributions. These nuances must be acknowledged to accurately interpret RMSE in the evaluation of model performance. We suggest not using RMSE as the sole metric for model evaluation. Alternative metrics that are less sensitive to outliers and more robust to varying data distributions should be considered for a more comprehensive assessment of model performance.
+
+The interquartile range (IQR) is a robust statistical measure of dispersion that represents the range within which the central 50% of data points fall. It is calculated by ranking the data in quartiles and determining the difference between the third quartile (Q3), which marks the 75th percentile, and the first quartile (Q1), which marks the 25th percentile. 
+
+\begin{equation}\label{eqn:iqr}
+    IQR= Q3 - Q1\\
+    \[lower\ bound, upper\ bound\] = \[Q1 - 1.5*IQR, Q3+1.5*IQR\]
+\end{equation}
+	
+
+One of the key advantages of the IQR is its reduced sensitivity to outliers, as it focuses solely on the middle portion of the data, thereby excluding the influence of extreme values. In this context, outliers are defined as values outside the upper and lower bounds described in Eqn. \ref{eqn:iqr}. Unlike metrics such as the root mean square error (RMSE), which assume a symmetric distribution around the mean and can be significantly affected by outliers, the IQR provides a more accurate and representative measure of variability for skewed distributions. This makes the IQR particularly advantageous for analyzing skewed data, offering a clearer picture of the typical dispersion and enhancing the robustness and reliability of statistical analyses.
+ 
+\subsubsection{Coefficient of Variation, CV}
+The coefficient of variation (CV) is a widely used statistical measure that is broadly defined as a measure of dispersion divided by a central tendency measure (ie, the centroid)  of a given data distribution. Traditional CV is defined as the standard deviation (σ) divided by the mean (μ),  yielding a dimensionless number that remains meaningful without the context of the mean and data range. Despite this advantage, traditional CV assumes symmetry around the mean, making it a mean-based metric and inherits the limitations of the root mean square error (RMSE). 
+
+The CV can also be more robustly represented in contexts such as deep learning (DL) by using the interquartile range (IQR) divided by the median (µ̃). This alternative approach to calculating CV mitigates the impact of outliers and provides a more accurate measure of dispersion for skewed distributions, enhancing its applicability in various scientific analyses.
+
+\begin{equation}
+    CV==IQRµ̃
+\end{equation}
+
+Point of care for CV remains when the centroid, i.e. the mean or the IQR, converges to zero value, for which the coefficient of variation will approach infinity. Thus, CV is sensitive to small changes in the centroid.
+
+\subsection{Regression Metrics}
+While capturing underlying statistical distributions of the estimated parameters is crucial, it is equally fundamental to ensure that these distributions follow a linear mapping between their outputs and a given ground truth knowledge (ie, the annotations). Regression is here intended to assess the mapping between labeled (ground truth) values and the predicted values generated by a model, independent of the intrinsic distributions of the data. This technique serves as a crucial development tool for evaluating quantification algorithms in preliminary in-silico settings where data labels are readily available. By providing a clear, numerical evaluation of model performance, regression complements other development methods such as data ablation and data augmentation techniques, offering insights into the robustness and effectiveness of these approaches. Additionally, it supports the development and refinement of network architectures by allowing to compare different models and identify those that yield better predictions in preliminary fully controlled stages. However, regression metrics present a stronger limitation, that relies on its applicability and translation to in-vivo settings, where the shortage of labeled data hampers its evaluation. Thus, regression metrics alone are insufficient for comprehensive model validation in more complex, real-world applications.
+
+\subsubsection{Pearson, r}
+The Pearson r correlation coefficient\supercite{Pearson1895}, is a statistical measure that quantifies the strength and direction of the linear relationship between two continuous variables.  It is defined as follows:
+
+\begin{equation}
+    r=(xi-x̄)(yi-ȳ)(xi-x̄)2(yi-ȳ)2\textnormal{, where}
+\end{equation}
+
+x is the set of predicted values, y is the corresponding set of ground truth values, and x̄ and ȳ are their respective means. This coefficient is bounded to the range [-1, 1], providing a normalized value that facilitates comparison across different datasets, where r=1 indicates a perfect positive linear relationship, r=−1 indicates a perfect negative linear relationship, and r=0 signifies no linear relationship.	
+
+
+\begin{table}[]
+    \centering
+    \begin{tabular}{|c|c|c|c|c|c|}\hline
+         & \multicolumn{5}{c}{Strength-of-Agreement} \\\hline
+        Metric & Negligible & Weak & Moderate & Strong & Very Strong \\\hline
+        $r$ & [0.00, 0.10) & [0.10, 0.40) & [0.40, 0.70) & [0.70, 0.90) & [0.90, 1.00] \\
+        $r^2$ & [0.00, 0.010) & [0.010, 0.16) & [0.16, 0.49) & [0.49, 0.81) & [0.81, 1.00] \\
+        $r^3$ & [0.00, 0.0010) & [0.0010, 0.064) & [0.064, 0.34) & [0.34, 0.73) & [0.73, 1.00] \\ \hline \hline
+        $r$ & [0.00, 0.40) & [0.40, 0.90) & [0.90, 0.95) & [0.95, 0.99) & [0.99, 1.00]\\\hline
+    \end{tabular}
+    \caption{Schober et al. \supercite{Schober2018}}
+    \label{tab:correlation values}
+\end{table}
+
+Table \ref{tab:correlation values} breaks down a set of r ranges according to the stratifications from Schober\supercite{Schober2018}, which provides a good general reference. However, it is important to note that different ranges may be more appropriate for different tasks. In the context of MRS, projects like denoising methods or other such works, generally have lower correlations and such ranges are appropriate. When comparing quantification methods or repeated measures with the same method, a higher range of r values would be both expected and desired. Therefore, the ranges at the bottom of the table reflect this second use case where r=0.50 would not be considered a meaningful “moderate agreement”.
+
+
+\subsubsection{Coefficient of Determination, $r^2$}
+The coefficient of determination r2, is a statistical measure that indicates the amount of variance in the data that the model explains or, in other words, it provides a measure of how well observed outcomes are replicated by the model, based on the proportion of total variation of outcomes explained by the model. It is generally defined as:
+
+\begin{equation}
+    r2=1-SSresSStot given that SSres=i(yi-xi)2 and  SStot=i(yi-y)\textnormal{, where}
+\end{equation}
+y is the set of true values, x is the set of predicted or fitted values, y is the mean of the true values, SSres is the residual sum of squares, and SStot is the total sum of squares. 
+
+For a single linear model, r2 can be derived from the squared value of the Pearson r coefficient in simple linear regression. r2 values range from 0 to 1, where r2=0 indicates that the model does not explain any of the variance in the data, and r2=1 signifies that the model explains all the variance. This metric provides a clear indication of the model's goodness-of-fit, reflecting how well the model parameters account for the variability of the data. A higher r2 value implies a better fit and suggests that the model's predictions are closely aligned with the actual data. However, r2 has limitations, as it does not convey information about the model's predictive accuracy or the potential for overfitting, and it may not capture the complexity of relationships in datasets with non-linear interactions. Thus, in this limited context whereby linearity is assumed, the evaluation of r2 complements r.
+
+\subsubsection{Adjusted Coefficient of Determination, $r̄^2$}
+In most cases, r2 increases as additional components/parameters are added to the model. This effect tends to make this metric rather optimistic. To counteract this effect, Wherry\supercite{Wherry1931} proposed an adjusted r2, commonly denoted as r̄2, which considers the impact of the number of components in the model. The  r2 will always be less than or equal to the original r2.
+
+\begin{equation}\label{eqn:adjsuted r2}
+    r2=1-SSres / dfresSStot / dftot=1-(1-r2)n-1n-p-1 \textnorma{, where}
+\end{equation}
+
+n is the sample size and p is the number of components in the model. Whilst this method could be used as part of a model selection strategy\supercite{Olejnik2000,Pirenne2024} for traditional, i.e. non-AI, linear combination model fitting methods, for deep learning, defining p would be a challenging non-straightforward task. Intuitively, training a DL spectral fitting network defined on a bigger parameter set or if possible, even based on large robust physics-inspired parameters, should lead to more accurate and consistent results. Intuitively, this metric seems strongly applicable. However, the values from Eqn. \ref{eqn:adjsuted r2} are dependent on the testing sample size n. DL projects have so far made use of datasets that range from tens of thousands to millions of samples, meaning that test sets routinely have thousands of samples. In this work, test datasets are recommended to have at least 500 samples (elaborated in Sec. 6.1 Dataset Size Analysis \& Power Analysis), but many in deep learning use 5-10\% of the dataset for testing. Above a certain size when n≫p, the effect of p is lost as the value of the right-hand fraction in Eqn. \ref{eqn:adjsuted r2} approaches 1.0. If the adjusted r2 is needed, it should be used under careful consideration of its limitations. The sample sizes for this metric should be consistent across models being compared and should consider the maximum number of parameters. Lastly, it is to be noted that a bigger network parameter set will most likely converge in training if a large enough training set is available. Moreover, pitfalls linked to parameter inflation are more likely to happen when too many parameters are included and the data-related unknowns are fewer, where the fitting algorithm ends in problems of overdetermination, as it is expected for traditional linear combination model fitting.
+
+\subsubsection{Concise score, $r^3$}
+The Concise Score, denoted here as r3, was proposed by Rizzo et al.\supercite{Rizzo2023} as a method to synthesize the numerous metrics commonly reported in regression analysis. The original definition of the concise score was given by: r3= a*r2 where a is the slope of the linear regression and r2 is the coefficient of determination. Here we proposed a minor modification such as that r3 is now defined as r3=r*r2 Here, r is the Pearson correlation coefficient (the standardized slope of the line of linear regression \supercite{Rodgers1988}), which is bounded between -1 and 1, and r2 is the coefficient of determination. In practice, r3 can be calculated as r3. However, r and r2 can also be determined using different methods and then combined to form r3. This modification allows r3 to capture both the linearity between the samples, the amount of variance explained by the model, and the sign indicates the direction of the relationship. In deep learning contexts, negative relationships are an exception because models are typically trained to learn positive relationships. However, this work can also be used in the context of non-AI based methods making this last element relevant to maintain consistency across different modeling approaches.
+
+\subsection{Model Comparisons}
+This work presents two metrics for characterizing quantification performance: (1)  Lin’s concordance correlation coefficient\supercite{Lin1989} (CCC, also referred to as ρC), which should be reported for point-estimate and predictive models, and (2) the negative log predictive density (NLPD) which is applicable to predictive models with uncertainty estimates. These metrics should be reported for the entire set of metabolites, to facilitate easy comparison. It is also helpful to calculate and plot these values for individual metabolites and as a function of metabolite-level SNR and for the metabolites individually which help identify shortcomings and points of failure in the model.
+
+\subsubsection{Lin’s Concordance Correlation Coefficient, ρC}
+The ρC, shown in Eq. X, is typically used to compare two measurements for the same variable. In this work, it is used to compare the results of different fitting protocols for the same data samples.
+
+	C=r2xy(x-y)2+x2+y2, 	(X)
+
+where r is Pearson’s r, μ is the arithmetic mean, and σ2 is the variance without the Bessel correction. To better understand this metric, consider the above equation with Pearson’s r factored out and the remaining fraction is the concordance coefficient of the distribution, which acts as a scaling term. Here, the numerator represents the covariance and the denominator is the sum of the variances and squared bias. If the means and standard deviations of the two samples are equal, then the fraction is equal to one and the ρC reduces to Pearson’s r. If the two samples have different means or variances, then r is scaled down accordingly. Evaluating the components of this coefficient can help explain model performance, i.e. comparing the linear correlation with the distributional concordance.
+
+In Lin’s original publication\supercite{Lin1989}, they concluded that this metric is robust to normal, uniform, and Poisson distributions. However, as mentioned in Sec. Metrics and Data, no assumptions can be made with regard to distributions in deep learning applications and therefore, metrics should be replaced with their median counterparts. This is achieved in Eq. (X) by replacing μ with the median μ～ and σ2 with the IQR (ie, which encompasses distribution asymmetry). It is intuitive that the mean and median are interchangeable in this context, whereas replacing the variance with the IQR is initially not as intuitive mathematically. Conceptually, however, both are measures of dispersion, so substituting one for the other from this perspective is logical.
+
+
+
+Strength-of-Agreement
+citation
+Poor
+Moderate
+Substantial
+Almost Perfect
+C
+<0.90
+0.90-0.95
+0.95-0.99
+≥0.99
+
+
+<0.30
+0.3-0.50
+0.50-0.90
+≥0.90
+
+Table: X McBride \supercite{McBride2005}. The top row was proposed by McBride 2005 and 
+
+\subsubsection{Negative log predictive density, NLPD}
+The negative log predictive density (NLPD) evaluates the model's ability to capture the true distribution of the data, taking into account both the predicted concentrations and their associated, or predicted, uncertainties. It provides an overview of how well a probabilistic model’s predictive densities fit the densities of the observed data. It can be reported as separate terms for each predicted output variable or presented as a model-level metric. 
+
+	NLPD=-1Nn=1Nm=1M12logpred,m + 1pred,m*ytrue,m-ypred,m2+log(2), where	(X)
+
+N is the sample size, M is the number of output variables, σpred,m is the predicted variance, i.e. predicted uncertainty, of a given output variable m, ytrue,m and ypred,m are the ground truth and predicted values respectively. The NLPD should be reported in addition to Lin’s ρC when evaluating probabilistic models, or more generally, models with uncertainties. For point-estimate models, ρC reflects both the linearity between the true and estimated values and the distributional concordance between them. Instead of purely comparing predictions, the NLPD describes how well a learned predictive probability distribution matches the observed data, which considers the accuracy of the estimates but focuses more on the calibration of the model uncertainties. Presenting the NLPD, when applicable, in combination with ρC will provide a more comprehensive assessment of the model. 
+
+\subsubsection{Error Consistency}
+Lin’s ρC and the NLPD are both model-level metrics that characterize the overall performance of a model. What they do not consider are the sample-level pairwise comparisons between models. When evaluating the robustness of a DL architecture or the performance improvement of an updated model, it is important to make sure that the improvements arise from improving previously incorrect predictions. Milani Fard et al.\supercite{MilaniFard2016} defined this concept as churn, which is the prediction disagreement between models. Churn is founded on the idea that when a DL network’s features change, the change should ideally improve the results instead of having neutral or negative effects. Consider a classifier with 80\% accuracy. An updated version is released that now achieves 90\% accuracy. In the best scenario, the extra 10\% of correct predictions should come from the 20\% of incorrect predictions of the original model. In the worst case scenario, the new model learned to correctly predict the 20\% that was incorrect in the first model but unlearned 10\% of the data the first model could correctly predict. In this case, the churn would be 30\%: the 10\% of improved samples that model 1 missed plus the 20\% of samples that were unlearned by model 2. Churn does not consider the final 10\% of samples with incorrect predictions because their outcomes did not change. Consider another example in which 5 identical networks are trained with different seeds. If each network achieves 85\% accuracy, it is reasonable to assume that the model and training protocol are robust. However, if each network correctly predicts different subsets of the data, then such a conclusion would be unjustified.
+
+To quantify this error consistency, Rahman et al.\supercite{Rahman2022} proposed two variations of two different error consistency metrics. This work recommends the following of those metrics:
+	f(x)=ŷy	
+	r =ŷ-y	(X)
+	EC=1Nn=1Nsign(ri,nrj,n)ri,n-rj,nri,n+rj,n, where
+f(x) is one of the models, ŷ is the set of groundtruth values, y is the set of predicted values, ri is the set of residual vectors from model i and rj is the set of residual vectors from model j, and N is the sample size. This metric is bounded between [-1,1]. As the error consistency improves, ρEC will approach zero. High error inconsistencies will cause ρEC to approach ±1 and the sign indicates either over- or underestimation of the outputs. This type of test is useful when studying different sources of variation such as seeding, weight initialization, and hyperparameters. Robust models will have high consistency across networks and ensembles.
+
+\subsection{Quantifying Distributional Similarity}
+When characterizing model performance, an intuitive approach is to see if the ground-truth distribution of the metabolite quantities has been recovered. In this case, hypothesis tests are a good statistics-based tool to determine whether or not two distributions match. In these tests, three things can be compared: location, scale, and shape. Location refers to the mean or median, i.e. centroid, of the distribution. Scale refers to the dispersion of the distribution, e.g. the standard deviation, or IQR if non-gaussian. And shape describes the center and tails of the distribution along its parameter space. To be interpreted properly, one must identify what the test is evaluating. Once the test statistic is calculated, a decision must be made. This is done using a critical value, which is a threshold that is calculated for the given sample sizes and confidence level, . If the test statistic is less than or equal to the critical value, then the null hypothesis, i.e. the two samples come from the same distribution, can be accepted.
+
+The benefit of such a test is that a binary answer is provided: yes, the underlying distributions are the same, or no, the distributions are not the same. This type of test is a binary test of success within a given scope. The primary limitation of these tests is that they ignore the linearity between the ground truth and predictions. On the other hand, robust measures of linearity that indicate strong correlations between the two samples inherently reflect distributional similarity. These tests can provide supplemental information, especially for exploring poor performance. Testing the individual components described above can help identify what aspects of the distributions are problematic.
+
+The intuitive approach for using hypothesis tests is to look for a non-parametric, two-sample test for paired, or dependent, data. This type of test would then be used to compare the ground truth values with the predicted quantities. This problem pose is problematic because very few tests are designed for nonparametric, dependent data. The problem can be re-posed, however, to evaluate independent samples which allows for a variety of tests to be used. This can be achieved by comparing the results from the test set with a fitted subset of the training dataset as long as both are i.i.d., i.e. simulated with the same distributions. Trained models should perform near perfectly on the training data and therefore will provide high quality ground truth values for comparison. The rest of this section will present several tests that are appropriate for this type of work.
+
+The following tests require independent samples but are nonparametric and distribution-free, making them applicable to DL-based studies. According to the Central Limit Theorem\supercite{Laplace1812, Lindeberg1922, Levy1937}, sample sizes need to be greater than or equal to 30, but as described above, this work strongly encourages the use of sample sizes greater than or equal to 500 to 1000. 
+
+There are three primary characteristics of distributions that can be tested when looking for differences: location, scale, and shape. Some tests focus on a single characteristic while others look at combinations. Kössler et al.\supercite{Kossler2019} coined the term versatile alternative, which is a type of test that explicitly looks for differences in location and scale in combination with the Lehmann-type alternative that addresses changes in shape. Kössler originally proposed the ECWAS test statistic\supercite{Kossler2019} which is a composite metric based on the euclidean distance between individual tests for location, scale, and shape, using standardized versions of the Wilcoxon-Mann-Whitney U test, the Ansari-Bradley test, and the AntiSavage test statistics respectively. Such a composite statistic carries the weaknesses of its components, but is more powerful because it looks for multiple shifts simultaneously. One such weakness, which was addressed by Funato et al.\supercite{Funato2024}, is the sensitivity of the AntiSavage statistic to right versus left skew. In their work, they improved this statistic by using both the AntiSavage statistic, which is used for right-skewed Gumbel distributions, and the Savage statistic which is for the left-skewed Gumbel distribution. ECWAS statistics are calculated using each statistic and the maximum value is returned,  Tmax(1). In addition to being a robust metric, this particular test has the added benefit that each component can be evaluated individually to better understand how distributions diverge.
+
+\subsection{Raising Awareness}
+\subsubsection{Statistical Significance: p-values and critical values}
+There has been much confusion in recent times regarding p-values and significance. In 2019, The American Statistician and Nature published three editorials\supercite{} on this topic. An overview of the parts relevant to this work is provided below, however, the authors strongly encourage all readers to read the original works.\supercite{Amrhein2019,Nature2019,Wasserstein2019,Gomez-de-Mariscal2021}
+
+First and foremost, not everything needs statistical significance. In some cases, confidence intervals might be more relevant and informative. The editorials recommend reconsidering the justification for reporting a p-value and to consider what alternatives might be more appropriate. In cases where a p-value is relevant, it needs to be understood that the p-value indicates the strength of the evidence that supports the metric it accompanies and is a function of the sample size, i..e. a larger sample size gives inherently smaller p-values. Gomez-de-Mariscal et al.\supercite{Gomez-de-Mariscal2021} demonstrated this sample size-dependency. In the context of deep learning projects where the validation or test set has thousands of samples, the p-value eventually collapses to zero. Therefore, for deep learning projects with sufficiently large validation and test sets, p-values do not need to be reported. For situations requiring binary decision making such as hypothesis testing, the critical value is more useful than the p-value. In these cases, the critical values consider both the desired confidence level alpha and the sample size when making the decision to accept or reject the null hypothesis. 
+
+\subsubsection{Power Analysis}
+We’d like to provide an overview to raise awareness about the importance of power analysis and effects sizes because a lot of medical research is underpowered which affects the generalizability of their conclusions. But we’ll need feedback and suggestions in order to write this.
+
+\section{Regression Analysis}
+Characterizing DL-based spectral fitting results requires more comprehensive analysis than traditional methods. These techniques use a single iteration at runtime instead of iteratively optimizing the results for each sample, which means that the models cannot correct inadequate results. An ideal model should be able to predict accurate results for each output variable. These outputs should be independent of each other to minimize biased representations that cause models to hallucinate features that might not be there. They should also have a highly linear relationship with their ground truth values across the entire parameter space. These models should produce errors that are centered about zero and have a narrow dispersion, i.e. they should be both accurate and precise in their predictions. And finally, due to the nature of MRS and deep learning, it is also helpful to study how noise affects these metrics. The following sections present tools for characterizing a model’s regression performance.
+
+\subsection{Correlation analysis}
+A correlation analysis is used to evaluate the independence of multivariate outputs. Most spectral fitting models based on linear combination modeling use simplifications, in the form of soft-constraints, to reduce the parameter space and simplify the optimization task. These soft-constraints introduce bias to the model which can improve or degrade performance depending upon whether or not the assumptions are well-founded for the given data. In deep learning models, such biases will cause models to hallucinate those features according to the bias in the training data. Concepts like age, sex, ethnicity, and pathology can violate these assumptions and cause the model to fail. Enforcing independence causes the DL models to look for more supplementary features describing the given output variable instead of using more prominent features from other components.
+
+Figure \ref{fig:correlation matrix heatmap} is a heatmap of the correlation matrix describing the outputs of the test set. Ideally, this matrix should approximate an identity matrix indicating that the variables are completely independent of each other. Most of the off-diagonal values are in fact close to zero with the exception of Cr / PCr and Cho / GPC (Cr: Creatine, PCr: Phosphocreatine, Cho, Choline, GPC: Glycerophosphorylcholine). This is logical since they have overlapping spectral peaks and are generally measured jointly as tCr (totalCreatine) and tCho (totalCholine) given non-sufficient spectral resolution in vivo. For the considered example, given the intensity of the color, they feature a strong inverse correlation, meaning that as one concentration goes up, the other must go down.  Similarly, considering Alanine (Ala), and Lactate (Lac), show a moderate positive correlation with each other.\supercite{deGraaf} In this case, noise and line broadening together with their proximity in the spectrum could be responsible for the high correlation. In the aforementioned cases, such results could indicate an ill-posed, one-to-many problem, i.e. one sample could be modeled by many combinations of the two components. Such ill-posed problems have non-convex optimization landscapes which impede learning and results in models that will not perform properly. In deep learning, convex optimization landscapes are important because they reflect the existence of unique solutions for the given learning task, without which models cannot converge. This type of visualization is a good tool to study the learning problem and the model performance, but the results need to be understood in the context of both disciplines to be helpful. The correlation scores are expected to be in the range [-1,1] and for comparability and consistency, the plots should use this range.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.4\textwidth,keepaspectratio=True]{images/Shamaei2023.png}
+    \caption{Modified from Shamaei et al.\supercite{Shamaei2023}}
+    \label{fig:correlation matrix heatmap}
+\end{figure}
+
+\subsection{Maps and Marginal Distributions}
+Rizzo et al.\supercite{Rizzo2023} proved that training neural networks with data sampled from uniform distributions does not guarantee that the networks will learn balanced, uniform representations. The maps and marginal distributions shown in Fig. \ref{fig:maps and sitributions}, are very helpful because they show the distribution of the ground truth, the predicted values, and how they compare. The identity function and linear regression are plotted on top of the data points which help visualize what the performance is and what it should be. Color coding the data markers according to their mSNR provides further insights into model behavior. Model performance that is poor for all mSNR values is a much bigger problem than a model that only performs poorly for low-mSNR samples. By plotting in terms of metabolite-level SNR, a cumulative, model-level plot is an easy method for comparing multiple models. For a given model, the performance can be further broken down by metabolite to identify points of failure. Metrics describing the data in the plot, like the ones described above, can be included in the top corner.
+  
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo2023_01.png}
+    \caption{Rizzo 2023\supercite{Rizzo2023} p.1716 Fig.6}
+    \label{fig:maps and sitributions}
+\end{figure}
+
+\subsection{Model Calibration}
+The concept of calibration pertains to the agreement between a model’s prediction and the actual observed relative frequency of that prediction as a label in the given testset. Specifically, a model is deemed well-calibrated if, for any given predicted concentration value y with probability p, the long-term observed frequency of the value y occurring is also p. This implies that, for instances where the model predicts a concentration value y, the proportion of times the value occurs should empirically converge to p over the large number of entries presented in the testset.\supercite{DeGroot1983,Walpole2012,Wasserstein2019} While this concept offers an easy grasp for binary models (ie, classifiers), its extension to prediction of continuous random variables across a finite range, such as metabolite concentrations, requires the introduction of the concept of cumulative density function (CDF) of the model predictions and consequent calibration of the model for CDF regression\supercite{Kuleshov2018}. 
+
+Calibration plots (also known as reliability diagrams) are used as diagnostic tools to monitor the quality of calibration for a given model. They plot the predicted fraction of concentration values in each confidence interval relative to the true frequency of concentration value in that interval. A set of confidence levels is defined by binning progressively increasing levels of CDF linearly. The model is tested for accuracy in each data subset defined by these bins, by computing the predicted CDF. If the accuracy meets the confidence, the system is considered well calibrated for that subset. A relatively sufficient global measure for assessing model calibration is the Expected Calibration Error (ECE). ECE reflects the weighted average error of the estimated values matching the true observed probabilities of such values in the test set. Fig/ \ref{fig:calibration plots} reports an example of calibration plots and ECE for a set of four metabolites. The model is well calibrated for NAA: the diagram displays a perfect matching between accuracy and confidence and the ECE is rather small. Asp and Lac display under confidence (ie, accuracy higher than expected confidence) for high concentration values (confidence > 0.6) and overconfidence (ie, accuracy lower than expected confidence) for low concentrations (confidence < 0.4). An increment in ECE supports the findings. 
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo_02.png}
+    \caption{Sample Calibration plots from Rudy's work (citation needed!)}
+    \label{fig:calibration plots}
+\end{figure}
+
+\subsubsection{Model Recalibration}\supercite{Niculescu-Mizil2005,Kuleshov2018}
+Model recalibration refers to the process of rescaling the predicted values to make them faithfully represent the true likelihood of occurrences of labels present in the testing data. Correction to re-calibrate the model once a miscalibration is spotted can be applied.\supercite{Rizzo2022} However, straightforward correction as simple as the inverse of the estimated calibration line should be avoided. The impact of recalibration should always be monitored jointly with single estimate distributions across the testing set. Such naive recalibration would simply rearrange the prediction values to enforce statistical sense in distribution but with disregard to the single predicted value and its relationship with the correspondent ground truth. A good recalibration process shall take into account other parameters (eg, the spectral noise level, metabolic pattern, etc.) and should be embedded in the network training and/or architecture, where DL predictions would combine estimated concentration values and corresponding CDF.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo_03.png}
+    \caption{shows an example of pitfalls for naive recalibration for lactate. On the left, the original model results are reported where lactate’s predictions are gaussianly skewed to the mean value (y-axis) in correspondence to a uniformly testing set (x-axis). The analysis of its calibration confirms the findings, reporting low concentrations that tend to be overestimated (system is overconfident for confidence < 0.4) and high concentrations that tend to be underestimated (system underconfident for confidence > 0.6). On the right, naively recalibrating leads to a perfect reliability diagram with the predictions that statistically display as uniformly distributed, in agreement with the statics of the ground truth. Unfortunately though,  estimates of individual values are far off from the 1:1 relationship between estimate vs. ground truth and are instead distributed across the labeled concentration range to yield a correct uniform distribution of predicted values. Figure adapted from citation.}
+    \label{fig:recalibration}
+\end{figure}
+
+\subsection{Visualizing Model Comparison Metrics}
+To publish new deep learning methods for spectral fitting, the proposed method needs benchmarking (ie, to be compared with gold standard methods and other state-of-the-art methods). In addition to presenting the results in a table, evaluation metrics can also be displayed visually using heatmaps. Fig. \ref{fig:comparing heatmaps} shows two examples comparing the MAPE and CV values for seven metabolites of 15 different models. Such visualizations can be used for almost all metrics of comparison and the most effective color schemes have high contrast between the low, middle, and high values.
+
+\begin{figure}
+    \centering
+    \begin{subfigure}
+        \includegraphics[width=0.48\textwidth,keepaspectratio=True]{images/Gupta_01.png}
+    \end{subfigure}
+    \begin{subfigure}
+        \includegraphics[width=0.48\textwidth,keepaspectratio=True]{images/Gupta_02.png}
+    \end{subfigure}
+    \caption{Gupta 2023\supercite{Gupta2023}. Heatmaps showing visualizations of comparison metrics for various components of multiple models.}
+    \label{fig:comparing heatmaps}
+\end{figure}
+
+\subsection{Visual Comparison of Marginal and Joint Distributions}
+Quantitative metrics make it easier to compare models at a glance, but visualizations are still helpful. In Sec. X Maps and Marginal Distributions, the scatter plots with marginal distributions are used to compare the outputs of a single model with the ground truth values. The results of additional models can be overlaid on top of each other, but that can lead to cluttered figures that are difficult to interpret. A better alternative is to present the results in a violin plot, as shown in Figure \ref{fig:violin plots}. Violin plots use density curves to display the distribution across the parameter space and include the interquartile range information in the form of a box-and-whisker plot encompassed by the density curves. The integration of density curves into the violin plots is a key benefit over box plots in the context of nonparametric, median-based metrics. In fact, box-plots can easily be misleading when judging prediction bias because they do not relay skewness information. Examples are given by Rizzo et al.\supercite{Rizzo2023} in Supporting information Fig. S11 and S12.
+
+Given the importance of presenting quantitative values, it is helpful to present the median and IQR values for each in a corresponding table, or in the corner of the figure as in the example below. The fitting results below were plotted by metabolite, but a more effective approach would be binning the data according to mSNR and then plotting the distributions by bin. 
+
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\textwidth,keepaspectratio=True]{images/Gupta_03.png}
+    \caption{Gupta 2023\supercite{Gupta2023}. Will replace with updated version from Jin X.’s thesis (2024)}
+    \label{fig:violin plots}
+\end{figure}
+
+\subsection{Dependence of prediction quality on SNR}
+Deep learning performance, especially for quantitative inverse problems and computer vision models, is heavily dependent upon sample noise. This characteristic makes it difficult to concisely characterize a model because the error profile changes with the SNR. In spectral fitting, this dependence extends to the SNR of individual spectral components. Fig. \ref{fig:SNR dependence} below presents a method for visualizing and assessing this performance dependency on noise. Test set data are binned according to different noise levels (or equivalently, the inverse of their metabolite dependent SNR). For each bin, accuracy and precision metrics can be evaluated. While precision is grouped for data within each bin in the plots on the top panel, accuracy is reported for individual sample predictions in the bottom panel. After extensive justification of the metrics choices described in Section 4, we suggest reporting the percent error as plotted against the inverse of the SNR (as a proxy to accuracy) and the coefficient of variation of the error, which in this case is the square root of the IQR divided by the median (as proxy for precision). For a general overview, a composite plot representing all metabolites can be plotted in terms of their mSNR. 
+
+There are two primary cases for this type of visualization. The first is helpful during development and the initial model characterization. The second case is characterizing a model for deployment. This time, it is important to consider the actual differences in millimoles (mM) between the predictions and the ground truth values. Here it is also helpful to report a concise composite plot, but it is also important to characterize each metabolite individually. 
+
+For both cases, nonparametric prediction intervals, such as those presented by Frey\supercite{Frey2013}, can be calculated for the prediction errors as a function of mSNR. These are important because of the $15\%$ acceptable error threshold for metabolite quantification. In this case, the prediction intervals can be calculated for the model errors instead of the point estimates.
+
+This can be done by first binning the mSNR values into a histogram, as was done for the dispersion plot. Similarly, the number of bins can be determined using the square root of the sample size. Frey’s Theorem 2, shown in Eqn. \ref{eqn:prediction interval}, can then be used to calculate the exact confidence coefficient for each mSNR bin. These values represent the confidence that a fitted metabolite in a future sample with a given mSNR will have an error within ±15%.
+
+\begin{equation}\label{eqn:prediction interval}
+	1-=1n+1(2k-n+1+2(n-k-1)cn-k-1\textnormal{, whee}
+\end{equation}
+$100*(1-α)\%$ is the exact confidence coefficient for the given prediction interval, n is the number of samples in the given bin, k is the number of subintervals from the order statistics that fit within the $±15\%$ error range, and c is a constant referenced in Frey’s Table 1(, redisplayed in the appendix?). These confidence coefficients can then be plotted
+
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo_04.png}
+    \caption{Adapted from \cite{Rizzo2023}}.
+    \label{fig:SNR dependence}
+\end{figure}
+
+\subsection{Remaining multivariate parameters}
+This work has so far focused very heavily on how to characterize metabolite quantification results because that is the primary objective of spectral fitting. DL-based spectral fitting, when compared with predicting concentrations only, is arguably a big step towards explainable AI. First, it allows for fitted reconstructions, and, consequently, residuals that can be analyzed. Second, it provides the models methods to explicitly account for more variance in the data, like for instance lineshape parameters that directly impact the concentrations. These remaining fit parameters, therefore, need to be characterized as well. 
+
+At minimum, they need to be evaluated to ensure that the model’s behavior is what one would expect. A correlation analysis of the metabolite concentrations with the other parameters should show strong correlations between the lineshape parameters and the metabolite concentrations. Lin’s ρC and Pearson’s r will show how strong of a linear mapping is learned. Plotting the marginal distributions can help identify what parts of the parameter space are learned well and if any issues need to be addressed. These analyses are important because they will show which parameters are learned and to what extent. The more accurately other sources of variation can be modeled, the greater the reliability should be of the predicted concentrations.
+
+\section{Dataset Requirements for Model Characterization}
+In deep learning, datasets are randomly sampled and divided into training, validation, and test sets. Typically, test sets constitute 5\% or 10\% of the total dataset and serve a crucial purpose: they maintain the same distribution as the training data but are used exclusively at the end to evaluate the model's performance on unseen data. However, test datasets need not be confined to a subsample of the training dataset. Utilizing diverse and robust test sets is beneficial for thoroughly characterizing the model's performance and its limitations, as already discussed in Section 3.2. This section will outline the size requirements and considerations for simulating or selecting data for test sets. 
+
+\subsection{Dataset Size Analysis}
+Sample sizes are very important in statistics and deep learning. In DL, the sample size must be considered in two aspects: (1) the number of training samples and (2) the number of samples used to characterize model performance with the validation and test datasets. 
+
+The size of the training dataset required to sufficiently train a DL model depends on several factors including the number of weights in the neural network and the model architecture, the complexity of the learning task, and the complexity of the data. The only way to determine the necessary sample size is to perform a dataset size analysis. Small datasets will struggle to learn the task and rely on random guessing. Using extremely large datasets is computationally expensive. This analysis will help approximate the minimum required number of training samples. 
+
+This analysis involves training a model several times using different sizes of training datasets and then plotting the training and validation results to evaluate the curve of performance versus dataset size.The next portion of the curve is called the power-law region\supercite{Muhlenstaedt2024}. This region is where additional data provides additional information to the model and performance will increase. Past a certain point, this curve will saturate and form a plateau, known as the “irreducible error region”\supercite{Muhlenstaedt2024}, which can be seen on the right hand side of Fig. \ref{fig:dataset size analysis}. This work recommends a methodical approach: Start with 10e4 samples and increase the order of magnitude, i.e. the exponent, by 0.25 for every new trial. Hatami\supercite{Hatami2018}, in Fig. \ref{fig:dataset size analysis}, used a coarse scale for the analysis, which works for some shallow or small model architectures, however, a more widely applicable range needs a somewhat finer scale, as proposed here. Most experiments will likely only need to use exp(4) to exp(6), but models like transformers will need much more. Plot the cumulative test results after each trial. Once the results have plateaued for several trials after observing the expected phases, the minimum size of the training data can be estimated by visually evaluating the plot and estimating the dataset size to the nearest 10k and selecting the point closest to the transition to the saturation phase.
+
+ \begin{figure}
+     \centering
+     \includegraphics[width=0.4\textwidth,keepaspectratio=True]{images/Hatami_01.png}
+     \caption{Example of a dataset size analysis from \supercite{Hatami2018}. }
+     \label{fig:dataset size analysis}
+ \end{figure}
+
+\subsubsection{Validation and Test Dataset Size}
+Concerning the testing set size regardless of the data type, this work recommends using a minimum sample size of 500 samples. Armstrong et al.\supercite{Armstrong2019} found that when presenting R, and consequently any R-derived metrics, 500 samples are required to justify reporting 2 significant digits and 1e6 samples are necessary for 3 significant digits. They recommended always reporting at least 2 digits, which this work also adopts, however, they emphasize the need to understand the limitations based on sample size. As mentioned above, larger sample sizes always decrease the p-value which indicates greater confidence in the given statistic. Therefore, this work also endorses using larger samples sizes, when available. For in vivo data when this minimum sample size is not available, confidences, such as the p-values, should be reported as appropriate.
+
+\subsection{Monte Carlo Studies}
+Alves 20242\supercite{Alves2024} provides a detailed methodology for MRS for optimizing the needed number of Monte Carlo simulations nmc to achieve the desired confidence interval. To do so requires fixing the simulation parameters and only varying the noise profiles for each set of simulations. Typically, the required number of simulations will be different for each metabolite in the simulation because nmc is dependent upon the metabolite concentration and SNR. For a practical implementation, they optimized nmc for NAA since it was the most well-defined peak in their in vivo data. They also claim that optimizing for a single, large metabolite provides a more realistic approach for metabolites with lower concentrations which are subjected to greater noise variation. For single voxel analysis, the following equation can be used: nmc=1.96222 where =0.05 leads to z()=1.96,  is the standard deviation of the noise, and =a(1-0.95) is the metabolite specific maximum deviation of metabolite concentration a.
+
+I see a lot of studies using this, but I’m not sure what the benefit is for DL projects since the model performance is so highly dependent on data SNR and metabolite peak heights. MC studies for a specific SNR don’t really say much.
+
+Look at Shamaei 2023 “Physics-informed deep learning approach to quantification of human brain metabolites from magnetic resonance spectroscopy data”. P.10 Fig.5a
+MC studies could be used to confirm that predictions follow a normal distribution. Normality tests could confirm this. This would support the idea of using NLL for training uncertainty predictions because the predictions are in fact normal.
+
+\section{Towards Interpretable Deep Learning in MRS}
+AI methods are still largely black-box methods, meaning no one really knows what happens inside the models that lead to their outputs. In safety-critical applications, such as the medical field, this lack of transparency prevents large-scale adoption of these tools. Interpretability is still a very active field in AI research. Fortunately for MRS, there are a few approaches that can help users gauge the reliability of model outputs. The following section discusses recommendations for deep learning approaches moving forward that will help improve the translation of these models to translate to clinical and research workflows (by making them more interpretable).
+
+\subsection{Spectral Modeling versus Metabolite Quantification}
+The primary objective of all spectral fitting protocols is accurate metabolite quantification. Most deep learning works, until now (citations), have focused exclusively on predicting these quantities instead of the more comprehensive task of spectral modeling. A major drawback to this approach is that a spectral fit cannot be constructed because the remaining parameters are missing. This makes it impossible for clinicians and researchers to visually evaluate the quality of the predicted quantifications. While computer scientists might accept outputs from a well-characterized model, spectroscopists, i.e. those who would be expected to use such models, still insist on comparing spectral fits with the input data. This allows for analysis of the residuals and the calculation of the fit quality number (FQN) which is recommended by the consensus papers.\supercite{Near2021}. Furthermore, model hallucination is rarely detected by quantitative concise metrics, making visual inspection the gold standard for monitoring such occurrences.
+
+Deep learning models are largely considered “black-boxes” and this is especially true with models that only predict metabolite quantities. Deep learning-based spectral fitting should be viewed as a tool for model interpretability and a way to incorporate more a priori knowledge into the model. As such, this work recommends favoring deep learning models for spectral fitting over metabolite-only approaches. In cases where models only predict metabolite quantities, it is recommended to use modified linear combination modeling (LCM) techniques to regress the remaining parameters.
+
+\subsection{Uncertainty}
+Measures of uncertainty are a promising direction to improve failure detection since they measure the model’s confidence\supercite{Abdar2021}. This information, in turn, can be used to leverage the decision making process for a user (e.g., how much to trust a given prediction) or to enable optimization of the deployed algorithm (e.g., adversarial training). Although many uncertainty estimation methods have been proposed for deep learning, (1) little is still known about their benefits and challenges for various medical applications\supercite{Jungo2019}, (2) general acceptance and agreement upon methodology is far from established\supercite{Psaros2023} and (3) human-level readability and interpretability are yet open issues\supercite{Rizzo2022}.
+
+There is widespread agreement on classifying two main types of uncertainty: aleatoric and epistemic uncertainties.\supercite{Kendall2017} The irreducible uncertainty in data that gives rise to uncertainty in predictions is named aleatoric uncertainty (also known as data uncertainty). This type of uncertainty is not a property of the model but rather an inherent property of the data distribution. Hence, it is irreducible. In contrast, epistemic uncertainty (also known as knowledge uncertainty) occurs due to inadequate model knowledge. In other words, let’s assume one can define models to answer different questions in model-based prediction. On the one hand, for datarich problems, there may be massive data collection that is information poor (i.e., pointing to higher data-driven uncertainties, for example, a large set of noisy NMR spectra). On the other hand, a given model may be found to be an inefficient estimator for characterizing the emergent features of the data (i.e., pointing to model-driven higher uncertainties, for example, in traditional NMR model fitting, when insufficient number of parameters are included). A toy example of visualizing the effect of uncertainty is given in Fig. \ref{fig:uncertainty toy example}.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.85\textwidth,keepaspectratio=True]{images/ours_01.png}
+    \caption{(Top) A toy example of a data set (training set, blue) is distributed in a 1D domain D = [−4, +4] following a mostly sinusoidal pattern that matches ground truth (yellow, extended to a bigger domain D-GT- defined in [-8,8]). A DL model (not displayed) predicts the sinusoidal wave (red). Good performances are reported within the training data domain D and noise divergent from the sinusoidal way characteristic is seen out of the training data domain. Visualization of aleatoric (bottom-left) and epistemic (bottom-right) uncertainties is reported in shade of red. Despite perfect predictions, a measure of uncertainty relates to the interval [1, 3] where training data suffered a bigger variance (aleatoric). A second measure of uncertainty relates to training distribution, displaying higher uncertainty when predictions are asked for data outside the training domain D (epistemic). Modified from Xu et al.\supercite{Xu2021}}
+    \label{fig:uncertainty toy example}
+\end{figure}
+
+Various uncertainty estimators can be employed in the analysis of deep learning algorithms, each serving distinct purposes and providing unique insights. A schematic representation comparing these estimators to a baseline vanilla architecture (ie, a simple, straightforward network) is presented in Fig. AA and can be broadly categorized as follows:\\
+\begin{indent}
+    \textbf{Measured uncertainties} (Fig. \ref{fig:uncertainty estimation types}-B) are derived from external evaluations and are not part of the model itself. These uncertainties typically stem from a diverse array of pretrained models (Fig. \ref{fig:uncertainty estimation types}-B1), such as ensembles of deep learning models, or from extensive variations in testing data (e.g., through data ablation, augmentation, or bootstrapping, Fig. \ref{fig:uncertainty estimation types}-B2). Mathematically, these uncertainties aggregate the centroids and spreads of predictions from point-estimate models. This approach facilitates robust assessment by leveraging model diversity or sensitivity to different data features. However, these uncertainties cannot be estimated during training and thus cannot be leveraged in training models.\\
+    \textbf{Predicted uncertainties} (Fig. \ref{fig:uncertainty estimation types}-C) are integrated within the model architecture and vary with input data. These uncertainties are embedded during the learning/training phase and are intrinsic to the model's predictions, reflecting its confidence in the output. They propagate throughout the network and manifest as additional outputs that can represent aleatoric uncertainties or total uncertainties (aleatoric and epistemic together) depending on how the model is implemented and trained.  Dropout, for instance, enhances network robustness by randomly deactivating nodes during training and testing, effectively creating multiple model instances with varied configurations, bridging the gap between Measured and Predicted uncertainties.\\
+    \textbf{Learned uncertainties} (Fig. \ref{fig:uncertainty estimation types}-D) necessitate a paradigm shift in architecture by employing stochastic nodes instead of deterministic ones. In this Bayesian framework, nodes define their activation functions as distributions rather than single values, offering a probabilistic interpretation of model predictions. This approach introduces complexity and demands significant computational resources, particularly in implementing variational inference during training. \\
+    \textbf{Calculated uncertainties} (Fig. \ref{fig:uncertainty estimation types}-E) are derived from physics-inspired or model-inspired architectures that integrate concepts from the Fisher information matrix theory. These uncertainties provide a proxy for intrinsic uncertainty encoded by the model, bridging theoretical measures with practical model implementations. However, they may only partially capture intrinsic uncertainties in scenarios where precise mathematical descriptions of deep learning operations are lacking.
+\end{indent}
+Each of these uncertainty measures provides valuable insights, enabling researchers to better understand and improve the reliability of deep learning models in various scientific fields.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio=True]{images/ours_02.png}
+    \caption{Diagram representing various estimators for uncertainties in DL. (A) Vanilla DL network, alpha input, Beta output and $\theta_i$ are different deterministic network nodes. (B) Measured Uncertainties. B.1 Multiple pre-trained models either on similar or different dataset are tested for the same testset alpha and produce different predictions Beta. B.2 The same pretrained network M1 is tested on different test sets producing different output Beta. For both cases, the evaluation of the single model predicted output as an aggregate gives a measure of uncertainty reflected in the estimate’s distribution. (C) Predicted uncertainties include specific nodes in the network that are dedicated to embed features reflected as output into a measure of the output variability (sigma). (D) Learned uncertainties shift the network paradox introducing stochastic nodes (rho) instead of deterministic ones (Theta). A stochastic node activation varies according to a distribution. The output will inherit stochastic properties from the network. (E) Calculated uncertainties relies on the re-definition of part of the network by encoding a specific  physic-driven set of nodes (pi). The mathematical model definition defines a proxy to Fisher information calculation and generates inference to CRLBs.}
+    \label{fig:uncertainty estimation types}
+\end{figure}
+
+Regardless of the chosen method, uncertainty measures need to be both validated and calibrated. This is important in DL applications as a whole, but especially for predictive uncertainties which suffer from overly confident predictions, typically related to using ReLU activations and a lack of stationarity. It is important that DL models can accurately model or predict their confidence for a given estimate, but also identify when a sample is likely out-of-distribution (OOD). In both cases, if the sample is properly identified, it could then be processed and fitted using traditional techniques.
+
+\subsection{Predictive Uncertainty Analysis}
+\subsubsection{Validation: Correlation Between Error and Uncertainty, \textit{cobeau}}
+When probabilistic models are used to predict uncertainty estimates, it is necessary to validate the uncertainty predictions of the models. To do so, one must consider what these uncertainty measures are meant to represent. In some deep learning applications, multiple forward passes can be used to create a distribution of predictions for each sample and the uncertainty is calculated as the standard deviation of the predictions. In contrast, when the uncertainty values are predicted, they must be calibrated as they do not reflect a calculated value. Depending on the implementation, these values can represent aleatoric uncertainty, epistemic uncertainty, or both. 
+
+Rost\supercite{Rost2019} introduced cobeau, shown below in Eqn. \ref{eqn:cobeau}, which is a metric that measures the linearity of the mapping between the predicted uncertainty and any relevant calculated error or uncertainty value. Looking at the equation below, one can see that this is the Pearson’s correlation coefficient between the errors and predicted uncertainty. In the equation below, the first definition is for a univariate calculation whereas the second definition is the average value for a multivariate regression.
+
+\begin{equation}\label{eqn:cobeau}
+    cobeau=i=1I(i-)(i-)i=1I(i-)2 i=1I(i-)2=n=1Ni=1I(i-)(i-)i=1I(i-)2 i=1I(i-)2,
+\end{equation}
+where  and  denote the mean and standard deviations of the error metric and predicted uncertainty,  and  respectively, I is the number of observations, and N is the number of variables in the multivariate output. Sec. Lin’s Concordance Correlation Coefficient, C proposed replacing the mean and variance with the median and IQR to more accurately accommodate any non-normal distributions. 
+
+As with the standard Pearson’s R, this metric is bounded to the range [-1,+1] with -1  indicating a total negative correlation, 0 indicating no correlation, and +1 indicating a total positive correlation. The average composite value can be used to compare different implementations of uncertainty modeling for a given task. Because this is based on Pearson’s r, a p-value can be calculated to indicate statistical significance, but 95\% confidence intervals might be more informative.
+
+The second validation step is to assess the inter-variable independence of the uncertainty estimates. This can be studied through a correlation analysis, as described above, using a heatmap of the correlation matrix between the predicted uncertainties and the percent errors. Similar to analysis for metabolite concentrations, the uncertainties should be independent between metabolites. Correlations should exist between metabolites with significant spectral overlap as well as with a metabolites’ lineshape parameters. If additional correlations exist between one component and a group of unrelated components, this could be indicative of a poorly-posed problem, as described above, or they can identify or confirm the existence of important correlations between spectral components. This is a helpful tool to further one’s understanding of the problem.
+
+\subsubsection{Calibration: Predictive Entropy \& Predictive Marginal Variance}
+An important function of uncertainty metrics in DL is to identify when a model does not know. The previous section detailed how to validate the relevance of predicted uncertainties. The next step is to assess uncertainty calibration to evaluate the model’s ability to identify its own uncertainty. Meronen et al.\supercite{Meronen2021} showed how the predictive marginal variance is a good metric to assess a model’s ability to detect out-of-distribution (OOD) data. When comparing in-distribution (ID) and OOD datasets, the median of the predicted variances for all outputs of a sample can be displayed in a histogram. Fig. \ref{fig:predictive marginal variance} shows that ID data should have low predictive marginal variance while OOD data, with a well-calibrated model, is easily distinguishable. 
+
+\begin{figure}
+    \centering
+    % \includegraphics{}
+    \begin{subfigure}
+        \includegraphics[width=0.32\textwidth,keepaspectratio=True]{images/Meronen_01.png}
+    \end{subfigure}
+    \begin{subfigure}
+        \includegraphics[width=0.32\textwidth,keepaspectratio=True]{images/Meronen_02.png}
+    \end{subfigure}
+    \begin{subfigure}
+        \includegraphics[width=0.32\textwidth,keepaspectratio=True]{images/Meronen_03.png}
+    \end{subfigure}
+    \caption{Adapted from Meronen et al.\supercite{Meronen2021}. These are histograms of sample-level variances of different datasets. From left to right, these plots show the OOD detection capability of models with increasingly well-calibrated uncertainty predictions. In this figure, green is the in-distribution dataset, blue is in the middle of ID and OOD, and red is strongly OOD.}
+    \label{fig:predictive marginal variance}
+\end{figure}
+
+For models without predicted variances, the predictive entropy can be used (Fig. \ref{fig:predictive entropy}), although the differences between the datasets are not as noticeable as with the predictive marginal variance. In this case, the ID dataset’s distribution is still expected to have the bulk of its mass next to zero. The moderately and strongly OOD datasets are identifiable because their mass is more evenly distributed across the histogram.
+
+\begin{figure}
+    \centering
+    % \includegraphics{}
+    \begin{subfigure}
+        \includegraphics[width=0.32\textwidth,keepaspectratio=True]{images/Meronen_04.png}
+    \end{subfigure}
+    \begin{subfigure}
+        \includegraphics[width=0.32\textwidth,keepaspectratio=True]{images/Meronen_05.png}
+    \end{subfigure}
+    \begin{subfigure}
+        \includegraphics[width=0.32\textwidth,keepaspectratio=True]{images/Meronen_06.png}
+    \end{subfigure}
+    \caption{Adapted from Meronen et al.\supercite{Meronen2021}. These are histograms of the entropies of the mean predicted values and the models correspond to those in Fig. X above.}
+    \label{fig:predictive entropy}
+\end{figure}
+
+These evaluations are helpful to confirm that low variance estimates correspond well to ID. Given a well-calibrated model, this will also show if the model believes different types of in vivo data are ID or OOD. This will confirm if the model can be used for a given data type and identify the boundaries of the model’s capabilities.
+
+\subsection{Decomposed Uncertainties}
+\subsubsection{Validating the Decomposition}
+With predicted values from deep learning, it is especially important to confirm expected model behavior. When predicting aleatoric and epistemic uncertainty, or decomposing uncertainty into those components, certain patterns are expected. Consider a plot of aleatoric uncertainty versus prediction error. One would expect that low prediction errors correspond to low aleatoric uncertainty. As Ghoshal did in Fig. \ref{fig:decomposed uncertainties}, the data markers can be color-coded according to the other type of uncertainty. In the case above, the epistemic uncertainty should not exhibit any particular patterns when shown in the aleatoric plot. Similarly, when plotting the epistemic uncertainty against the prediction errors, there should be no discernable pattern because the epistemic uncertainty is data-independent. However, when coloring the data markers according to their aleatoric uncertainty, a pattern emerges: while the epistemic uncertainty forms a blob-like pattern, the aleatoric uncertainty diffuses left to right from low to high which should be the same pattern observed when plotting the aleatoric uncertainty versus prediction error in the first plot. The primary objective here is to confirm that the model produces the expected behavior.
+
+\begin{figure}
+    \centering
+    \includegraphics{images/Goshal_01.png}
+    \caption{Image from Ghoshal et al.\supercite{Ghoshal2021} Increase the size of the text labels and refer to it as a modified image.}
+    \label{fig:decomposed uncertainties}
+\end{figure}
+
+\subsubsection{Characterizing the Uncertainty of Spectral Components}
+The underlying model used for spectral fitting, in traditional and deep learning-based approaches, can be further studied using aleatoric and epistemic uncertainties. Fig. \ref{fig:component-level uncertainty} shows how model confidence can be characterized across the parameter space for each spectral component. In this case, the uncertainties can be plotted against the spectral component’s values. If the parameter ranges are different for the training and testing datasets, the ranges for the training dataset can be indicated in the plots, as in Fig. \ref{fig:component-level uncertainty}, which helps study how the model performs for parameter values outside of the training ranges. When considering components such as SNR and concentration, it would be more concise to use a single plot of uncertainty versus mSNR. When characterizing a model for deployment, it would be useful to separate the data by metabolite. Another application of these plots is to study how various spectral components, such as the linewidths, affect the uncertainties for metabolite quantification. For this approach, the metabolite uncertainties should be plotted against the spectral components’ parameter values.
+
+\begin{figure}
+    \centering
+    \includegraphics{images/Lee_01.png}
+    \caption{Lee and Kim\supercite{Lee2022}}
+    \label{fig:component-level uncertainty}
+\end{figure}
+
+\section{Community Reporting and Reproducibility}
+To benefit reproducibility and readability in support of open science, we suggest several key practices. We recommend the publishing of dockerized, scripted models to a web-accessible repository. This ensures the models can be downloaded and run without re-implementation, which is particularly desirable when models encompass different development frameworks or use specialized implementations. An interface where the pretrained models are callable from the command line, accompanied by a README file specifying the model's input and output requirements, is crucial. Including a log file description of the model along with a template data loader can significantly boost reproducibility by serving as a reference. Linking forkable repositories to MRSHub is another practice we endorse. 
+
+Additionally, uploading a baseline of at least two complementary script files - one to re-train or load a model pre-trained with the original dataset and the second one to train a model with customizable input and output dimensions on a new dataset and run new inference - ensures both flexibility in exploring the model's capabilities and facilitates its deployment. This is crucial, especially for models that are not strictly shared in open source formats but rather in a limited open access policy. Managing these models via version control allows for updates and flexibility upon the release of newer versions. We also believe that providing evaluation code for plotting and scoring would be highly beneficial for the community in the spirit of transparency and favoring reproducibility. If data are available for sharing, pairing them with a log file explaining the data is essential. It is important to report the datasets used for training and testing, as this helps delineate the model's working regime and identify the conditions under which the model is reliable and where its robustness tends to diminish.
+
+
+% \bibliography{mybibliography}
+\clearpage
+\printbibliography
+
+\clearpage
+\appendix
+
+\section{Deep Learning definitions}
+Interdisciplinary fields have to deal with language barriers that exist between the disciplines. Deep learning researchers who work in spectroscopy and spectroscopists that work with deep learning are well aware of these differences. Between the fields, some terms have different definitions while others simply do not exist. This work is meant to address researchers in both fields who have varying levels of familiarity with the other. Therefore, the following section presents relevant definitions to minimize any confusion. 
+\begin{description}
+    \item[\textbf{A priori:}] (often simply "prior") refers to the knowledge or assumptions about the parameters or the system/model that exist before any data is considered. This prior information is incorporated into the model as a prior distribution, which represents the initial beliefs about the parameters' possible values before observing the data.
+    \item[\textbf{Activation function:}] DL models are arguably based on three standard mathematical operations: addition, multiplication, and convolutions (for CNNs), which are all linear operations. The nonlinearity that makes these models so powerful comes from the activation functions. Activation functions take as input one or a combination of inputs (x) as result of any of the former operations. The most widely used activation function is ReLU (rectified linear units) which simply applies the function:  sigma(x) = max(0, input) which zeros out negative values. The output of the activation function is processed by the next layers in the DL architecture.
+    \item[\textbf{Aleatoric uncertainty:}] Aleatoric uncertainty reflects the loss of confidence that arises due to sample-dependent features such as noise. This form of uncertainty is irreducible as collecting additional data will not reduce this type of uncertainty.
+    \item[\textbf{Bias:}] A. Bias in regression problems is the consistent, or systematic, over- or under-estimation of outputs during inference. (Walpole, 2012, 227) “Bias is a measure of the systematic error of an estimator and indicates the distance of the estimator from the true value of the parameter.” (Dodge, 2008, 41) One example of bias is the y-intercept term of a linear regression model which offsets the predicted values consistently across the parameter space. B. When discussing DL models, bias (b) is a learnable parameter that gets added to the feature space after the model weights have been applied, as shown in the equation below:
+	f(x)=i=1nxiWi+b 	(1)
+    \item[\textbf{Baseline:}] In DL, baselines or baseline models are models whose performance is used as a reference to evaluate the performance of the proposed work.
+    \item[\textbf{Class balance:}] This refers to curating a dataset so that all types of data are equally represented.
+    \item[\textbf{Class imbalance:}] This occurs when categories of data are not equally represented in a dataset.
+    \item[\textbf{Distribution:}] (statistics) refers to a mathematical function that describes the likelihood of different possible outcomes in an experiment or process. It provides a complete description of the probabilities associated with all possible values of a random variable. (Deep Learning) In the context of training and testing DL models, distribution refers to all characterics of a dataset. A distribution does not represent the features of a dataset, rather it is the set of features present in a dataset.
+    \item[\textbf{DL quantification:}] DL models that are trained only to predict metabolite quantities and none of the remaining model fitting parameters. This approach is only possible with deep learning models.
+    \item[\textbf{DL spectral modeling:}] DL models that predict comprehensive spectral modeling parameters.
+    \item[\textbf{Epistemic uncertainty:}] Epistemic uncertainty reflects the lack of knowledge a model has for a specific problem. This is a systematic class of uncertainty that can be reduced by adding more data.
+    \item[\textbf{Error:}] Error is the deviation of a predicted value from the true value. 
+    \item[\textbf{Ground truth:}] The ground truth, in deep learning, is the desired outcome of the model and is what the network output is compared with when calculating the loss.
+    If a model is trained on GE PRESS data with TE=30ms, then OOD could be TE=144ms, Philips PRESS, or any kind of STEAM, sLASER, edited spectra etc.
+    \item[\textbf{In-distribution data:}] This refers to data that matches the training data, i.e. came from the same simulation protocol or scanner/scenario. 
+    In DL, generally models are desired that can generalize to unseen data which creates a gray zone between ID and OOD. Given the above example, GE PRESS TE=35ms should be expected to perform better than TE=144ms or data from another vendor. 
+    Is there a proper citation? I haven’t found one yet. 
+    \item[\textbf{Labels / annotations:}] These terms are interchangeable and are used as the ground truth values in supervised learning. For image classification, these refer to the object class, i.e. dog, cat, or airplane. For regression tasks like spectral fitting, these are the fitting results the network should learn to model. To clarify, these are in addition to the data itself meaning that the input spectra used for training are not themselves labels.
+    \item[\textbf{Last-layer:}] In deep learning, the term last-layer generally refers to the final layer of the deep learning architecture which is typically a linear layer, i.e. every output is the sum of of the input values multiplied individually by a learned weight parameter and optionally a learned bias term can be added. This came about with Bayesian neural networks, called Bayesian-last-layer (BLL) networks,  as a way to simplify their optimization. The model is a standard “point-estimate” model (weight values are learned instead of distributions) and the last-layer is Bayesian, i.e. the learned weights are represented by a mean and standard deviation and then randomly sampled from these learned distributions.
+    \item[\textbf{Loss:}] When training a network, some form of gradient descent is used to learn the weights. The gradients are calculated by taking the derivative of the loss with respect to the network weights. This loss value is a quantification of how well the network performed for the given batch of data. 
+    \item[\textbf{Loss function:}] The loss value is calculated using a loss function. While novel loss functions are still being developed, the two most standard ones are the mean absolute error (MAE), also known as the L1-loss, and the mean squared error (MSE), also known as the L2-loss. The only true requirement of a loss function is that it is differentiable.
+    \item[\textbf{Model vs network:}] Sometimes these words are used interchangeably, but there are slight differences. A network refers to the implementation of the architecture, i.e. the object that is “learning”. The model includes the network and auxiliary parts. Consider a deep learning project for spectral modeling that gives the fitting parameters and the reconstructed fit as the outputs. The network is what analyzes the input and predicts the fitting parameters. The model will include the network and physics model used for constructing the fit. Sometimes network outputs are manipulated or modified and those are generally included in the model.
+    \item[\textbf{Out-of-distribution data:}] This refers to data that is different from the training data.
+    \item[\textbf{Parameter estimation step:}] This generally refers to the calculations of the last-layer in which the embedded features are used to calculate or estimate the output parameters/values. DL models generally have at least one linear layer at the end, but sometimes they have several which constitutes a multi-layer perceptron (MLP). Depending on the context and how the researcher frames it, this step can refer to only the last-layer or the entire MLP.
+    \item[\textbf{Posterior:}] 
+    \item[\textbf{Prior:}] see “A priori”.
+    \item[\textbf{Self-supervised learning:}] This is when pseudo-labels are used for training. This can be done by two broad methods. First, a preliminary module can process the data sample and predict a label that is then used for supervised learning of the second part of the network. For the second case, let’s consider contrastive learning (A and A’ should be similar, but A’ and B should be different). In this case, the label for A and A’ is “same” and the label for B and A’ is “different”. 
+    \item[\textbf{Supervised learning:}] This is the most straightforward method for training a model. Labeled data is used for training and the loss is calculated between the predictions and the labels.
+    The more a model can generalize, the more OOD data (that is similar to ID) should be accurately quantified which creates a contradictory paradigm: the models should be able to generalize to data that is slightly to moderately OOD but not strongly OOD. What counts as slightly, moderately, or strongly OOD can be universally defined.
+    \item[\textbf{Uncertainty:}] Uncertainty is a quantification of the confidence of a prediction which can be represented by various metrics. This term is often used interchangeably with variance, although the accuracy of that depends on the adopted interpretation.
+    \item[\textbf{Uncertainty calibration:}] This refers to the process of showing that the model’s uncertainty predictions can differentiate between data that is in-distribution (ID) and out-of-distribution (OOD). 
+    \item[\textbf{Uncertainty validation:}] This refers to the process of showing that confident predictions have low error values. 
+    \item[\textbf{Unsupervised learning:}] This is when a network is trained without labeled data. This is achieved by calculating a loss directly between the output of the model and the input.
+    \item[\textbf{Variance:}] Wasserman 2004 defines variance as the spread of a distribution.
+\end{description}
+
+\clearpage
+\section{Glossary of Metrics}
+\begin{description}
+    
+    \item[Pearson’s R] 
+Strength and direction of the relationship between true and predicted
+Equivalent to slope (a) for standardized data :: [-1, 1]
+    \item[Coefficient of determination R2 (500 for 2 SFs, 100k for 3 SFs)] 
+Proportion of variance explained by the model
+    \item[Coefficient of variation CV=] 
+Describes the dispersion of values
+    \item[Median Coefficient of variation, meCV] 
+CV redefined for non normal data using IQR and median
+meCV=Q3 - Q1median
+    \item[Mean absolute percent error (MAPE)] 
+Describes the absolute value of the error
+When training deep learning models, this can be a good metric because over-/underestimation generally doesn’t matter, only how wrong it is.
+In general, this reflects the dispersion (variance) of the error, assuming the error is in fact centered about zero. Bias would rather be the mean error.
+I think it is still useful because we still need to ensure that model errors are less than 15% for quantification.
+    \item[Symmetric mean absolute percent error, sMAPE] 
+As mentioned above, a thinking fallacy led some folks to believe that MAPE is asymmetrical about 0% error, so they wanted to create a variant that would provide uniform error values regardless of over- or under-estimation.
+Instead of plotting MAPE and observing that it is in fact symmetrical, sMAPE and some additional variants were proposed that actually cause the asymmetry they were trying to address.
+    \item[*Median absolute percent error (MeAPE)] 
+    \item[Median-based counterpart to MAPE] 
+    \item[Mean percent error (under- / over-estimation)] 
+Allows to determine underestimation vs overestimation
+This could be useful is you want to create mean correction factors
+    \item[Median percent error] 
+Same as mean p.e. but relevant for non normal data distributions
+    \item[Slope of the regression line] 
+Rizzo 2023 Close to 1.0 indicates ideal mapping across the entire parameter range
+Theoretically it should work for any distribution, right?
+    \item[Intercept of the regression line] 
+Rizzo 2023 Close to 0.0 indicates minimal prediction offsets and biases
+    \item[Concise score: slope of the regression line $*$ R2] 
+% Rizzo 2023 measure of linearity \\
+% Helps reduce the number of reported metrics \\
+% A higher concise_score suggests a better overall model performance in terms of both capturing variance in the data and maintaining a linear mapping between the ground truth and predicted values.
+% What if we redefine the concise score in terms of the slope of standardized data? This would then be R3 which represents both the linearity and the amount of variance captured by the model. This would also allow traditional models to show negative relationships that shouldn’t arise in DL models
+%  R3=R * R2
+% Desirable values are -1 or +1. Sign indicates direction of relationship
+% Theoretically, can be calculated as R^3, but R and R^2 can also be calculated with different methods and then combined
+    \item[Root mean squared error (RMSE)] 
+Rizzo 2023 expects this to be comparable to CRLBs
+    \item[*Median root squared error (MeRSE)] 
+Minor modification for non normal data distributions
+    \item[(95\%) Confidence Intervals] 
+Specifically, concentration ranges with low bias and high accuracy
+    \item[Interquantile ranges \(IQR\)] Useful for describing dispersion of non-normal distributions and comparing various distributions
+    \item[Fit quality number \(FQN\)] Sample-wise metric, but descriptive statistics of this metric could be informative
+    \item[SNR] Again, sample-wise, but incredibly relevant for quantification (un-)certainties
+    What SNR method is most broadly applicable and relevant?
+    \item[mSNR] Metabolite-level SNR calculated as peak height divided noise std in the frequency domain.
+\end{description}
+
+
+PE=100Nn=1Nxn-ynyn
+Mean Absolute Percent Error, MAPE
+The mean absolute percent error, MAPE, is a measure of the average error dispersion. It is helpful especially when developing models. The consensus paper set the maximum acceptable error threshold at 15%. In this case, the sign is irrelevant. What is important is the dispersion, or the extent to which the model is wrong. Consider the following scenario: a model can have a mean percent error of 0% but depending on the dispersion of the errors, the MAPE will be in the range [0,).
+MAPE=100Nn=1Nxn-ynyn
+Bias-dependent
+Root Mean Squared Error, RMSE
+Rudy: why and how you compared CLRB to RMSE? RMSE (distribution SD) a proxy to single point SD?
+Probably not of use in quantification performances (MPE is enough? But it reflects the bias). DOuble check why we used it.
+ 
+Coefficient of Variation, CV
+CV==IQRmedian
+Do not use the symmetric mean absolute percent error metric (sMAPE) when characterizing model performance.
+Justification: sMAPE claims that MAPE is asymmetrical about zero percent error and therefore a new metric was created to overcome this problem. However, the proposed “symmetric” variants actually cause the very issue they were developed to correct. The original MAPE metric is in fact symmetrical about 0% error, as shown in Fig. X below. These “symmetrical” variants overestimate negative errors  and underestimate positive errors and should therefore be avoided. The equations for these three metrics are presented in the glossary of metrics. When reviewing those equations, it can be seen that MAPE is undefined when the error = 0.0%. A small constant should therefore be added for mathematical stability, =1e-6.
+
+% Figure X.
+
+
+
+
+% Power Analysis
+
+% In statistics, insufficient sample sizes lead to misleading results. (Power analysis)
+
+
+% Power analysis = sizing sample size to address statistical significance
+% In DL is reflected by varying model performances upon varying training set size. 
+% Acknowledge variability of sample size upon network parameter size variations. Acknowledge manuscripts that have run an ablation study. We suggest a dataset size analyses to monitor the size that saturates performances given a network architecture.
+
+
+\end{document}

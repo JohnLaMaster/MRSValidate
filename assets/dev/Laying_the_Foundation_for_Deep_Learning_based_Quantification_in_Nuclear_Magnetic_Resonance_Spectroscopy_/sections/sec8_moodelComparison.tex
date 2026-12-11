@@ -1,0 +1,315 @@
+\section{Method Comparison Studies}
+\label{sec:Reg:subsec:comparison}
+The preceding analyses characterize predictive performance, identify failure regimes, and establish the conditions under which model outputs can be considered reliable. Method comparison addresses the subsequent translational question of whether those measurements agree sufficiently with an established reference for the intended application. Method comparison analysis evaluates whether the outputs of a model or method are in sufficient agreement with those of an established reference to be considered interchangeable for a given clinical or scientific purpose. This is distinct from Sec.~\ref{sec:Eval:subsec:benchmarking} which presents model-level summaries to characterize aggregate predictive performance across the full metabolite set. Method comparisons characterize the \textit{structure} of disagreement on a per-metabolite basis, decomposing it into systematic bias, proportional bias, and residual variability as a function of concentration. The methodology is organized around two comparison regimes with structurally different statistical requirements: an \textit{in silico} regime in which simulated ground truth values are available, and an \textit{in vivo} regime in which a conventional parametric fitting algorithm serves as the reference. Each regime is subject to distinct assumptions regarding measurement error structure, sample independence, and the appropriate choice of reference axis, as detailed in the following sections.
+
+\begin{figure*}
+    \centering
+    \includegraphics[width=0.95\linewidth,keepaspectratio]{images/05_same_data_different_method_comparison_questions.png}
+    \caption{Caption:: A candidate method is compared with a reference method (n = 150 pairs). (A) Association: the two methods are strongly associated ($r = 0.988$, $ρ_C = 0.939$). The Passing–Bablok fit (slope 1.12, intercept 0.24 mM) lies above the identity line. (B) Bland–Altman: the mean difference is +0.98 mM, with 95\% limits of agreement from −0.25 to 2.21 mM. The differences increase with the pair mean, which shows a proportional, not a constant, disagreement. (C) Constant and proportional bias: the Deming fit (slope 1.11, intercept 0.32 mM) separates a constant offset from a scale error while allowing for measurement error in both methods. (D) Fit for the intended use: the confidence interval for the mean difference (0.88–1.08 mM) is compared with an equivalence margin of $\pm1.0$ mM set in advance. The interval extends past the upper margin, so equivalence is not shown. Each panel answers a different question, and a strong association (A) does not imply that the methods are interchangeable (D).}
+    \label{fig:method comparison}
+\end{figure*}
+
+% ------------------------------------------------------------
+\subsection{Study Design and Error Structure}
+\label{sec:Reg:subsec:comparison:subsubsec:design}
+The statistical behavior of method comparison procedures depends critically on the relative measurement error of the two methods under comparison. In the \textit{in silico} regime, the reference consists of the known simulation parameters, which are exact by construction and carry negligible error. When one method is effectively error-free, the mean of the two methods is dominated by
+the error-bearing method. Plotting the differences against the mean introduces a spurious correlation between the difference and the average that inflates or deflates the observed agreement~\cite{Krouwer2008}. In this setting, differences must be plotted against the reference value directly, as proposed by Krouwer~\cite{Krouwer2008}, or regression-based limits of agreement must be used. 
+
+In the \textit{in vivo} regime, both the \DL model and the conventional fitting algorithm carry non-negligible measurement uncertainty. Here, ordinary least squares (OLS) regression is inappropriate because its assumption of an error-free predictor is violated, leading to attenuation of the estimated slope toward
+zero~\cite{Riu1997}. An errors-in-variables framework is therefore required, as discussed in Section~\ref{sec:Reg:subsec:comparison:subsubsec:regression}.
+
+% Heteroscedasticity of the differences is assumed throughout both regimes rather than treated as a testable condition given the nature of \DL models. The variance of estimated metabolite concentrations is governed by the \SNR of the underlying spectral component, which is in turn a monotone function of the true concentration: lower concentrations produce lower \SNR and therefore larger estimation variance. This structural coupling between concentration and measurement uncertainty implies that the standard deviation of pairwise differences is itself a function of concentration. Therefore, regression-based limits of agreement are the appropriate approach. Application of constant-variance limits of agreement in this setting would systematically underestimate disagreement at low concentrations and overestimate it at high concentrations, yielding limits that are misleading throughout the clinically relevant range.
+
+Consistent with the framework established in Section~\ref{sec:Eval:subsec:errorMetrics}, normality of the differences should not be assumed for \DL model outputs. Robust and nonparametric estimators are therefore applied throughout. %, and their parametric counterparts are reported where convention requires for comparability with existing literature.
+ 
+
+With respect to the independence of observations, the two regimes differ. In the \textit{in silico} regime, simulation parameters are sampled i.i.d. by construction, so each spectrum constitutes a fully independent observation. % and no correction for intra-subject correlation is required. 
+In the \textit{in vivo} regime, multiple spectra acquired from the same subject share physiological and acquisition-related sources of variation, violating the independence assumption. 
+% This within-subject correlation reduces the effective sample size relative to the total spectrum count and must be accounted for in the estimation of confidence intervals on bias and limits of agreement. Treating each spectrum as independent inflates the effective sample size and produces artificially narrow intervals.
+This dependence must therefore be incorporated when estimating confidence intervals for bias and limits of agreement, as discussed in Section~\ref{sec:Reg:subsec:comparison:subsubsec:samplesize}.
+
+% ------------------------------------------------------------
+\subsection{Test Set Stratification Across the Patho-Physiological Parameter Space}
+\label{sec:Reg:subsec:comparison:subsubsec:stratification}
+% A single joint test set spanning the full, multivariate parameter space provides an aggregate characterization of model performance but can obscure differential failure at clinically critical regimes. A model that agrees acceptably with the reference within the physiological range but exhibits systematic bias at pathological ranges may nonetheless produce acceptable aggregate limits of agreement if pathological cases constitute a minority of the test set. Since the objective of clinical deployment evaluation is equal performance across the full patho-physiological parameter space, the evaluation must support inference within each relevant subregion independently. 
+The preceding characterization framework identifies whether model reliability changes across the parameter space. Method comparison must additionally determine whether agreement with the reference remains acceptable within clinically relevant physiological and pathological regimes rather than only across the pooled evaluation set. Three test sets should therefore be employed: 
+\begin{itemize}
+    \item A \textit{physiological} test set which restricts concentrations and relaxation values to the normal population range for each metabolite.
+    \item A \textit{pathological} test set that covers clinically relevant extremes of the concentration range, including, for example, both elevated and reduced concentrations, as observed in neoplastic or inflammatory pathologies and in degenerative or metabolic disorders.
+    \item A \textit{combined} test set pooling both subsets and spanning the full concentration and relaxation rang\-es, enabling regression-based characterization of the concentration-dependent agreement structure.
+\end{itemize}
+
+Regression-based limits of agreement should be estimated on the combined set. Stratified results are then examined for consistency between the physiological and pathological subsets. A concentration-dependent breakdown in agreement within a stratum constitutes a specific, clinically actionable failure mode distinct from global model failure, %and must be reported separately. In particular, \DL models trained predominantly on physiological concentrations may exhibit distribution shift at pathological extremes, resulting in higher bias or wider limits of agreement outside the training distribution. This stratified structure is designed to detect precisely this failure mode.
+and should be reported separately.
+
+% \textcolor{CornflowerBlue}{%
+In the \textit{in silico} setting, stratification is operationally straightforward because the simulation parameters are controlled. Physiological and pathological subsets can be defined prospectively by partitioning the sampled parameter ranges. In the \textit{in vivo} setting, sufficient numbers of spectra from pathological cases must be obtained to support stratified inference, which is a practical constraint that may limit the resolution of the pathological evaluation and should be acknowledged accordingly.
+% }
+
+
+% ------------------------------------------------------------
+\subsection{Bland-Altman (BA) Agreement Analysis}
+\label{sec:Reg:subsec:comparison:subsubsec:ba}
+The BA framework~\cite{Bland1986,Mansournia2021} characterizes the distribution of pairwise differences $d_n = x_n - y_n$ between the \DL model output $x_n$ and the reference $y_n$ for each spectrum $n$. This provides estimates of systematic bias and the interval within which a specified proportion of individual differences are expected to lie. Under the sign convention adopted in Section~\ref{sec:Eval:subsec:error:subsubsection:errors}, $d_n < 0$ indicates underestimation by the \DL model relative to the reference and $d_n > 0$ indicates overestimation. The analysis is performed per metabolite and per test set stratum.
+
+\subsubsection{Choice of Reference Axis}
+As established in Section~\ref{sec:Reg:subsec:comparison:subsubsec:design}, the appropriate x-axis for the BA plot depends on the error structure of the comparison. In the \textit{in silico} regime, differences are plotted against the reference (ground truth) values directly, following the Krouwer modification~\cite{Krouwer2008}. In the \textit{in vivo} regime, differences are plotted against the mean of the two methods, consistent with the standard formulation of Bland and Altman~\cite{Bland1986}. These are not interchangeable choices: applying the mean-axis convention when the reference is error-free introduces a mathematical dependency between the plotted quantities that induces apparent proportional bias where none actually exists~\cite{Cesana2024}.
+
+\subsubsection{Regression-Based Limits of Agreement}
+Given the assumed heteroscedastic error structure described in Section~\ref{sec:Reg:subsec:comparison:subsubsec:design}, the standard constant-variance limits of agreement $\overline{d} \pm 1.96\,\hat{\sigma}_d$ are not appropriate. Instead, both the bias and the standard deviation of differences are modeled as functions of the reference values $c$, yielding value-dependent limits of agreement, $\widehat{\mathrm{LoA}}$:
+\input{equations/eqn_ba_loa_heteroscedastic}%
+\noindent where $\hat{\beta}(c)$ is the estimated bias function and $\hat{\sigma}_d(c)$ is the estimated standard deviation of differences, each modeled by regression on $c$. The factor 1.96 corresponds to the central 95\% limits under the assumption of conditional normality of the differences. This formulation also follows the regression-based extension of the BA method and its connection to tolerance intervals described by Francq and Govaerts~\cite{Francq2016}. %and Sotgia et al.~\cite{Sotgia2008}.
+In practice, the functional form of $\hat{\beta}(c)$ and $\hat{\sigma}_d(c)$ is determined empirically. A linear model in $c$ is used as the default, with residual diagnostics used to assess adequacy. Confidence bands on both functions are reported, providing a complete characterization of uncertainty in the estimated limits across the concentration ranges.
+
+\todo[inline]{For the parametric estimators, $\hat{\beta}(c)$ is obtained by ordinary least squares regression of $d_n$ on $c_n$, and $\hat{\sigma}_d(c)$ by least squares regression of the absolute residuals $|d_n - \hat{\beta}(c_n)|$ on $c_n$, multiplied by $\sqrt{\pi/2}$ so that it estimates a standard deviation under conditional normality~\cite{Bland1999}. For the robust estimators (Section~\ref{...robust...}), both regressions use the Theil--Sen estimator, and the absolute-residual model is multiplied by $1.4826$, since the median absolute residual of a normal variable is $0.6745\,\sigma$.}
+
+\subsubsection{Robust Estimation of Bias.}
+Consistent with the nonparametric framework applied throughout this work (Sections~\ref{sec:Eval:subsec:error:subsubsection:centroids} and~\ref{sec:Eval:subsec:error:subsubsection:dispersion}), the bias is estimated using the median difference $\widetilde{d}$ in place of the mean difference $\overline{d}$, especially when the distribution of $d_n$ is non-normal or exhibits heavy tails. The dispersion of differences is correspondingly estimated using the nonparametric standard deviation $\widetilde{\sigma}_d$ defined in Section~\ref{sec:Eval:subsec:error:subsubsection:dispersion}, and the IQR of the differences is reported as a supplementary robust characterization of spread. Where results are reported under both parametric and nonparametric estimators, notable discrepancies between them are diagnostic of outlier influence on the parametric estimates, and the robust results are treated as primary.
+
+\subsubsection{Confidence Intervals and Clinical Acceptability}
+Confidence intervals are reported on both the estimated bias and the limits of agreement at each concentration, reflecting the uncertainty arising from finite sample size~\cite{Lu2016}. The precision of these intervals is a direct function of sample size. See Section~\ref{sec:Reg:subsec:comparison:subsubsec:samplesize} for sample size considerations.
+
+The BA analysis is descriptive by design: it characterizes the magnitude and concentration-dependence of disagreement but does not itself determine whether that disagreement is clinically acceptable~\cite{Silveira2024}. Acceptable limits of agreement must therefore be specified \textit{a priori}, grounded in clinical or biological criteria for each metabolite. For example, the known inter-subject biological variability of the metabolite, or the minimum concentration difference that would alter a clinical decision. Results are reported as the estimated limits of agreement with their confidence bands alongside the pre-specified acceptable limits, enabling a direct assessment of whether the \DL model meets the required standard. The BA analysis is complementary to $\rho_C$ (Section~\ref{sec:Eval:subsec:RegMetrics:subsubsec:Lin's rho}): where $\rho_C$ provides a single scalar summary of accuracy and precision, the BA plot provides a distributional and concentration-dependent characterization of the structure of disagreement that a scalar
+summary cannot illuminate.
+
+% \subsubsection{\textcolor{black}{Equivalence Testing}}
+% Silveira et al.~\ref{Silveira2024} proposed a three-part protocol, to accompany Bland-Altman plots, that presents inferential statistics to support claims of equivalence between methods. This protocol assesses the equivalence of structural means, the equivalence of structural variances, and the concordance with the structural bisector, which evaluate accuracy, precision, and agreement, respectively. Both analytical and bootstrapping methods were developed. 
+
+\input{tables/tab_silveira}
+\subsubsection{Equivalence Testing}
+\label{subsubsec:silveira}
+Silveira et al.~\cite{Silveira2024} proposed a three-part inferential protocol to accompany Bland--Altman plots, providing statistical support for claims of equivalence between measurement methods that the BA framework alone cannot supply. The protocol decomposes equivalence into three nested conditions (accuracy, precision, and agreement) each addressed by a dedicated hypothesis test. The tests are described as nested in the sense that 
+% failure at an earlier step renders subsequent tests uninterpretable: a meaningful comparison of precision requires that the two methods measure the same structural mean, and a meaningful assessment of bisector agreement requires that both accuracy and precision have been established. 
+the result of each step conditions the interpretation of the subsequent tests. A difference in accuracy can be accommodated through the translation correction described by Silveira et al., whereas disagreement in precision prevents a meaningful claim of full bisector agreement. 
+The three tests, together with their structural and functional null hypotheses and their corresponding regression formulations, are summarized in Table~\ref{tab:Silveira_table}.
+
+The structural null hypotheses are stated in terms of the true, unobservable values $X$ and $Y$, which are related to the observed measurements $x$ and $y$ through additive, zero-mean error terms $\epsilon$ and $\delta$ respectively. Because these error terms have null expectation by assumption, %the observed means are equal to the structural means ($\bar{x} = \bar{X}$, $\bar{y} = \bar{Y}$), 
+the observed measurements have the same expectations as their structural counterparts. Therefore, their sample means provide unbiased estimates of the corresponding structural means, 
+and the structural hypotheses can be evaluated through their functional counterparts using standard regression.
+
+\textcolor{black}{\textbf{Test~1 (Accuracy)}} assesses the equivalence of structural means by regressing the pairwise differences $y_i - x_i$ on the mean-centered reference values $x_i - \bar{x}$. Centering ensures that the regression intercept $\alpha$ corresponds directly to the mean difference $\bar{y} - \bar{x}$, so that $H_{0,1}: \alpha = 0$ is equivalent to the structural null $\text{E}[X] = \text{E}[Y]$. The slope $\beta$ in this regression characterizes the concentration-dependence of the bias and is not itself the subject of the null hypothesis, but a non-zero slope is indicative of proportional bias that, if present, should be noted before proceeding to the subsequent tests.
+
+\textcolor{black}{\textbf{Test~2 (Precision)}} assesses the equivalence of structural error variances via the test of Shukla~\cite{Shukla1973}, which demonstrated that, under the specified structural measurement-error model, the slope of the regression of $y_i - x_i$ on $x_i + y_i$ is exactly zero if and only if the ratio of error variances $\lambda = \text{V}[\delta] / \text{V}[\epsilon] = 1$. The null hypothesis $H_{0,2}: \rho(x - y,\, x + y) = 0$ is therefore a test of equal measurement precision between the two methods. Notably, the axes of this regression are identical to those of the standard Bland--Altman plot, which implies that the original BA method, under optimal conditions, evaluates precision rather than full equivalence, and does so without the inferential support that Test~2 provides. In the presence of a non-zero bias established by Test~1, a translation correction is applied before evaluating the Test~2 null, as described in Silveira et al.~\cite{Silveira2024}.
+
+\textcolor{black}{\textbf{Test~3 (Agreement)}} assesses concordance with the structural bisector line using Deming regression \cite{Linnet1998}, which accounts for measurement error in both variables by incorporating the error variance ratio $\lambda$ estimated in Test~2. The null hypothesis $H_{0,3}: \alpha = 0,\, \beta = 1$ requires the regression line to coincide with the identity, confirming that the two methods produce equal measurements for the same subject. Because the intercept and slope are estimated jointly, a Bonferroni correction is applied, reducing the effective significance level to $2.5\%$ per parameter to preserve the overall type~I error rate. As with Test~2, a translation correction for residual bias is applied when Test~1 is not satisfied. Section~\ref{sec:Reg:subsec:comparison:subsubsec:regression} describes the corresponding regression methods and their differing requirements for the \textit{in silico} and \textit{in vivo} comparison regimes.
+
+Both analytical $p$-values and bootstrap confidence bands are reported for each test. Discordance between the two approaches can arise when a non-zero bias shifts regression lines outside the bootstrap confidence band. 
+% In these cases, the graphical bootstrap result is treated as primary, consistent with the recommendation of Silveira et al.~\cite{Silveira2024}. 
+Silveira et al.~\cite{Silveira2024} recommend interpreting the analytical and graphical bootstrap results jointly, particularly when bias produces discordant conclusions.
+Consistent with the nonparametric framework applied throughout this work, the bootstrap is the preferred basis for inference given that normality of the differences cannot be assumed for \DL model outputs (Section~\ref{sec:Eval:subsec:errorMetrics}).
+
+The Silveira et al.\ protocol is applied on a per-metabolite basis. A more nuanced model-level extension of this framework, operating over the joint metabolite set, is described in Section~\ref{subsubsec:mixed_effects_silveira}.
+
+
+
+
+% ------------------------------------------------------------
+\subsection{Regression-Based Comparisons}
+\label{sec:Reg:subsec:comparison:subsubsec:regression}
+% Regression-based comparisons evaluate whether the relationship between \DL model outputs and the reference values are consistent with the identity line, testing jointly for constant bias (a non-zero intercept) and proportional bias (a slope different from unity). Separate regression analyses are performed for each metabolite and each test set stratum defined in Section~\ref{sec:Reg:subsec:comparison:subsubsec:stratification}.
+Regression-based comparisons evaluate whether the relationship between \DL model outputs and the reference values is consistent with the identity line, testing jointly for constant bias (a non-zero intercept) and proportional bias (a slope different from unity). In both regimes, the \DL model output $x_i$ is treated as the response variable. In the \textit{in silico} regime, the ground truth concentration $y_i$ is the error-free predictor. In the \textit{in vivo} regime, the conventional fitting algorithm output serves as the predictor, with neither variable treated as error-free. The consequences of this distinction for the choice of regression estimator are detailed below. %This should be considered when performing Silveira's third test in Section~\ref{subsubsec:silveira}. 
+This distinction must also be accounted for when adapting Silveira's third test in Section~\ref{subsubsec:silveira}. 
+Separate regression analyses are performed for each metabolite and each test set stratum defined in Section~\ref{sec:Reg:subsec:comparison:subsubsec:stratification}. %Model-level regression analyses operating over the joint metabolite set are described in Section~\ref{sec:Reg:subsec:comparison:subsubsec:model-level}.
+
+
+\subsubsection{Passing-Bablok Regression}
+Passing-Bablok regression~\cite{Passing1983,Bablok1984} is a nonparametric, rank-based estimator that 
+% makes no distributional assumptions on the measurement errors of either method and is robust to outliers. These properties are well-matched to the requirements of \DL model characterization, in which residuals are frequently non-normal (Section~\ref{sec:eval:subsec:errorMetrics}) and pathological or artifact-corrupted spectra may cause strongly skewed predictions at concentration extremes. 
+does not require normally distributed measurement errors and is robust to outliers, making it well-matched to the nonparametric framework adopted throughout this work. It nevertheless assumes a linear relationship between the two methods and continuously distributed measurements.
+%The null hypotheses of interest are $\beta_0 = 0$ (no constant bias) and $\beta_1 = 1$ (no proportional bias), evaluated via confidence intervals on the Passing-Bablok intercept and slope estimates respectively. 
+The estimator begins by computing all $M = N(N-1)/2$ pairwise slopes over ordered pairs
+$(i,j)$ with $i < j$:
+\input{equations/eqn_passing_bablok_slopes}%
+\noindent where $y_i$ and $x_i$ are the reference and \DL model values for the $i$-th observation, $y_j \neq y_i$ is required, and pairs with equal reference values are discarded. The slope estimate is then the shifted median of the sorted values,~$S_{ij}$:
+\input{equations/eqn_passing_bablok_slope}%
+\noindent where $S_{(m)}$ denotes the $m$-th order statistic of the sorted slope set, $\lfloor \cdot \rfloor$ is the floor operator, and $K$ is the number of pairwise slopes satisfying $S_{ij} < -1$. The shift by $K$ is what distinguishes the Passing-Bablok estimator from a naive median-of-slopes: it ensures consistency when the true slope is negative by correcting for the asymmetric distribution of slopes about $-1$. The intercept is estimated as the median of the per-observation intercept residuals:
+\input{equations/eqn_passing_bablok_intercept}%
+\noindent where $\widetilde{\mu}(\cdot)$ denotes the median operator as defined in Section~\ref{sec:Eval:subsec:error:subsubsection:centroids}, and $\hat{\beta}_1$ is the slope estimate from Eqn.~\ref{eqn:pb_slope}.
+
+% The null hypotheses of interest are 
+% \todo[inline]{need to pick one and be consistent: constant bias or fixed bias? -- Ther terms are distinct and they are now both in the glossary}
+The reference values of interest are 
+$\beta_0 = 0$ (no constant bias) and $\beta_1 = 1$ (no proportional bias), 
+% evaluated via confidence intervals on the Passing-Bablok intercept and slope estimates respectively. 
+with confidence intervals used to characterize whether the estimated intercept and slope are compatible with these values. 
+The \textit{cumulative sum} linearity test should be reported alongside the regression results \cite{Passing1983,Bilic-Zulle2011}. A detected departure from linearity indicates a concentration-dependent relationship between the two methods that cannot be adequately characterized by a single slope and intercept, in which case the regression-based limits of agreement in Section~\ref{sec:Reg:subsec:comparison:subsubsec:ba} provide the primary characterization. Confidence intervals are constructed at the $95\%$ level and reported alongside point estimates for all parameters.
+
+\subsubsection{Deming Regression}
+When both methods carry non-negligible measurement error, as in the \textit{in vivo} regime, Passing-Bablok regression remains valid but Deming regression~\cite{Riu1997} provides a fully parametric alternative that incorporates the ratio of measurement error variances %$\lambda = \sigma^2_x / \sigma^2_y$ 
+as a weighting term. %, improving estimation efficiency when $\lambda$ can be estimated reliably. 
+In the \textit{in silico} regime, the reference is exact by construction and carries negligible error, so the error-in-variables framework is not applicable and 
+%Passing-Bablok regression is the sole regression estimator used in that setting. 
+Deming regression is therefore not required in that setting, and Passing-Bablok regression is retained as the primary robust estimator. 
+The Deming estimator is obtained by minimizing a weighted sum of squared orthogonal residuals over both the model parameters and the latent true predictor values $\{\xi_i\}$:
+\input{equations/eqn_deming_objective}%
+\noindent where $y_i$ and $x_i$ are the observed values for the reference and \DL model respectively, $\xi_i$ are the unknown true values of the predictor, $\beta_0$ and $\beta_1$ are the intercept and slope, and $\sigma_y^2$ and $\sigma_x^2$ are the measurement error variances of the reference and \DL model, respectively. When $\lambda = \sigma_x^2 / \sigma_y^2 = 1$, Eqn.~\ref{eqn:deming_objective} reduces to ordinary orthogonal regression and as $\lambda \to 0$, it converges to ordinary least squares (OLS). The minimization of Eqn.~\ref{eqn:deming_objective} yields the closed-form slope estimate:
+\input{equations/eqn_deming_slope}%
+\noindent with the corresponding intercept:
+\input{equations/eqn_deming_intercept}%
+\noindent where $\bar{y}$ and $\bar{x}$ are the sample means of the reference and \DL model outputs, and $S_{xx}$, $S_{yy}$, and $S_{xy}$ are the corrected sample variances and covariance:
+\input{equations/eqn_deming_variances}%
+\noindent where $N$ is the number of paired observations. The positive root in Eqn.~\ref{eqn:deming_slope} is taken throughout. 
+% The negative root is rejected on physical grounds since metabolite concentrations are non-negative. 
+% Note that Bessel's correction is retained in Eqn.~\ref{eqn:deming_variances} because $S_{xx}$, $S_{yy}$, and $S_{xy}$ are estimates from two independently observed samples, in contrast to the formulation of $\rho_C$ (Section~\ref{subsubsec:Lin's rho}), where Bessel's correction cancels and is therefore omitted. 
+
+As stated before, the error variance ratio is defined as:
+\input{equations/eqn_deming_lambda}%
+\noindent where $\sigma_y^2$ and $\sigma_x^2$ are the per-method measurement error variances. 
+% 
+% As stated before, the error variance ratio is defined as $\lambda = \nicefrac{\sigma_y^2}{\sigma_x^2}$ where $\sigma_y^2$ and $\sigma_x^2$ are the per-method measurement error variances.
+% 
+% 
+% 
+% % For conventional fitting algorithms, per-spectr\-um per-metabolite uncertainty estimates are available from the \CRLB, which provides a lower bound on the estimation variance and can be used to construct a metabolite-specific estimate of $\lambda$. For \DL models, however, these uncertainty estimates are not natively available unless the model is explicitly probabilistic. Where a probabilistic \DL model is evaluated, the predicted variance from the uncertainty-aware output may serve as a candidate estimate for $\sigma^2_x$. In this case, $NLPD$ (Section~\ref{subsubsec:NLPD}) provides a complementary calibration assessment of those uncertainty estimates. For non-probabilistic or uncertainty-unaware \DL models, Deming regression cannot be applied without additional assumptions on $\lambda$, and Passing-Bablok regression is the preferred estimator. 
+% The error variance ratio 
+This ratio should be estimated from independent information about the measurement precision of both methods. For conventional fitting algorithms, a \CRLB-derived variance may provide a model-based precision proxy only under the assumptions discussed in Section~\ref{sec:Laying:subsec:Reliability} and should not be interpreted as directly observed measurement-error variance. For probabilistic \DL models, a calibrated predictive variance may provide a candidate estimate of the measurement-error variance associated with the \DL output, \(\sigma_x^2\). The validity of this use depends on the calibration of the predicted uncertainty, which should be established independently, for example using the analyses described in Section~\ref{sec:Eval:subsec:RegMetrics:subsubsec:NLPD}. Where the measurement-error variances vary substantially across spectra or concentration, a weighted Deming formulation that incorporates observation-specific precision estimates is preferable to a single constant error variance ratio. When sufficiently reliable estimates of the measurement-error variances are unavailable, Passing-Bablok regression remains the preferred robust comparison.
+
+% \todo[inline]{Pick up tomorrow: Fix the switched x- and y- variables. }
+% \url{https://analyticalsciencejournals.onlinelibrary.wiley.com/doi/10.1002/cem.3613#:~:text=The%20latter%20procedure%20is%20known,in%20classification%20analysis%20%5B34%5D}.
+
+% ------------------------------------------------------------
+\subsection{Model-Level Multivariate Method Comparisons}
+\label{sec:Reg:subsec:comparison:subsubsec:model-level}
+The per-metabolite analyses described in Sections \ref{sec:Reg:subsec:comparison:subsubsec:ba} and~\ref{sec:Reg:subsec:comparison:subsubsec:regression} provide a detailed characterization of method agreement for each metabolite individually, and their results should be reported in full in the appendices. However, when a fitting model produces estimates for 20 to 30 metabolites simultaneously, a per-metabolite report is impractical as a primary basis for comparing two models. A metabolite profile produced by one fitting method constitutes a single multivariate output, and a model-level comparison requires summary quantities that characterize the agreement between two such profiles as a whole, rather than as a collection of independent scalar agreements. The analyses described in this section address this requirement directly. They operate over the joint set of metabolite outputs, 
+% indexed by metabolite-specific \SNR, 
+using shared indexing and information-based references, 
+and yield both a model-level scalar summary and model-level inferential statistics that are interpretable without reference to individual metabolites.
+
+% ------------------------------------------------------------
+\subsubsection{SNR as a Common Visualization Axis}
+\label{subsubsec:snr_axis}
+Metabolite-specific \SNR (\mSNR) provides a physically motivated common axis on which the outputs of all metabolites can be visualized 
+% and analyzed 
+jointly. 
+% The fundamental driver of fitting uncertainty is not concentration alone but the visibility of the spectral component relative to the noise floor, which is determined jointly by concentration, linewidth, and spectral peak \textcolor{red}{overlap} \textcolor{blue}{splitting}. Metabolite-specific power \SNR (Section~\ref{sec:dataModel:subsec:curation:subsubsec:SNR}), encodes all three physical drivers simultaneously and, under conditions where the \CRLB closely approximates the standard deviation, is approximately inversely proportional to the relative \CRLB. Plotting fitting errors against this quantity therefore places metabolites with structurally similar estimation difficulty at the same location on the horizontal axis, regardless of their absolute concentration scale. \todo{}
+% % \mSNR captures an important component of estimation difficulty by characterizing the visibility of a metabolite-specific spectral component relative to the noise floor. However, the information-standardized analysis establishes that intrinsic estimation difficulty also depends on spectral and parameter-interaction effects that are not fully represented by \mSNR alone. Plotting fitting errors against \mSNR therefore provides a shared, physically interpretable visualization axis across metabolites, but should not be interpreted as placing observations with equivalent intrinsic estimation difficulty at the same location.
+\mSNR characterizes the visibility of a metabolite-specific spectral component relative to the noise floor and therefore provides a physically interpretable common axis across metabolites with different absolute concentration scales. As established in the information-standardized analysis, however, \mSNR does not capture all factors contributing to intrinsic estimation difficulty, such as spectral overlap and parameter covariance.
+
+This property is what enables joint visualization. In the per-metabolite BA plots, each metabolite occupies a separate panel because its concentration axis is incommensurable with those of other metabolites. When differences are instead plotted against \mSNR, all metabolites can be overlaid on a single set of axes, with each metabolite contributing a cloud of points along the shared \SNR dimension. The regression-based limits of agreement (Equation~\ref{eqn:ba_loa_heteroscedastic}) 
+% are then estimated as functions of \SNR rather than concentration, yielding a single continuous band that characterizes the heteroscedastic agreement structure across the full metabolite set.
+may then be visualized as functions of \mSNR rather than concentration to provide a shared descriptive representation of heteroscedastic disagreement across the metabolite set. This pooled representation complements, rather than replaces, the per-metabolite concentration-based analyses and the information-standardized characterization of intrinsic estimation difficulty.
+
+% % The distinction between spectral \SNR and power \SNR, discussed in Section~\ref{sec:dataModel:subsec:curation:subsubsec:SNR}, is relevant here. Spectral \SNR is confounded with linewidth and is therefore not the appropriate indexing quantity for fitting uncertainty. Amplitude \SNR, which is proportional to the square root of power \SNR for a Lorentzian peak, is directly related to the Fisher information for the amplitude parameter and is the quantity used throughout this section. 
+% In the \textit{in silico} regime, power \mSNR (Section~\ref{sec:dataModel:subsec:curation:subsubsec:SNR}) is computed during data simulation making this regime the most reliable for method comparison. The \textit{in vivo} regime is more complicated because it requires non-standard functionalities. First, a spectral \mSNR threshold of two is needed to filter out metabolites that are lost to the noise floor in traditional model fitting routines. Then, the fitting parameters can be used to modulate the basis functions, i.e. scale and broaden, which then allows for measuring the power of each metabolite. The bias induced in these \textit{in vivo} \mSNR values by the fitting software limits the absolute reliability of these calculations. However, this method still provides an estimate of method comparison using \textit{in vivo} data.
+
+In the \textit{in silico} regime, \mSNR (Section~\ref{sec:dataModel:subsec:curation:subsubsec:SNR}) is computed directly from the simulation parameters during data generation, making it exact by construction and making this regime the most reliable for method comparison. In the \textit{in vivo} regime, \mSNR is not a native output of standard fitting pipelines and must be derived post-hoc. The fitted parameters are used to modulate the basis functions, scaling and broadening each metabolite component to match the estimated lineshape, after which the power of each metabolite-specific basis function is measured directly from the modulated waveform. %Prior to this calculation, a \mSNR threshold should be identified to clearly mark samples whose signal is indistinguishable from the noise floor as described in Section~\ref{sec:dataModel:subsec:curation:subsubsec:Annotations}, consistent with model fitting quality control. 
+The model-specific \mSNR recoverability threshold identified during the characterization procedure described in Section~\ref{sec:dataModel:subsec:curation:subsubsec:Annotations} should be overlaid on the error-versus-\mSNR plots to indicate the regime below which reliable recovery is no longer supported. This threshold may additionally be used as a prespecified quality-control criterion for analyses restricted to the model's characterized operating regime, provided that results from the full dataset are also retained and the proportion of excluded observations is reported. 
+Because the \mSNR values derived in this way depend on the fitted parameters rather than on ground truth concentrations, they carry the estimation bias of the fitting software. This limits the absolute accuracy of the \textit{in vivo} \mSNR estimates but does not preclude their use as a relative indexing axis for method comparison, 
+% provided that the same derivation procedure is applied consistently to both methods under comparison.
+provided that a single prespecified derivation procedure is used to assign the indexing value for each paired observation. % rather than deriving separate horizontal-axis values from the two methods under comparison.
+
+% ------------------------------------------------------------
+% \subsubsection{CRLB-Normalized Error and the Efficiency Index}
+\subsubsection{Information-Standardized Error and Model-Level Disagreement}
+\label{subsubsec:efficiency_index}
+Plotting raw differences against \SNR characterizes the \SNR-dependent agreement structure, but does not itself provide a model-level scalar suitable for comparing two fitting methods. %A natural dimensionless summary is obtained by normalizing each absolute difference by the \CRLB of the conventional fitting algorithm for that metabolite and spectrum:
+In the \textit{in silico} regime, a dimensionless information-standardized disagreement measure can be obtained by normalizing each absolute difference by the oracle \CRLB-derived standard-deviation reference for the corresponding metabolite and simulated condition:
+\input{equations/eqn_crlb_normalized_error}%
+\noindent where $i$ indexes the metabolites, $n$ indexes the spectra, $\hat{x}_{i,n}$ is the \DL model output, $y_{i,n}$ is the reference value, and $\mathrm{CRLB}_{i,n}$ is the Cram{\'e}r--Rao lower bound on the estimation variance for metabolite $i$ in spectrum $n$, as reported by the reference fitting algorithm, which can any validated or properly characterized algorithm. The model-level standardized disagreement summary is then defined as the mean of $\varepsilon_{i,n}$ over all metabolites and spectra above a minimum \SNR threshold $\rho_{\min}$:
+\input{equations/eqn_efficiency_index}%
+\noindent where $|\mathcal{S}|$ is the cardinality of the set of qualifying observations. The threshold $\rho_{\min}$ excludes the low-SNR regime in which the \CRLB approximation degrades and the normalizing quantity becomes unreliable~\cite{Cavassila2001}. %For a theoretically optimal unbiased estimator, $\bar{\varepsilon}$ approaches unity from above as the sample size increases. Values $\bar{\varepsilon} > 1$ indicate that the method's errors exceed the theoretical minimum, with larger values reflecting greater inefficiency relative to the bound. Values systematically below unity indicate the presence of bias, which compresses the apparent absolute error below the precision bound. The efficiency index is therefore jointly sensitive to both accuracy and precision failures, and its deviation from unity is directly interpretable in terms of the physical limits of the spectral estimation problem.
+
+% For traditional model fitting algorithms, which are unbiased estimators operating on the single-spectrum signal model, $\bar{\varepsilon}$ approaches unity from above as sample size increases, since the \CRLB is a lower bound on the estimation variance of any such estimator. Values $\bar{\varepsilon} > 1$ indicate that the algorithm's errors exceed the theoretical minimum, with larger values reflecting greater inefficiency relative to the bound. Values systematically below unity are not physically admissible for an unbiased traditional estimator and are therefore diagnostic of bias compressing the apparent absolute error below the precision bound.
+
+% For \DL models, the interpretation differs. A \DL model trained on a large dataset can incorporate learned priors over metabolite concentrations, lineshapes, and baseline structure that are not encoded in the single-spectrum signal model from which the \CRLB is derived. It can therefore legitimately achieve $\bar{\varepsilon} < 1$ without the presence of bias, by exploiting information that the \CRLB does not account for. Values $\bar{\varepsilon} < 1$ for a \DL model indicate that the model is operating beyond the single-spectrum theoretical limit, which is precisely the capability that motivates \DL-based approaches for low-SNR acquisitions~\cite{Marjanska2022}. In this regime, $\bar{\varepsilon}$ should be interpreted as a measure of how far the \DL model exceeds the conventional fitting bound rather than as evidence of bias, and its magnitude characterizes the practical gain of the \DL approach over traditional methods at each point in the \mSNR range.
+
+Because $\varepsilon_{i,n}$ is an absolute error standardized by a condition-specific precision reference, $\bar{\varepsilon}$ should not be interpreted as an estimator-efficiency ratio or as having a theoretical lower bound of unity. Even when an unbiased Gaussian estimator attains the corresponding \CRLB variance, the expected absolute standardized error is $\sqrt{2/\pi}$ rather than one. The distribution of $\varepsilon_{i,n}$ can nevertheless provide a descriptive summary of disagreement relative to the intrinsic precision scale. Claims concerning variance efficiency or empirical sub-\CRLB behavior should instead be based on the variance-standardized quantities defined in Section~\ref{sec:Analy&Visual:subsec:infoStand:subsubsec:subcrlb var}.
+
+% In the \textit{in silico} regime, $\mathrm{CRLB}_{i,n}$ is computed from the Fisher information at the known ground truth parameters, providing a true theoretical bound, and $\bar{\varepsilon} < 1$ for a \DL model therefore reflects genuine super-bound performance relative to the single-spectrum limit. 
+In the \textit{in silico} regime, $\sigma{\CRLB,i,n}$ is derived from the Fisher information evaluated at the known ground-truth parameters and therefore provides the same oracle information reference used in the preceding information-standardized analyses. 
+In the \textit{in vivo} regime, 
+% $\mathrm{CRLB}_{i,n}$ is estimated from the conventional fitting algorithm's parameter covariance matrix, and $\bar{\varepsilon}$ should be interpreted as the \DL model's error relative to the conventional method's own precision bound rather than an absolute theoretical limit. In this regime, $\bar{\varepsilon} < 1$ indicates that the \DL model outperforms the conventional method by a margin exceeding the fitting algorithm's own estimated precision, which is a practically meaningful but more conservative characterization of super-bound performance than is available in the \textit{in silico} regime. 
+an analogous normalization may be performed using an appropriately characterized precision estimate from the reference fitting method. In that setting, however, the resulting quantity is a reference-standardized disagreement measure rather than an oracle information-standardized quantity and should not be interpreted as evidence that the \DL estimator exceeds a theoretical bound. 
+This distinction should be kept in mind when comparing $\bar{\varepsilon}$ values between the two regimes.
+
+The standardized disagreement summary $\bar{\varepsilon}$ is reported as a descriptive model-level scalar for method comparison, alongside the sum of absolute biases across all metabolites established as the community standard by the ISMRM fitting challenge~\cite{Marjanska2022}, which is included to support direct comparison with published fitting benchmark results.
+
+% ------------------------------------------------------------
+\subsubsection{Mixed-Effects Equivalence Testing}
+\label{subsubsec:mixed_effects_silveira}
+The three-test inferential protocol of Silveira et al.~\cite{Silveira2024} introduced in Section~\ref{subsubsec:silveira} is extended here to produce model-level equivalence statistics operating over the joint metabolite set. The extension replaces the per-metabolite regression with a mixed-effects regression in which metabolites are treated as a clustering unit, with random effects absorbing inter-metabolite heterogeneity so that the fixed-effect parameters estimate model-level quantities. The regression equations and hypothesis structure are summarized in the lower block of Table~\ref{tab:Silveira_table}.
+
+In the pooled dataset, index $i$ denotes metabolite and index $n$ denotes the spectrum, so that each observation $x_{i,n} - y_{i,n}$ is a scalar difference for metabolite $i$ from spectrum $n$. When differences from all metabolites are pooled, each spectrum contributes $K$ observations, one per metabolite, that are correlated by the shared spectral noise and by peak overlap between metabolites in the same fit. This intra-spectrum cross-metabolite correlation is not modeled explicitly, because doing so would require identifying the full $K \times K$ cross-metabolite error covariance matrix, which is not identifiable from single measurements without extensive replication. %Instead, all fixed-effect standard errors are computed using cluster-robust sandwich estimators clustered on the spectrum index $n$, allowing arbitrary correlation among the $K$ residuals from the same spectrum without requiring its structure to be specified~\cite{Liang1986}. The random effects on metabolite $i$ account for inter-metabolite heterogeneity in mean bias and proportional bias, while the cluster-robust standard errors account for within-spectrum dependence across metabolites. Together, these two corrections address the two distinct sources of non-independence in the pooled dataset.
+
+Instead, 
+all fixed-effect standard errors are computed using cluster-robust sandwich estimators~\cite{Liang1986,MacKinnon1985}, clustered on the spectrum index $n$. The sandwich estimator takes the form: 
+\begin{subequations}\label{eqn:cluster robust}
+\begin{align}
+    \hat{V} &= (\mathbf{X}^\top \mathbf{X})^{-1} \hat{B} (\mathbf{X}^\top \mathbf{X})^{-1}\textnormal{, where}\label{eqn:sandwich estimator}\\[1pt]
+    \hat{B} &= \sum_{n} \mathbf{X}_n^\top \hat{e}_n \hat{e}_n^\top \mathbf{X}_n\label{eqn:sandwich mean}
+\end{align}
+\end{subequations}%
+\noindent where $\mathbf{X}$ is the regression design matrix, $\mathbf{X}_n$ is its submatrix for spectrum $n$, and the mean $\hat{B}$ is accumulated over spectra rather than over individual observations, with $\hat{e}_n$ denoting the vector of residuals from spectrum $n$ across all $K$ metabolites. This construction allows the $K$ residuals within a spectrum to be arbitrarily correlated without requiring their covariance structure to be modeled or estimated. 
+% The only assumption it imposes is that spectra are independent of one another, which holds by construction in the \textit{in silico} regime and is the standard assumption in the \textit{in vivo} regime. 
+The estimator requires independence across clustering units. In the \textit{in silico} regime, clustering on spectrum index $n$ is appropriate when simulated spectra are generated independently. In the \textit{in vivo} regime, multiple spectra from the same subject may be correlated and should therefore be clustered at the subject level, or at another justified independent acquisition unit, rather than treated as independent spectrum-level clusters. 
+In order for the estimator to be reliable, a sufficient number of clusters is required. %The estimator requires a sufficient number of clusters to be reliable. 
+% The standard rule of thumb of at least 30 independent clusters~\cite{Cameron2008} is satisfied in both regimes given the sample sizes described in Section~\ref{sec:Reg:subsec:comparison:subsubsec:samplesize}. 
+% % Implementation uses the \texttt{sandwich} and \texttt{lmtest} packages in R~\cite{Zeileis2006}.
+The adequacy of cluster-robust inference should therefore be assessed using the number of independent clusters, which corresponds to the number of independent spectra in the \textit{in silico} regime but may be closer to the number of subjects in the \textit{in vivo} regime~\cite{Cameron2008}. Calculating effective sample sizes is discussed in detail in Section~\ref{sec:Reg:subsec:comparison:subsubsec:samplesize}.
+
+\textbf{Test~1 (Model-Level Accuracy).} The mixed-effects accuracy regression is:
+\input{equations/eqn_me_test1}%
+\noindent where $u_i \sim \mathcal{N}(0, \tau^2_\alpha)$ is a metabolite-level random intercept, $\bar{y}_i$ is the mean reference value for metabolite $i$, and $\nu_{i,n}$ is the residual. The fixed-effect intercept $\alpha$ estimates the model-level mean bias, averaged over the metabolite distribution, and the null $H_{0,1}: \alpha = 0$ is the model-level accuracy test. The fixed slope $\beta$ characterizes how mean bias 
+% scales with \mSNR at the model level, 
+changes across the reference measurement range at the model level, 
+and a non-zero $\beta$ is indicative of proportional bias that is consistent across the metabolite profile. The random intercept variance $\tau^2_\alpha$ quantifies inter-metabolite heterogeneity in constant bias. A model may satisfy $H_{0,1}$ globally while exhibiting large $\tau^2_\alpha$ if positive biases in some metabolites cancel negative biases in others. Both $\alpha$ and $\tau^2_\alpha$ should therefore be reported.
+
+\textbf{Test~2 (Model-Level Precision).} The mixed-effects precision regression is:
+\input{equations/eqn_me_test2}%
+\noindent where $u_i \sim \mathcal{N}(0, \tau^2_\alpha)$ and $v_i \sim \mathcal{N}(0, \tau^2_\beta)$ are metabolite-level random intercept and slope deviations respectively, and $\theta_{i,n}$ is the residual. By the Shukla result~\cite{Shukla1973} underlying Test~2, the fixed slope $\beta$ is zero if and only if the model-level error variance ratio $\lambda = 1$, and the null $H_{0,2}: \beta = 0$ is the model-level precision test. The random slope variance $\tau^2_\beta$ quantifies inter-metabolite heterogeneity in the precision ratio. 
+% A model may exhibit equal average precision across the metabolite set while being more precise than the reference for high-SNR metabolites and less precise for low-SNR metabolites, a failure mode that $\tau^2_\beta$ directly captures. 
+A model may exhibit equal average precision across the metabolite set while still showing substantial metabolite-to-metabolite variation in relative precision, a form of heterogeneity captured by $\tau^2_\beta$. 
+As in the per-metabolite case, a translation correction for residual mean bias is applied when Test~1 is not satisfied prior to evaluating the Test~2 null.
+
+\textbf{Test~3 (Model-Level Agreement).} The mixed-effects Deming regression is:
+\input{equations/eqn_me_test3}%
+\noindent where $u_i \sim \mathcal{N}(0,\tau^2_\alpha)$ and $v_i \sim \mathcal{N}(0,\tau^2_\beta)$ are metabolite-level random effects, and $\delta_{i,n}$ and $\epsilon_{i,n}$ are the per-method error terms. 
+% The combined residual $(x_{i,n} - y_{i,n}) - (\beta + v_i)\,\delta_{i,n}$ is heteroscedastic with respect to $v_i$, which is a known feature of mixed-effects Deming regression and is the primary reason that bootstrap confidence intervals are preferred over analytical ones for this test at the model level. 
+The combined residual $\epsilon_{i,n} - (\beta + v_i)\,\delta_{i,n}$ is heteroscedastic with respect to $v_i$, which complicates analytical inference and supports the use of bootstrap confidence intervals over analytical intervals for this test at the model level. 
+The joint null $H_{0,3}: \alpha = 0$ and $\beta = 1$ is evaluated with a Bonferroni correction at an effective significance level of $2.5\%$ per parameter, consistent with the per-metabolite implementation. The error variance ratio $\lambda_{i,n} = \sigma^2_{\mathrm{DL},i,n} / \sigma^2_{\mathrm{ref},i,n}$ is 
+% specified per observation using the \CRLB-derived estimates described in Section~\ref{subsubsec:efficiency_index}. 
+specified per observation using method-specific precision estimates appropriate to the two measurements being compared. For the \DL output, $\sigma_{\mathrm{DL},i,n}^2$ should be obtained from calibrated predictive uncertainty or empirical repeated-measurement variability rather than from the oracle \CRLB reference. 
+In the \textit{in vivo} regime, this requires a probabilistic or uncertainty-aware \DL model. For non-probabilistic \DL models, 
+% Test~3 should conducted using the mixed-effects extension of Passing-Bablok regression in place of the Deming formulation. %, consistent with the per-metabolite treatment in Section~\todo{cross-ref to PB section}.
+% In this case, the regression equation, null hypotheses, Bonferroni correction, and bootstrap confidence intervals are identical to those of the Deming formulation. The sole structural difference is that the Passing-Bablok estimator does not incorporate $\lambda_{i,n}$ as a per-observation weight. Instead, the rank-based slope estimate is applied to the intra-metabolite residuals after the metabolite-level random effects have been removed, absorbing both per-method error terms into a single composite residual $\eta_{i,n}$ without requiring their ratio to be specified. The practical cost relative to Deming regression is reduced estimation efficiency when $\lambda_{i,n}$ differs appreciably from unity, which is unavoidable when $\sigma^2_{\mathrm{DL},i,n}$ is not available.
+the proposed mixed-effects Passing-Bablok extension can provide an alternative that does not require specification of $\lambda_{i,n}$. Its inferential properties should, however, be established for that formulation rather than assumed to be identical to those of the mixed-effects Deming model.
+
+The random effect variances $\tau^2_\alpha$ and $\tau^2_\beta$ from Test~3 provide the most complete characterization of inter-metabolite heterogeneity available within this framework. A model that passes the joint fixed-effect null but exhibits large $\tau^2_\beta$ achieves average bisector agreement while producing proportional relationships with the reference that vary systematically across the metabolite profile. This constitutes a clinically meaningful failure mode distinct from global model failure, and should be reported separately regardless of the outcome of the joint null test.
+
+
+
+
+
+
+% % ------------------------------------------------------------
+% \subsection{\textcolor{red}{Sample Size Considerations}}
+% \label{sec:Reg:subsec:comparison:subsubsec:samplesize}
+% Sample size requirements differ between the two evaluation regimes and must account for the stratified structure of the test sets.
+
+% \subsubsection{\textcolor{red}{\textit{In Silico}.}}
+% In the \textit{in silico} regime, simulation parameters are sampled i.i.d. and each spectrum constitutes a fully independent observation, so standard sample size formulae for the BA method apply directly~\cite{Lu2016}. The required sample size is governed by the desired width of the confidence interval on the limits of agreement and the expected standard deviation of differences. A minimum of $n \geq 100$ paired observations per metabolite is typically required to achieve confidence intervals of adequate precision for clinical inference~\cite{Lu2016}, though the regression-based formulation of the limits of agreement introduced in Section~\ref{sec:Reg:subsec:comparison:subsubsec:ba} imposes additional requirements that scale with the number of parameters in the bias and dispersion models. The stratified evaluation structure defined in Section~\ref{sec:Reg:subsec:comparison:subsubsec:stratification} requires that the physiological and pathological test sets each independently satisfy the minimum sample size criterion, so that stratified limits of agreement are estimated with comparable precision across both subsets. As proposed in Section~\ref{sec:5:subsec:data:test set size}, especially in the \textit{in silico} regime, the recommended minimum sample size should 500 independent samples. %\textcolor{red}{For Passing-Bablok regression, the sample size must be sufficient to achieve adequate power for detecting clinically meaningful departures of the slope and intercept from their null values; }\todo{insert specific power calculations or reference to Passing-Bablok sample size guidance once selected.}
+
+% \subsubsection{\textcolor{red}{\textit{In Vivo}.}}
+% In the \textit{in vivo} regime, intra-subject correlation among spectra from the same subject reduces the effective sample size relative to the total spectrum count. The effective sample size $n_\mathrm{eff}$ must be estimated from the intraclass correlation among intra-subject spectra before sample size adequacy can be assessed. Treating each spectrum as an independent observation in this setting inflates $n$ and produces confidence intervals on the limits of agreement that are artificially narrow. Stratified \textit{in vivo} analysis further subdivides an already reduced effective sample, making adequate characterization of the pathological subset a practical constraint: the number of subjects with pathological concentrations must be sufficient to support per-stratum inference independently of the physiological set. This is a design constraint that should be addressed prospectively in the data collection strategy rather than accommodated post hoc by pooling strata.
+
+% \textcolor{red}{Are all spectra from the same subject correlated or only neighboring spectra?}
+
+
+% Is the Bland-Altman plot method useful without inferences for accuracy, precision, and agreement?
+% doi: 10.11606/s1518-8787.2024058005430
+% Bland-Altman methods for comparing methods of measurement and response to criticisms
+% doi: 10.1016/j.gloepi.2020.100045
+% Sample Size for Assessing Agreement between Two Methods of Measurement by Bland-Altman Method
+% doi: 10.1515/ijb-2015-0039
+% Bland and Altman agreement method: to plot differences against means or differences against standard? An endless tale?
+% DOI: 10.1515/cclm-2023-0306
+% How to regress and predict in a Bland-Altman plot? Review and contribution based on tolerance intervals and correlated-errors-in-variables models
+% DOI: 10.1002/sim.6872
+% A new general regression-based approach for method comparison studies
+% DOI: 10.1515/CCLM.2008.194
+% Passing and Bablok: Comparison of Several Regression Procedures for Method Comparison Studies and Determination of Sample Sizes
+% https://edoc.hu-berlin.de/server/api/core/bitstreams/3b941d52-290f-4de2-8457-7e003e9ff82d/content
+% Robust Regression Techniques for Multiple Method Comparison and Transformation
+% doi: 10.1002/bimj.202400027
+% Method comparison using regression with uncertainties in both axes
+% https://doi.org/10.1016/S0165-9936(97)00014-9

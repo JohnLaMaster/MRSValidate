@@ -1,0 +1,35 @@
+% % \begin{equation}\label{eqn:ECE}
+% %     \begin{aligned}
+% %         ECE &= \sum_{m=1}^{M} b_m\left|(a_m-c_m)\right| \\
+% %         &= \begin{aligned}[t]
+% %         \sum_{m=1}^{M} b_m\left|\frac{1}{n_m}\sum_{n\in B_m}&\left(1-\left|\frac{\hat{y}_n-y_n}{y_n}\right|\right)\phantom{\right)}\\ \phantom{\left)}&- \frac{1}{n_m}\sum_{n\in B_m} c_n\right|
+% %         \end{aligned}
+% %     \end{aligned}
+% % \end{equation}
+% \begin{equation}\label{eqn:ECE}
+%     \begin{aligned}
+%         ECE &= \sum_{m=1}^{M} b_m\left|(a_m-c_m)\right|\textnormal{, where }b_m=\frac{n_m}{N} \\
+%             &= \sum_{m=1}^{M} b_m \Biggl| \frac{1}{n_m}\sum_{n\in B_m}\left(1-\left|\frac{\hat{y}_n-y_n}{y_n}\right|\right) \\
+%             &\qquad\qquad\qquad\qquad - \frac{1}{n_m}\sum_{n\in B_m} c_n \Biggr|
+%     \end{aligned}
+% \end{equation}
+% \todo[inline]{Pick one!}
+% \begin{subequations}\label{eqn:ECE_components}
+% \begin{align}
+%     a_m &= \frac{1}{n_m}\sum_{n\in B_m}
+%     \left(1-\left|\frac{\hat{y}_n-y_n}{y_n}\right|\right) \\
+%     c_m &= \frac{1}{n_m}\sum_{n\in B_m}c_n \\
+%     b_m &= \frac{n_m}{N} \\
+%     ECE &= \sum_{m=1}^{M} b_m|a_m-c_m|
+% \end{align}
+% \end{subequations}
+\begin{equation}\label{eqn:ECE}
+    \begin{aligned}
+        a_m &= \frac{1}{N}\sum_{n=1}^{N}
+        \mathbb{1}\left[F_n(y_n)\leq c_m\right] \\
+        ECE &= \sum_{m=1}^{M} w_m\left|a_m-c_m\right|,
+        \qquad \sum_{m=1}^{M}w_m=1
+    \end{aligned}
+\end{equation}
+
+% \todo{I think I didn't fully grasp all of the intricacies of this equation in the paper (https://arxiv.org/pdf/1706.04599). I'm also reading this one that discusses some pitfalls of ECE (https://arxiv.org/pdf/1904.01685). The equation needs to be expanded and explained. And some more consideration is due here.}

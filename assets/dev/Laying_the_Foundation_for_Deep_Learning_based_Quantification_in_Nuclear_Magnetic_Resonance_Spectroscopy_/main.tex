@@ -1,0 +1,91 @@
+\documentclass[12pt,a4paper]{article}
+
+\input{header}
+\usepackage{sortedlist}
+
+% % Add your bibliography file
+\addbibresource{mybibliography.bib}
+% Customize citation format to superscript
+% \DeclareCiteCommand{\supercite}[\mkbibsuperscript]{%
+%   \usebibmacro{prenote}}
+%   {\usebibmacro{citeindex}%
+%    \usebibmacro{cite}}
+%   {\multicitedelim}
+%   {\usebibmacro{postnote}}
+
+\title{\textbf{Laying the Foundation for Deep Learning-based Quantification in Magnetic Resonance Spectroscopy:}\\ A Toolbox of Definitions, Metrics, and Methods} % Nuclear 
+
+\author{John LaMaster \and Kay C. Igwe \and Jamie Near \and Roland Kreis \and Mauricio Reyes \and Stephan Huag\and Rudy Rizzo}
+% \date{August 12 2024}
+
+
+
+\begin{document}
+\linenumbers
+
+% \author[1,2]{John LaMaster*}
+
+% \author[3]{Kay C. Igwe}
+
+% \author[4]{Jamie Near}
+
+% \author[5]{Roland Kreis}
+
+% \author[6]{Mauricio Reyes}
+
+% \author[2]{Stephan Huag}
+
+% \author[7]{Rudy Rizzo}
+
+% \authormark{J. LaMaster \textsc{et al.}}
+
+% \address[1]{\orgdiv{Munich Institute of Biomedical Engineering}, \orgname{Technical University of Munich}, \orgaddress{\state{Bavaria}, \country{Germany}}}
+
+% \address[2]{\orgdiv{School of Computation, Information, and Technology}, \orgname{Technical University of Munich}, \orgaddress{\state{Bavaria}, \country{Germany}}}
+
+% \address[3]{\orgdiv{Physical Sciences}, \orgname{Sunnybrook Research Institute}, \orgaddress{\city{Toronto}, \state{Ontario}, \country{Canada}}}
+
+% \address[4]{\orgname{University of Bern}, \orgaddress{\city{Bern}, \country{Switzerland}}}
+
+% \address[3]{\orgdiv{Department of Radiology}, \orgname{University of Michigan}, \orgaddress{\city{Ann Arbor}, \state{Michigan}, \country{USA}}}
+
+% \corres{John LaMaster. \\\email{john.t.lamaster@gmail.com} \\Twitter: @JohnTLaMaster}
+
+% \presentaddress{Munich Institute of Biomedical Engineering, School of Computation, Information, and Technology, Technical University of Munich in the City of Garching bei München, Boltzmannstr 11. 85748 Garching bei München, Bavaria, Germany.}
+
+\maketitle
+
+% \section*{Current Author List}
+% \begin{itemize}
+%     \renewcommand{\labelitemi}{\hspace{-3mm}}
+%     \item \textbf{First author:} John LaMaster
+%     \item \textbf{Last author:} Rudy Rizzo
+%     \item \textbf{Other collaborators:} Brian Soher, Jamie Near, Georg Oeltzschner, Stephan Haug (Statistician), Roland Kreis, Helge Zoellner Mauricio Reyes
+% \end{itemize}
+\tableofcontents \newpage
+\input{sections/sec1_intro}
+\input{sections/sec2_background}
+\input{sections/sec2.5_StateOfTheField}
+\input{sections/sec3_linearityANDnonlinearity}
+\input{sections/sec4_qualitANDquant}
+\input{sections/sec5_dataANDmodelASaggregate}
+\input{sections/sec6_performanceEVAL}
+\input{sections/sec7_eval_metrics}
+\input{sections/sec9_regression}
+\input{sections/sec8_interpretability}
+\input{sections/sec10_reporting}
+
+% \bibliography{mybibliography}
+\clearpage
+\printbibliography
+
+\clearpage
+\appendix
+\input{appendix/app_dictionary}
+\clearpage
+\input{appendix/app_glossary}
+
+
+\end{document}
+
+Quote: "To us... Whoever the hell we are... To what we're becoming..."

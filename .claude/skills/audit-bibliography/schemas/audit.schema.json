@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Citation audit record",
+  "description": "One row of the `citations` table in .bib-audit/audit.sqlite, as returned by db.get().",
+  "type": "object",
+  "required": ["key", "entry_type", "source_hash", "status"],
+  "properties": {
+    "key": {"type": "string", "description": "BibTeX citation key"},
+    "entry_type": {"type": "string", "description": "@article, @inproceedings, @book, ..."},
+    "source_hash": {"type": "string", "description": "sha256 over the entry's fields; used to skip unchanged entries on --changed runs"},
+    "last_audit_ts": {"type": "string", "format": "date-time"},
+    "metadata": {
+      "type": ["object", "null"],
+      "description": "Normalized remote metadata retrieved for this entry (see crossref.py _normalize_message)",
+      "properties": {
+        "doi": {"type": ["string", "null"]},
+        "title": {"type": "string"},
+        "authors": {"type": "array", "items": {"type": "string"}},
+        "year": {"type": ["integer", "null"]},
+        "container_title": {"type": "string"},
+        "volume": {"type": ["string", "null"]},
+        "issue": {"type": ["string", "null"]},
+        "pages": {"type": ["string", "null"]},
+        "publisher": {"type": ["string", "null"]},
+        "type": {"type": ["string", "null"]},
+        "url": {"type": ["string", "null"]},
+        "is_retracted": {"type": "boolean"}
+      }
+    },
+    "source_provenance": {
+      "type": "string",
+      "enum": ["crossref:doi", "crossref:query", "none"],
+      "description": "How `metadata` was obtained -- part of the authority hierarchy trail"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["field", "status"],
+        "properties": {
+          "field": {"type": "string"},
+          "status": {"type": "string", "enum": ["PASS", "AUTO_CORRECT", "AMBIGUOUS"]},
+          "local": {},
+          "remote": {},
+          "confidence": {"type": ["string", "null"], "enum": ["HIGH", "MEDIUM", "LOW", null]},
+          "reason": {"type": "string"},
+          "similarity": {"type": "number"}
+        }
+      }
+    },
+    "status": {"type": "string", "enum": ["PASS", "AUTO_CORRECT", "AMBIGUOUS"]},
+    "confidence": {"type": "string"},
+    "proposed_changes": {"type": "object", "description": "field -> proposed value, from the deterministic pass"},
+    "applied_changes": {"type": "object", "description": "field -> value actually written into corrected.bib"},
+    "claude_decision": {
+      "type": ["object", "null"],
+      "description": "Adjudication recorded via apply_decision.py: field -> value, plus '<field>__source', '<field>__confidence', '<field>__note' keys"
+    }
+  }
+}

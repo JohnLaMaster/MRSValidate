@@ -1,0 +1,275 @@
+\section{Uncertainty \& Interpretability}
+\label{sec:Interpretability}
+% AI methods are still largely black-box methods, meaning that their inner workings are not transparent. 
+Many \DL models remain difficult to interpret because the basis for an individual prediction is not directly observable. 
+In safety-critical applications, such as medicine, this lack of transparency poses a barrier to large-scale clinical adoption of these tools. Interpretability remains an active field in \AI research. The preceding analyses characterize trustworthiness from observed model behavior, including the conditions under which prediction errors increase and the operating ranges within which predefined reliability requirements are satisfied. Clinical translation also benefits from information that can help a user assess the plausibility or uncertainty of an individual output at inference time. 
+% Fortunately for \MRS, several approaches can help assess the reliability of model outputs. The following section discusses deep learning approaches and methodologies that may improve the translation of these models from research to clinical workflows.
+In \MRS, explicit modeling fitting and uncertainty quantification provide complementary approaches for increasing this interpretability and supporting the translation of \DL fitting models from research to clinical workflows.
+
+\subsection{Spectral Modeling versus Metabolite Quantification}
+The central objective of many model fitting protocols is accurate metabolite quantification. Consequently, many deep learning approaches have focused primarily on predicting metabolite concentrations directly, rather than modeling the full observed spectrum and its constituent signal components. A major drawback of this approach is the difficulty of constructing a spectral fit without the remaining fitting parameters. This prevents clinicians and researchers from visually evaluating the quality of the predicted concentrations. While some disciplines accept outputs from a well-characterized model, spectroscopists still typically insist on comparing spectral fits with the measured data. This allows the analysis of residuals and the calculation of the fit quality number (FQN), which is recommended by the consensus papers \cite{Near2021}. Furthermore, model hallucination is challenging to detect by quantitative metrics, making visual inspection %the gold standard for monitoring such occurrences.
+an important safeguard for identifying implausible spectral reconstructions. 
+
+% Deep learning-based model fitting should be viewed as a tool for model interpretability and as a way to incorporate more \textit{a priori} knowledge into the model. As such, this work recommends favoring deep learning models for model fitting over metabolite quantity-only prediction approaches. 
+Explicit spectral modeling can improve interpretability by allowing quantitative predictions to be evaluated in the context of the measured spectrum, fitted signal components, and residual structure. Where this form of inspection is required by the intended workflow, this work therefore recommends favoring \DL approaches that support reconstruction of the spectral fit over concentration-only prediction. 
+In cases where models only predict metabolite quantities, it is suggested to use modified linear combination modeling (LCM) techniques to regress the remaining fit parameters. 
+Such a post-hoc fit should be interpreted as a compatibility and residual diagnostic rather than as independent validation of the \DL concentration estimates, since adjustment of the remaining fitting parameters may partially compensate for errors in the predicted concentrations.
+
+\subsection{Uncertainty}
+% Measures of uncertainty are a promising direction to improve failure detection because they quantify the model’s confidence 
+Uncertainty estimation provides a complementary approach to failure detection by quantifying uncertainty associated with individual predictions 
+\cite{Abdar2021}. 
+Unlike the operating-envelope analyses above, which characterize empirical reliability over an evaluation domain, an input-dependent uncertainty estimate can potentially provide a prediction-specific warning signal at inference time. 
+% However, the existence of an uncertainty estimate does not itself establish that the estimate is informative or reliable. In turn, this information can be used to support the decision-making process for a user (e.g., how much to trust a given prediction).
+When appropriately validated, this information can therefore be used to support the decision-making process for a user (e.g., how much to trust a given prediction) or to enable optimization of the deployed algorithm (e.g., adversarial training).
+% or to enable optimization of the deployed algorithm (e.g., adversarial training)
+Although many uncertainty estimation methods have been proposed for deep learning, (1) little is known about their benefits and challenges for various medical applications \cite{Jungo2019}, (2) general acceptance and agreement on methodology are far from established \cite{Psaros2023}, and (3) human-level readability and interpretability remain open issues \cite{Rizzo2022}.
+
+There is widespread agreement on classifying two main types of uncertainty: aleatoric and epistemic uncertainty %\footnote{These terms are defined in the glossary or dictionary in the appendix.} 
+\cite{Kendall2017}. The irreducible uncertainty in data that gives rise to uncertainty in predictions is called \textit{aleatoric} uncertainty, or data uncertainty. This type is not a property of the model but rather an inherent property of the data distribution. In contrast, \textit{epistemic} uncertainty, or knowledge uncertainty, occurs due to insufficient model knowledge. Contrary to aleatoric uncertainty, epistemic uncertainty can in principle be reduced with additional training data. A toy example that visualizes the effect of uncertainty is given in Fig.~\ref{fig:uncertainty toy example}.
+
+\input{figures/fig_uncertainty_toy_example}
+
+Various %uncertainty estimators can be deployed to analyze deep learning algorithms, each serving distinct purposes and providing unique insights. 
+approaches can be used to construct or characterize uncertainty estimates for deep learning models, with different methods providing information about different sources or representations of uncertainty. 
+A schematic representation comparing these estimators with a baseline vanilla architecture is presented in Fig.~\ref{fig:uncertainty estimation types} and is organized in this framework into measured, predicted, learned, calculated, and calibrated uncertainty. A detailed description of each type is provided below.
+
+\paragraph{Measured Uncertainties} (Fig.~\ref{fig:uncertainty estimation types}-B) 
+% The first category characterizes uncertainty empirically through variation in model predictions under repeated models or perturbations of the input data. 
+Measured uncertainties are derived from external evaluations and are not part of the model itself. These uncertainties typically stem from a diverse array of pretrained models (Fig.~\ref{fig:uncertainty estimation types}-B1). They include ensembles of deep learning models, most notably deep ensembles \cite{Lakshminarayanan2017}, in which multiple independently initialized networks are trained and their predictions are aggregated. They can also arise from extensive variations in testing data, such as data ablation, augmentation, test-time augmentation (TTA) \cite{Wang2019}, or bootstrapping, as shown in Fig.~\ref{fig:uncertainty estimation types}-B2. Mathematically, these uncertainties aggregate the centroids and spreads of predictions from point-estimate models. This approach facilitates robust assessment by leveraging model diversity or sensitivity to different data features. However, these uncertainties cannot be estimated during training and thus cannot be leveraged during training.
+
+\paragraph{Predicted Uncertainties} (Fig.~\ref{fig:uncertainty estimation types}-C) 
+% In contrast to externally measured variability, predicted uncertainties are integrated directly within the model architecture and can vary with each input. 
+Predicted uncertainties are integrated within the model architecture and vary with input data. 
+%These uncertainties are embedded during the training phase and are intrinsic to the model's predictions, reflecting its confidence in the output. They propagate throughout the network and manifest as additional outputs that can represent 
+The model is trained to produce uncertainty-related parameters alongside its primary prediction, which can represent 
+aleatoric uncertainty or total uncertainty (aleatoric and epistemic together), depending on how the model is implemented. In the heteroscedastic formulation \cite{Kendall2017}, the network produces both a mean estimate and a variance estimate, commonly parameterized as $\log \sigma^2$, yielding a parametric predictive distribution whose spread reflects the input-dependent aleatoric uncertainty of the data. 
+% Dropout, for instance, enhances network robustness by randomly deactivating nodes during training. When retained stochastically at test time, known as Monte Carlo Dropout (MC Dropout) \cite{Gal2016}, it generates a distribution over forward passes that approximates Bayesian model uncertainty, bridging the gap between measured and predicted uncertainties.
+Dropout techniques can generally enhance network robustness by randomly deactivating nodes during training. Monte Carlo Dropout (MC Dropout) \cite{Gal2016} extends this principle to stochastic inference by retaining dropout at test time, such that repeated forward passes generate a predictive distribution that approximates epistemic model uncertainty. In this respect, MC Dropout bridges aspects of externally measured prediction variability and model-derived uncertainty estimation.
+
+\paragraph{Learned Uncertainties} (Fig.~\ref{fig:uncertainty estimation types}-D) %Learned uncertainties require a paradigm shift in architecture by employing stochastic nodes instead of deterministic ones. In a Bayesian framework, as shown by Bayesian Neural Networks (BNNs) \cite{Blundell2015}, nodes define their weights as probability distributions rather than single point-estimate values, offering a probabilistic interpretation of model predictions through approximate posterior inference over the model parameters. 
+Learned uncertainty approaches can represent uncertainty by placing probability distributions over model parameters or latent variables rather than relying only on point estimates. In Bayesian Neural Networks (BNNs) \cite{Blundell2015}, network weights are treated as random variables and approximate posterior inference over those parameters provides a probabilistic representation of model predictions.
+This approach introduces complexity and demands significant computational resources, particularly for implementing variational inference over the parameter posterior during training.
+
+\paragraph{Calculated Uncertainties} (Fig.~\ref{fig:uncertainty estimation types}-E) 
+Calculated uncertainties are derived post-hoc from physics-based or model-based architectures grounded in %Fisher information matrix theory, which uses curvature information about the loss landscape to quantify prediction confidence. 
+analytical descriptions of parameter sensitivity or local curvature, including Fisher-information- and Hessian-based approaches. 
+Calculated uncertainties can be obtained post-hoc from approximations to the model's parameter or predictive distribution rather than being emitted directly by a learned uncertainty head. 
+The Laplace approximation \cite{Daxberger2021}, for example, fits a Gaussian around the maximum a posteriori (MAP) estimate 
+% by approximating the Hessian of the loss with the empirical Fisher information matrix, 
+using the local curvature of the negative log posterior, with scalable implementations allowing the Hessian to be replaced by structured curvature approximations such as the Fisher information matrix or generalized Gauss-Newton matrix, 
+yielding scalable post-hoc uncertainty estimates without retraining. 
+In this context, the Fisher information describes sensitivity with respect to the neural-network parameters and is therefore distinct from the signal-model Fisher information used in Section~\ref{sec:Analy&Visual:subsec:infoStand:subsubsec:fisher reference} to derive the synthetic oracle \CRLB reference. Both use information or curvature to characterize parameter sensitivity, but they operate on different parameter spaces and serve different inferential purposes. 
+However, these uncertainties may only partially capture intrinsic uncertainties because they primarily describe the uncertainty of the model parameters rather than prediction uncertainty, although this parameter uncertainty can subsequently be propagated to obtain a predictive distribution, as in the Laplace approximation.
+
+\paragraph{Calibrated Uncertainties} Quantile regression \cite{Koenker1978} 
+% directly targets 
+% % interval calibration 
+% conditional quantiles 
+% by estimating lower and upper quantiles of the target distribution, yielding prediction intervals whose empirical 
+% % coverage is designed to match the declared confidence level. 
+% % coverage can adapt to the conditional distribution of the target variable. 
+% coverage should approximate the declared confidence level when the corresponding conditional quantiles are estimated accurately. 
+% % Unlike uncertainty estimators that require post-hoc recalibration, well-specified quantile regression models are intrinsically calibrated under the assumed distributional framework. 
+% When the conditional quantiles are estimated accurately, the resulting intervals correspond to the intended nominal coverage. Their empirical calibration should nevertheless be evaluated on independent data, as estimation error or distribution shift can produce departures from the intended coverage.
+directly estimates conditional quantiles of the target distribution and can therefore be used to construct input-dependent prediction intervals from estimated lower and upper quantiles. If the conditional quantiles are estimated accurately, these intervals can provide the corresponding nominal conditional coverage, but finite-sample calibration is not guaranteed by quantile regression alone. Quantile models are trained using the asymmetric pinball loss, which independently optimizes each target quantile without imposing parametric constraints on the output distribution, allowing asymmetric and non-Gaussian prediction intervals to emerge naturally. Calibration and sharpness are complementary desiderata for any interval estimator: a calibrated model achieves its declared coverage, while a sharp model produces the narrowest intervals consistent with that coverage, since arbitrarily wide intervals can be perfectly calibrated while conveying no useful predictive information.
+
+\paragraph{Conformal Predictions} %Conformal prediction is a distribution-free, post-hoc calibration framework that constructs prediction intervals with finite-sample marg\-inal coverage guarantees at a user-specified confidence level, requiring no assumptions about the data-generating process or model architecture \cite{Angelopoulos2023}. 
+Where an explicit coverage guarantee is required, conformal methods provide a complementary calibration framework. 
+Conformal prediction is a distribution-free, post-hoc 
+calibration framework that constructs valid prediction intervals at a user-specified confidence level. It guarantees finite-sample marg\-inal coverage %while requiring no assumptions about the data-generating process or model architecture 
+without requiring a parametric model of the data-generating distribution or a particular model architecture, provided the calibration and future observations satisfy the required distributional exchangeability conditions 
+% calibration framework that constructs prediction intervals with finite-sample marg\-inal coverage at a user-specified level without requiring a parametric model of the data-generating distribution or a particular predictive architecture, provided the required exchangeability assumptions of the distributions are satisfied
+\cite{Angelopoulos2023}. 
+Crucially, conformal prediction should be interpreted as a tool for obtaining calibrated coverage rather than as an intrinsic uncertainty estimator. Large prediction intervals may reflect either genuinely uncertain input regions or samples drawn from outside the calibration distribution. Standard conformal prediction can produce inefficient, overly wide intervals under heteroscedastic noise. Conformalized quantile regression addresses this by combining quantile regression with conformal calibration to yield locally adaptive interval widths \cite{Romano2019}.
+\vspace{1.0em}
+
+\input{figures/fig_uncertainty_estimation_types}
+
+Each of these uncertainty measures provides valuable insights, enabling researchers to better understand and improve the reliability of deep learning models across various scientific fields. Regardless of the chosen method, uncertainty measures need to be both calibrated and validated. This is important in \DL applications as a whole, but especially for predictive uncertainties, which %suffer from overly confident predictions, typically arising from the use of rectified linear unit (ReLU) activations and a lack of stationarity. 
+can exhibit overconfident or otherwise unreliable behavior under conditions including distribution shift and non-stationarity \cite{Meronen2020, Meronen2021}, with ReLU-based networks additionally exhibiting documented confidence and uncertainty pathologies outside the training distribution \cite{Hein2019a, Ulmer2021}.
+\DL models should accurately model their predictive confidence for a given estimate and identify when a sample is likely out-of-distribution (\OOD). 
+Their evaluation should therefore establish whether the reported uncertainty is associated with prediction error, whether its probabilistic interpretation is calibrated, and whether uncertainty responds appropriately to \OOD inputs and other departures from the characterized data distribution.
+% In both cases, if an \OOD sample is properly identified, it can be processed and fitted using traditional techniques.
+Samples identified as potentially \OOD can then be flagged for additional review or alternative fitting using established methods.
+
+\subsection{Predictive Uncertainty Analysis}
+Producing an uncertainty estimate does not itself establish that the model knows when its predictions are unreliable. Beyond estimating predictive uncertainty, it is equally important to evaluate the quality and reliability of the resulting uncertainty estimates. Predictive uncertainty analysis seeks to characterize the relationship between predicted uncertainties and model performance, determine whether confidence estimates are well-calibrated, and assess the predictive distributions generated by stochastic inference methods. The following sections describe 
+% approaches for uncertainty validation, calibration, and Monte Carlo-based predictive uncertainty analysis.
+complementary approaches for validating the relationship between uncertainty and error, evaluating calibration and sensitivity to distribution shift, and characterizing Monte Carlo prediction distributions.
+
+\subsubsection{Validation: Correlation Between Error and Uncertainty, \textit{cobeau}}
+When probabilistic models are used to predict uncertainty estimates, the uncertainty predictions must be validated. The first step is to identify what these uncertainty measures are meant to represent. In some deep learning applications, multiple forward passes can be used to create a distribution of predictions for each sample, and the uncertainty is calculated as the standard deviation of the predictions. 
+% In contrast, when the uncertainty values are predicted, they must be calibrated because they do not reflect a calculated value. 
+In contrast, other models predict uncertainty parameters directly alongside the primary model output. In both cases, the resulting uncertainty estimate should be empirically validated, while uncertainty estimates intended to have a probabilistic interpretation additionally require calibration.
+Depending on the implementation, these values can represent aleatoric uncertainty, epistemic uncertainty, or both.
+
+Rost \cite{Rost2019} introduced $cobeau$, which measures the linearity of the mapping between the predicted uncertainty and any relevant calculated error or uncertainty metric. Its definition, given in Eqn.~\ref{eqn:cobeau}, shows that $cobeau$ is Pearson’s correlation coefficient 
+% between the reference metric and predicted uncertainty. 
+between the predicted uncertainty and a relevant nonnegative error metric, such as absolute, squared, or root squared error. 
+A positive $cobeau$ therefore indicates that larger predicted uncertainties tend to occur alongside larger observed errors, providing evidence that the uncertainty estimate is informative about relative prediction reliability. It does not by itself establish probabilistic calibration. %\todo{In the equation below, the first definition is for a univariate calculation, whereas the second definition is the average value for a multivariate regression. -- Where is the second equation and was it correctly formulated for this application?}
+\input{equations/eqn_cobeau}%
+\noindent where $\bar{\epsilon}$ and $\bar{\sigma}$ denote the means of the error metric $\epsilon$ and predicted uncertainty $\sigma$, respectively, and $I$ is the number of observations. This can be calculated individually or collectively for multivariate outputs. Section~\ref{sec:Eval:subsec:RegMetrics:subsubsec:Lin's rho} proposed replacing the mean and variance with the median and nonparametric variance to more accurately accommodate non-normal distributions.
+
+As with the standard Pearson’s $r$, this metric is bounded to the range $[-1,+1]$, with $-1$ indicating a perfect negative linear correlation, $0$ indicating no linear correlation, and $+1$ indicating a perfect positive linear correlation. The average composite value can be used to compare different implementations of uncertainty modeling for a given task. Because this is based on Pearson’s $r$, %a $p$-value can be calculated 
+% to indicate statistical significance, but $95\%$ confidence intervals might be more informative. \todo[inline]{Come back to this.}
+% to quantify the incompatibility of the observed association with the null hypothesis of zero linear correlation between the two populations. However, the $p$-value should not be used as a binary measure of whether the uncertainty-error relationship is meaningful, particularly for the large evaluation datasets common in \DL, where small associations may yield very small $p$-values \cite{Gomez-de-Mariscal2021}. The magnitude of \textit{cobeau} and its $95\%$ confidence interval should therefore remain the primary basis for interpreting the strength and precision of the uncertainty-error association \cite{Andrade2019,Wasserstein2019}.
+its statistical significance can be assessed using the same inferential framework described in Section~\ref{sec:perf:subsec:awareness:subsubsed:p-values}. For interpretation, however, the magnitude of \textit{cobeau} and its confidence interval should remain the primary measures of the strength and precision of the uncertainty-error association.
+
+The second validation step is to assess the inter-variable dependence structure of the uncertainty estimates. This can be studied through a correlation analysis, as described above, using a heatmap of the correlation matrix between the predicted uncertainties and the percent errors. Similar to analysis for metabolite concentrations, strong unexplained correlations between otherwise unrelated metabolites are undesirable, whereas correlations may be expected between metabolites with significant spectral overlap as well as with a metabolite's lineshape parameters. If additional correlations exist between one component and a group of unrelated components, this could be indicative of an ill-posed problem, as described above, or they could identify or confirm the existence of important correlations between spectral components. This is a helpful tool to further one’s understanding of the problem.
+
+\paragraph{Multivariate Extensions}
+% \textit{Cobeau} is built upon the Pearson correlation coefficient which means that it inherits the same strengths and limitations of $r$. While there is not multivariate form, the following alternatives can be used to formulate aggregate, model-level summaries. First, as described in Section~\ref{sec:Eval:subsec:multivariate:subsubsec:error}, values can be calculated per-metabolite and then averaged across the metabolites for an aggregate summary statistic. However, for $r$-derived values specifically, this work recommends averaging via the Fisher transformation \cite{}. 
+\textit{Cobeau} is built upon the Pearson correlation coefficient, which means that it inherits the same strengths and limitations of $r$. While there is no direct multivariate form of the statistic, the following alternatives can be used to formulate aggregate, model-level summaries. First, as described in Section~\ref{sec:Eval:subsec:multivariate}, values can be calculated per-metabolite and then averaged across the metabolites for an aggregate summary statistic. However, for $r$-derived values specifically, this work recommends averaging via the Fisher transformation \cite{Fisher1922}. For metabolite $m$,
+\begin{equation}
+    z_m = \textnormal{arctanh}(cobeau_m) = \frac{1}{2} \ln \left(\frac{1+cobeau_m}{1-cobeau_m}\right).
+\end{equation}
+% \todo[inline]{come back!}
+% The transformed values can then be averaged across the $M$ metabolites and subsequently transformed back to the correlation scale:
+The transformed values can then be combined across the $M$ metabolites and subsequently transformed back to the correlation scale. When the number of observations differs between metabolites, the Fisher-transformed coefficients can be weighted according to their approximate inverse sampling variance. Because $\textnormal{Var}(z_m)\approx 1/(N_m-3)$, the conventional weight is $w_m=N_m-3$, giving:
+\begin{equation}
+    \\overline{z} = \frac{\sum_{m=1}^{M} w_m z_m}{\sum_{m=1}^{M} w_m}, \qquad w_m=N_m-3.
+\end{equation}
+\begin{equation}
+    cobeau_{\mathrm{Fisher}} = \tanh\left(\overline{z}\right).
+\end{equation}
+When all metabolites are evaluated using the same number of observations, the weights are identical and $\overline{z}$ reduces to the arithmetic mean of the Fisher-transformed coefficients. In the present application, however, the metabolite-specific coefficients are generally calculated from the same spectra and are therefore statistically dependent. The conventional Fisher weights can account for differences in metabolite-specific sample size when forming the aggregate point estimate, but they do not account for this dependence. Confidence intervals for the aggregate statistic should therefore preferably be obtained by jointly resampling spectra, or subjects for \textit{in vivo} data, so that the dependence between metabolite-specific coefficients is preserved.
+
+This provides a compact model-level summary while retaining the metabolite-specific \textit{cobeau} values as the primary interpretable quantities. Because the metabolite-specific coefficients are generally calculated from the same spectra and are therefore statistically dependent, uncertainty in the aggregate statistic should preferably be estimated by jointly resampling spectra, or subjects for \textit{in vivo} data, rather than treating the individual coefficients as independent observations.
+
+An alternative pooled representation can be obtained by standardizing the errors and uncertainties separately per-metabolite and then calculating the \textit{cobeau} statistic:
+\begin{equation}\label{eqn:standardization for cobeau}
+    \epsilon^\prime_{n,m} = \frac{\epsilon_{n,m} - \mu_{\epsilon,m}}{s_{\epsilon,m}}\textnormal{, and }
+    \sigma^\prime_{n,m} = \frac{\sigma_{n,m} - \mu_{\sigma,m}}{s_{\sigma,m}}
+\end{equation}
+The standardized values can subsequently be pooled across metabolites and the Pearson correlation calculated between $\epsilon^\prime$ and $\sigma^\prime$. This suppresses inter-metabolite differences in the location and scale of the error and uncertainty distributions, so that the resulting statistic summarizes whether relatively large uncertainty values are associated with relatively large errors across the joint metabolite set. However, when the same number of observations is available for every metabolite, this pooled correlation is algebraically equivalent to the arithmetic mean of the metabolite-specific \textit{cobeau} coefficients. It should therefore be interpreted as an alternative pooled representation rather than an independent multivariate association measure.
+
+A complementary analysis can determine whether the relationship between uncertainty and error persists after accounting for differences in intrinsic estimation difficulty. For metabolite $m$, \textit{cobeau} can be evaluated separately within \mSNR or oracle-information strata $G_{m,g}$:
+\begin{equation}
+    cobeau_{m,g} = \textnormal{Corr} \left( \epsilon_m, \sigma_m \mid G_{m,g} \right).
+\end{equation}
+The unstratified coefficient characterizes whether uncertainty tracks prediction error across the full characterization domain, whereas the stratified coefficient evaluates whether the same relationship remains present among spectra of comparable estimation difficulty. This distinction can help determine whether the uncertainty estimate provides prediction-specific information beyond its shared dependence with error on factors such as \SNR or intrinsic spectral identifiability.
+
+\subsubsection{Calibration and \OOD Sensitivity: Predictive Entropy \& Predictive Marginal Variance}
+An important function of uncertainty metrics in \DL is to identify when a model should be certain or uncertain about its predictions. The previous section detailed how to validate the relevance of predicted uncertainties. The next step is to assess uncertainty calibration and its sensitivity to distribution shift to evaluate the model’s ability to identify its own uncertainty. These properties are complementary: calibration characterizes whether the magnitude of the reported uncertainty is consistent with observed prediction behavior, while \OOD sensitivity characterizes whether uncertainty increases appropriately when inputs depart from the distribution on which the model was characterized. 
+Meronen et al. \cite{Meronen2021} showed that the predictive marginal variance is a useful metric for detecting out-of-distribution (\OOD) data in their experiments, where it provided stronger \OOD discrimination than predictive entropy. When comparing in-distribution (\ID) and \OOD datasets, the median of the predicted variances for all outputs of a sample can be displayed in a histogram. Fig.~\ref{fig:predictive marginal variance} shows that \ID data should generally produce low predictive marginal variance, while \OOD data, for a well-calibrated uncertainty model that is appropriately sensitive to distribution shift, %is easily distinguishable.
+should exhibit increased predictive variance and become more readily distinguishable. 
+Although Meronen et al. \cite{Meronen2021} demonstrated these measures in a classification setting, predictive marginal variance extends naturally to regression. For stochastic prediction methods, let $\hat{y}_{n,m}^{(t)}$ denote stochastic prediction $t=1,\ldots,T$ for metabolite $m$ and spectrum $n$. The metabolite-specific predictive marginal variance can be estimated as:
+\begin{equation}
+    v_{n,m} = \frac{1}{T-1} \sum_{t=1}^{T} \left(\hat{y}{n,m}^{(t)} - \overline{\hat{y}}{n,m}\right)^2.
+\end{equation}
+For heteroscedastic models that additionally predict an aleatoric variance $s_{n,m}^{2(t)}$ during each stochastic forward pass, the total predictive marginal variance can instead be estimated using the law of total variance:
+\begin{equation}
+    v_{n,m}^{\mathrm{total}} = \frac{1}{T}\sum_{t=1}^{T} s_{n,m}^{2(t)} + \frac{1}{T-1}\sum_{t=1}^{T} \left(\mu_{n,m}^{(t)} - \overline{\mu}_{n,m}\right)^2.
+\end{equation}
+The first term represents the expected predicted aleatoric variance, while the second represents variability between stochastic model predictions. Because raw predictive variances are not directly comparable across metabolites with different concentration scales, a model-level \OOD score can be obtained after normalization by a fixed metabolite-specific scale $a_m$ determined from the training or development data:
+\begin{equation}
+    v_{n,m}^{\mathrm{std}} = \frac{v_{n,m}^{\mathrm{total}}}{a_m^2}.
+\end{equation}
+
+A robust spectrum-level summary analogous to the aggregation used by Meronen et al. can then be defined as:
+\begin{equation}
+    U_{n}^{\mathrm{var}} = \textnormal{median}{m} \left(v{n,m}^{\mathrm{std}}\right).
+\end{equation}
+The fixed scale $a_m$ may, for example, correspond to the metabolite-specific standard deviation in an independent development set. Using a fixed reference prevents the normalization itself from changing with the uncertainty or predicted concentration of the test sample.
+
+\input{figures/fig_pred_marginal_variance}
+
+For models %without predicted variances, the predictive entropy can be used 
+% that provide a predictive distribution, predictive entropy can provide an additional summary of uncertainty 
+that define or permit estimation of a predictive probability density, predictive entropy provides a complementary uncertainty measure
+(Fig.~\ref{fig:predictive entropy}), although the differences between the datasets %are not as noticeable as with 
+may be less pronounced than those observed with 
+the predictive marginal variance. 
+% In the classification example of Meronen et al., the \ID dataset’s distribution is still expected to have the bulk of its mass next to zero. The moderately and strongly \OOD datasets are identifiable because their mass is more evenly distributed across the histogram.
+In the regression setting, this requires the entropy of a continuous predictive distribution rather than the categorical predictive entropy used in the original classification implementation.
+
+For an approximately Gaussian predictive distribution for metabolite $m$, a standardized differential-entropy score can be calculated from the standardized predictive variance:
+\begin{equation}
+    H_{n,m}^{\mathrm{std}} = \frac{1}{2}\log\left(2\pi e,v_{n,m}^{\mathrm{std}}\right).
+\end{equation}
+For a multivariate Gaussian predictive distribution with covariance matrix $\widehat{\boldsymbol{\Sigma}}_n$, the corresponding joint entropy can be calculated after metabolite-wise scale standardization. Let $\mathbf{A}=\textnormal{diag}(a_1,\ldots,a_M)$ and
+\begin{equation}
+    \widehat{\boldsymbol{\Sigma}}_n^{\mathrm{std}} = \mathbf{A}^{-1} \widehat{\boldsymbol{\Sigma}}_n \mathbf{A}^{-1}.
+\end{equation}
+The standardized joint differential entropy is then:
+\begin{equation}
+    H_n^{\mathrm{std}} = \frac{1}{2}\log\left[(2\pi e)^M \det\left(\widehat{\boldsymbol{\Sigma}}_n^{\mathrm{std}} \right)\right].
+\end{equation}
+When the predictive distribution is substantially non-Gaussian, its differential entropy may instead be estimated from the stochastic prediction samples, although this introduces an additional density-estimation problem and should therefore be validated separately.
+
+\input{figures/fig_predictive_entropy}
+
+For controlled evaluation datasets with known \ID and \OOD status, the discriminatory value of $U_n^{\mathrm{var}}$, $H_n^{\mathrm{std}}$, or another prespecified uncertainty score can additionally be quantified by varying an \OOD decision threshold and reporting the area under the receiver operating characteristic curve and precision-recall curve, following the evaluation strategy of Meronen et al.~\cite{Meronen2021}. These evaluations are helpful to confirm that low variance estimates correspond well to \ID data and that predictive uncertainty increases appropriately under controlled distribution shifts. %Given a well-calibrated model, 
+Given an uncertainty model that is well-calibrated on \ID data and appropriately sensitive to distribution shift, this will also show whether the model %believes different types of \textit{in vivo} data are \ID or \OOD. This will confirm whether the model can be used for a given data type and identify the boundaries of the model’s capabilities.
+assigns systematically greater uncertainty to different types of \textit{in vivo} data that depart from its characterized distribution. The resulting uncertainty scores can therefore complement the preceding error and operating-envelope analyses by identifying inputs that warrant additional scrutiny and further characterizing the boundaries of the model's reliable operating domain.
+
+
+
+\subsubsection{Monte Carlo Prediction Distributions}
+Monte Carlo (MC) prediction distributions are useful for characterizing uncertainty, but they should not be confused with the distribution of the dataset \cite{Rubinstein2016}. A dataset distribution describes the variability of parameters across a population of samples, whereas an MC prediction distribution describes the variability of repeated predictions for a single sample under a specific source of randomness.
+
+Historically, Monte Carlo studies have been useful for the evaluation of MRS fitting and quantification algorithms because ground truth metabolite concentrations are typically not available \textit{in vivo}. Instead, synthetic spectra with known ground truth values were repeatedly perturbed with noise realizations to characterize estimator precision and uncertainty \cite{Instrella2024, Landheer2021b}. This approach remains valuable when the performance of a model must be evaluated against a known ground truth.
+
+In \DL model fitting, MC prediction distributions arise from repeated stochastic evaluations of the same spectrum, with respect to a source of randomness. The source of randomness may be generated from techniques such as MC dropout, variational inference, an ensemble of methods, or repeated perturbations of the input data. These distributions characterize prediction variability associated with the specified source of randomness and can therefore be used to characterize corresponding components of predictive uncertainty rather than population variability and therefore answer fundamentally different questions than dataset-level analyses. The interpretation of such distributions therefore depends on both the mechanism used to generate the samples and the number of MC samples used. 
+% In fact, as the number of MC samples increases, estimates of distributional quantities such as the mean, variance, and confidence intervals converge to their true values according to the Law of Large Numbers.
+As the number of independent, or sufficiently weakly dependent, MC samples increases, empirical estimates of distributional quantities such as the mean, variance, and quantiles become increasingly stable and, under the relevant regularity conditions, converge toward the corresponding quantities of the predictive distribution.
+
+Practical implementations therefore require consideration of convergence and the number of MC samples needed to obtain stable uncertainty estimates. Alves et al. provide a practical methodology for selecting the number of Monte Carlo realizations required to achieve a prespecified confidence level and confidence-interval precision for an MC-averaged concentration estimate and demonstrate that the required number of simulations depends on factors such as metabolite concentration and SNR \cite{Alves2024}. Their approach derives the required number of realizations from the sampling variability of the Monte Carlo mean and a prespecified maximum acceptable deviation. This provides a useful general principle for \DL uncertainty analysis: the number of stochastic forward passes should be selected according to the precision required for the quantity being estimated rather than fixed arbitrarily. For uncertainty quantities other than the predictive mean, such as predictive variance, quantiles, or entropy, the convergence criterion should be defined for that specific statistic because its sampling variability is not described by the confidence interval for the mean used by Alves et al.
+
+\subsection{Decomposed Uncertainties}
+\subsubsection{Validating the Decomposition}
+With predicted values from deep learning, it is especially important to confirm expected model behavior. When predicting aleatoric and epistemic uncertainty, or decomposing uncertainty into those components, certain patterns are expected. Consider a plot of aleatoric uncertainty versus prediction error. One would expect that low prediction errors correspond to low aleatoric uncertainty. As Ghoshal et al. \cite{Ghoshal2021} did in Fig.~\ref{fig:decomposed uncertainties}, the data markers can be color-coded according to the other type of uncertainty. In the case above, the epistemic uncertainty should not exhibit any particular patterns when shown in the aleatoric plot. Similarly, when plotting the epistemic uncertainty against the prediction errors, 
+% there should be no discernible pattern because the epistemic uncertainty is data-independent. 
+the example shown by Ghoshal et al. exhibits no clear direct relationship, consistent with the epistemic component capturing a different source of uncertainty from the aleatoric error-related structure. 
+However, when coloring the data markers according to their aleatoric uncertainty, a pattern emerges: while the epistemic uncertainty forms a blob-like pattern, the aleatoric uncertainty diffuses left to right from low to high, which should be the same pattern observed when plotting the aleatoric uncertainty versus prediction error in the first plot. The primary objective here is to confirm that the model produces the expected behavior.
+
+This diagnostic should be interpreted with respect to the uncertainty formulation being evaluated rather than as a requirement that epistemic uncertainty remain constant across samples. Epistemic uncertainty originates from uncertainty in the learned model or its parameters, but its prediction-specific magnitude can vary with the input, for example when training support changes or a sample lies outside the characterized distribution.
+
+\input{figures/fig_decomposed_uncertainties}
+
+\subsubsection{Characterizing the Uncertainty of Spectral Components}
+The underlying model used for model fitting, in traditional and deep learning-based approaches, can be further studied using aleatoric and epistemic uncertainties. Figure~\ref{fig:component-level uncertainty} shows how model confidence can be characterized across the parameter space for each spectral component. In this case, the uncertainties can be plotted against the spectral components’ values. If the parameter ranges are different for the training and testing datasets, the ranges for the training dataset can be indicated in the plots, as in Fig.~\ref{fig:component-level uncertainty}, which helps study how the model performs for parameter values outside of the training ranges. When considering components such as \SNR and concentration, it would be more concise to use a single plot of uncertainty versus \mSNR. When characterizing a model for deployment, it would be useful to separate the data by metabolite. Another application of these plots is to study how various spectral components, such as the linewidths, affect the uncertainties for metabolite quantification. For this approach, the metabolite uncertainties should be plotted against the spectral components’ parameter values.
+
+\input{figures/fig_comp_level_uncertainty}
+
+\subsection{Reliability and the Cram{\'e}r--Rao Lower Bounds}
+\label{sec:Laying:subsec:Reliability} % revised JTL 13.12.24
+Incorporating uncertainty quantification into \DL models for metabolite quantification and model fitting is important. Ideally, uncertainty predictions should be decomposed into their aleatoric and epistemic components\footnote{Defined in the appendix.}, providing insights into model- and sample-level limitations. This is particularly relevant in medical applications, where accurate characterization and calibration of \AI models are needed. While research into uncertainty prediction methodologies is ongoing, significant advancements have been made in recent years. Future work should aim to integrate these advancements into \MRS, particularly as \DL applications continue to expand in the field. An overview of relevant trends is provided in Section~\ref{sec:Interpretability}.
+
+% The use of
+Calculating the Cram\'{e}r--Rao Lower Bounds (CRLBs) for \DL-based model fitting results is not recommended. Within the \MRS community, CRLBs are traditionally used in conjunction with mean-based metrics as a proxy for the standard deviation of the error \cite{Landheer2021b}. This practice stems from the logistical challenges of obtaining multiple experimental repetitions because typical \MRS scan durations are constrained by clinical time. In traditional model fitting, 
+% CRLBs represent the strict theoretical lower bound on the standard deviation of an estimated parameter. They are derived from the inverse of the Fisher information matrix, assuming an unbiased estimator, the given model, the parameter space, and the estimated value for a given parameter. 
+the classical \CRLB provides a lower bound on estimator covariance under the specified statistical signal model, together with the relevant regularity conditions and, in its conventional form, an unbiased estimator. It is derived from the inverse of the Fisher information matrix for that model. The diagonal elements of the resulting covariance bound correspond to lower bounds on the parameter variances, and their square roots therefore provide the corresponding standard-deviation bounds conventionally reported in \MRS. 
+% However, 
+% % this assumption does not hold for many applications, particularly in \DL contexts.
+% these conditions do not generally provide a complete statistical description of a learned \DL estimator. 
+However, this classical interpretation is not automatically applicable to learned \DL estimators, which may violate the unbiasedness or other estimator assumptions required by the conventional \CRLB.
+
+% A separate consideration is whether the dispersion quantity represented by the \CRLB is compatible with the performance statistic against which it is compared. 
+This standard-deviation interpretation also means that the \CRLB-derived reference should be compared with an empirical metric that characterizes the same type of dispersion. 
+As discussed in Section~\ref{sec:Eval:subsec:error:subsubsection:dispersion}, 
+% conventional \CRLB-derived standard-deviation references are naturally aligned with mean-based measures of dispersion and should not be treated as direct proxies for median-based or other robust dispersion metrics. 
+standard deviation and the median-based robust dispersion measures adopted in this work characterize variability using different estimands. A conventional \CRLB-derived standard-deviation reference should therefore not be treated as a direct proxy for a median-based or other robust dispersion metric. 
+The reference quantity and empirical metric should therefore be selected and interpreted according to the statistical properties they measure.
+
+% A key limitation of applying CRLBs to \MRS models stems from the challenges of solving nonlinear combination models, which require iterative search algorithms, such as Levenberg-Marquardt, rather than closed-form solutions. 
+% The principal difficulty of applying CRLBs to \DL-based estimators are likely to introduce bias through constraints, regularization, prior information, or other features of the estimation procedure. 
+% This distinction becomes particularly important for \DL-based estimators because the conventional \CRLB assumes an unbiased estimator, whereas learned estimators may introduce bias through constraints, prior information, or other features of the estimation procedure. 
+A more fundamental consideration for \DL-based estimators is estimator bias. The conventional \CRLB assumes an unbiased estimator, whereas learned estimators may introduce bias through constraints, prior information, or other features of the estimation procedure.
+% These algorithms often include also regularization terms 
+Such estimators may also incorporate regularization terms 
+to reduce variance and prevent parameter inflation. 
+% While such regularization has minimal impact on minimization methods for conventional model fitting (e.g., LCM fitting), it cannot be disregarded for \DL models, where network weights are directly trained on the data. Even with the integration of physics-based information or equations to model biochemical processes, training on a specific dataset introduces regularization-driven bias. As a result, for regularized methods where bias is unavoidable, the unbiased Cram{\`e}r-Rao bound becomes inapplicable \cite{Fessler1996}.
+For \DL estimators, additional bias may arise from the learned mapping, training distribution, architectural constraints, or learned prior information. Consequently, the classical unbiased \CRLB should not be applied directly as a lower variance bound for such estimators when these sources of bias are relevant \cite{Fessler1996}. Generalized \CRLB formulations for biased estimators exist, but require characterization of the estimator bias and therefore do not provide the same simple estimator-independent reference as the conventional unbiased form.
+
+Furthermore, the calculation of CRLBs depends on the mathematical formulation of the fitting model. 
+% Although physics-derived or model-driven \DL architectures may serve as proxies for CRLBs calculation by embedding a mathematical model that enables inversion of the Fisher information matrix, these approaches can overlook critical aspects of the \DL architecture, such as convolutional layers, nonlinear layers and activation functions, and dropout mechanisms, for which the CRLBs framework is not defined. 
+For physics-derived or model-driven \DL approaches, a \CRLB may be calculated from the embedded forward signal model when that model defines an appropriate likelihood. Such a calculation characterizes the information available in the modeled signal but does not automatically characterize the uncertainty of the learned estimator, since it does not incorporate the complete training procedure, learned parameter mapping, training distribution, or stochastic behavior of the network. This distinction is important because Fisher information can also be defined for neural-network parameters or predictive models, but such a Fisher information matrix is a different statistical object from the signal-model Fisher information used to derive conventional \MRS CRLBs.
+Additionally, assumptions regarding the noise distribution in NMR signals must be considered more rigorously in \DL-based post-processing contexts. 
+% CRLBs should only be applied when the noise distribution is known to conform to white Gaussian noise.
+The likelihood and noise model used to construct the Fisher information should reflect the relevant data-generating process. White Gaussian noise provides a convenient and common formulation in \MRS, but is not a general requirement of \CRLB theory.
+
+This distinction does not preclude the use of CRLBs as external information-based references. As described in Section~\ref{sec:Analy&Visual:subsec:infoStand}, an oracle CRLB derived from the known synthetic generative model can be used to characterize the intrinsic information available under a controlled simulated condition. In that role, the \CRLB is not interpreted as the uncertainty of the \DL estimator or as a strict bound on its empirical variance. Instead, it provides a common reference against which model-specific bias and variability can be characterized.
+
+% Finally, as discussed in Section~\ref{sec:Reg}, metrics of dispersion that rely on symmetry, along with their associated proxies, are not appropriate references for median-based metrics. This distinction underscores the importance of aligning evaluation metrics with the statistical properties of the models and estimators being analyzed.

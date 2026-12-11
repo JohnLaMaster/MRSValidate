@@ -1,0 +1,17 @@
+\begin{figure*}
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo_03.png}
+        \caption{Caption}
+        \label{fig:Rizzo recal}        
+    \end{subfigure}\\
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=0.95\linewidth,keepaspectratio]{images/06_matching_marginals_do_not_imply_samplewise_accuracy.png}
+        \caption{Caption}
+        \label{fig:recal neq correct individ preds}
+    \end{subfigure}    
+    \caption{shows an example of pitfalls for naive recalibration for lactate. On the left, the original model results are reported where lactate’s predictions are gaussianly skewed to the mean value (y-axis) in correspondence to a uniformly distributed testing set (x-axis). The analysis of its calibration confirms the findings, reporting low concentrations that tend to be overestimated (system is overconfident for confidence < 0.4) and high concentrations that tend to be underestimated (system underconfident for confidence > 0.6). On the right, naively recalibrating leads to a perfect reliability diagram with the predictions that statistically display as uniformly distributed, in agreement with the statics of the ground truth. Unfortunately though,  estimates of individual values are far off from the 1:1 relationship between estimate vs. ground truth and are instead distributed across the labeled concentration range to yield a correct uniform distribution of predicted values. Figure \subref{fig:Rizzo recal} is reproduced from citation \cite{Rizzo2023}.}
+    \label{fig:recalibration}
+\end{figure*}

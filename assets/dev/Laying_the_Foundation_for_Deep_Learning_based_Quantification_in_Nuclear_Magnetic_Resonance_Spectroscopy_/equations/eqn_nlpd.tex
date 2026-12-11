@@ -1,0 +1,12 @@
+% \begin{equation}\label{eqn:NLPD}
+%     \begin{aligned}
+%         NLPD = \frac{1}{N}&\sum_{n=1}^N \left( \frac{1}{2} \left[ \log(\sigma_{pred,n}) + \phantom{\left.\left.\frac{(y_{true,n})^2}{1}\right] \right)}\right. \right. \\
+%          & \left. \left. \vphantom{\sum_{n=1}^N} \frac{(y_{true,n}-y_{pred,n})^2}{\sigma_{pred,n}} \right] + \log(2\pi) \right)
+%     \end{aligned}
+% \end{equation}
+\begin{equation}\label{eqn:NLPD}
+    \begin{aligned}
+        NLPD = \frac{1}{N}&\sum_{n=1}^N \Bigg( \frac{1}{2} \Bigg[ \log(\sigma_{pred,n}^2) + \\
+         & \frac{(y_{true,n}-y_{pred,n})^2}{\sigma_{pred,n}^2} + \log(2\pi) \Bigg] \Bigg)
+    \end{aligned}
+\end{equation}

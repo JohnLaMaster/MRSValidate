@@ -1,0 +1,11 @@
+% \begin{subequations}\label{eqn:MAPE}
+% \begin{align}
+%     MAPE &= \frac{100}{N} \sum_{n=1}^N \frac{|x_n-y_n|}{y_n} \label{eqn:MAPE basic}\\ &\Rightarrow \frac{100}{N} \sum_{n=1}^N \left( \frac{|x_n-y_n|}{y_n} - \frac{MPE}{100} \right) \label{eqn:MAPE w/correction}
+% \end{align}
+% \end{subequations}
+\begin{subequations}\label{eqn:MAPE}
+\begin{align}
+    MAPE &= \frac{100}{N} \sum_{n=1}^N \frac{|x_n-y_n|}{y_n} \label{eqn:MAPE basic}\\
+    &\Rightarrow \frac{100}{N} \sum_{n=1}^N \left| \frac{x_n-y_n}{y_n} - \frac{MPE}{100} \right| \label{eqn:MAPE w/correction}
+\end{align}
+\end{subequations}

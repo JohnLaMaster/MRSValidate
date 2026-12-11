@@ -1,0 +1,403 @@
+\subsection{Information-Standardized Failure Mode Analysis}
+\label{sec:Analy&Visual:subsec:infoStand}
+The \mSNR-dependent analysis above and the error metrics introduced in Section~\ref{sec:eval metrics} quantify the discrepancy between the estimated and ground-truth metabolite concentrations thereby providing a direct characterization of model performance. However, the magnitude of an observed error cannot by itself indicate whether that error arises because the underlying spectral estimation problem is intrinsically difficult or because the estimator introduces additional error. This distinction is particularly relevant in \MRS, where the precision with which individual metabolite concentrations can be estimated depends strongly on acquisition and spectral properties such as \SNR, metabolite concentration, linewidth, frequency offsets, and spectral overlap.
+
+To address this limitation, an information-standardized characterization framework is introduced here. Rather than normalizing prediction errors according to metabolite magnitude or signal power alone, the proposed analysis compares the empirical behavior of the \DL estimator with an information-based reference derived from the known synthetic signal-generation model. This provides a means of evaluating model performance relative to the amount of information theoretically available for estimating the underlying parameters under a given set of simulated acquisition and spectral conditions.
+
+The purpose of this analysis is therefore not to replace conventional error metrics, but to complement them by addressing a different question: "Are the observed errors commensurate with the intrinsic difficulty of the estimation problem, or does the \DL estimator introduce additional bias or variability under particular conditions?" By systematically examining this relationship across different spectral regimes, the framework can be used to identify conditions under which quantitative estimates remain reliable as well as regimes in which model performance begins to degrade.
+
+\subsubsection{Motivation and Scope}
+\label{sec:Analy&Visual:subsec:infoStand:subsubsec:}
+The difficulty of metabolite quantification is not uniform across spectra or metabolites. Even for the same underlying estimation method, the achievable precision depends on the information contained in the measured signal. A low-concentration metabolite with substantial spectral overlap may, for example, be intrinsically more difficult to estimate than an isolated metabolite with high signal amplitude. Consequently, identical absolute errors can have substantially different interpretations depending on the underlying spectral conditions.
+
+This issue cannot be fully addressed through concen\-tration-based or signal-based error normalization. Such approaches characterize the magnitude of the prediction error relative to a selected scalar property but do not account for the joint effects of noise, spectral overlap, linewidth, parameter interactions, and covariance between metabolite estimates. An information-based reference provides a more general framework because these factors influence the sensitivity of the measured spectrum to changes in the parameters being estimated.
+
+For synthetic data, the underlying signal model and ground-truth parameters are known. This makes it possible to calculate the Fisher information associated with each simulated condition and, from it, a Cram\'{e}r–-Rao lower bound (\CRLB) reference describing the parameter-estimation precision supported by the assumed signal and noise model. In the present framework, the \CRLB is therefore used as a characterization of the information available in the parameter-estimation problem, against which the empirical behavior of the \DL estimator can be compared.
+
+Importantly, this does not imply that the \DL estimator itself is assumed to satisfy the classical conditions underlying the \CRLB. A trained neural network may be biased and may exploit prior information learned from the training distribution. The \CRLB should therefore not be interpreted here as an uncertainty estimate of the network predictions or as a strict lower bound that the empirical variance of the \DL estimator must necessarily satisfy. Instead, it serves as an information-based reference that permits performance to be interpreted in relation to the intrinsic difficulty of each simulated estimation condition.
+
+This distinction allows two qualitatively different situations to be separated. If the uncertainty predicted by the information-based (\CRLB-derived) reference and the empirical variability of the \DL estimator increase together as the estimation problem becomes more difficult, the deterioration in performance may largely reflect a reduction in the information available in the spectrum. In contrast, if the empirical bias or variability of the \DL estimator increases disproportionately relative to the information-based reference, this may indicate a model-specific failure regime. The principal objective of the analysis is therefore not to obtain a single normalized performance score, but to characterize how estimator behavior changes as the underlying estimation problem becomes progressively more challenging.
+
+\subsubsection{Fisher Information and CRLB Reference}
+\label{sec:Analy&Visual:subsec:infoStand:subsubsec:fisher reference}
+Consider a synthetic spectrum generated according to:
+\begin{equation}
+\begin{aligned}
+    \mathbf{x}=f(\boldsymbol{\theta})+\boldsymbol{\epsilon}\textnormal{, where }&\boldsymbol{\epsilon}=\epsilon_R+i\epsilon_I\textnormal{ and } \\ &\epsilon_R, \epsilon_I \sim \mathcal{N}(0,\boldsymbol{\Sigma}),%(0,\sigma^2),
+\end{aligned}
+\end{equation}
+where $\mathbf{x}$ denotes the observed spectral data, $f(\boldsymbol{\theta})$ represents the signal-generation model parameterized by $\boldsymbol{\theta}$ with the real and imaginary components concatenated, and $\boldsymbol{\epsilon}$ denotes additive noise with covariance matrix $\boldsymbol{\Sigma}$. The parameter vector contains the metabolite concentrations of interest together with additional spectral or nuisance parameters included in the generative model. %\todo[inline]{The formulation below assumes a real-valued representation of the observed data, such as concatenated real and imaginary components. If the spectra are represented directly as complex-valued vectors, the corresponding complex-valued Fisher information formulation should be used.} \todo[inline]{Does it make more sense to concatenate the real/imag to calculate real-valued CRLBs or to calculate complex-valued CRLBs and take the absolute value?} 
+Assuming independent noise with constant variance $\sigma^2$, the noise covariance matrix is $\boldsymbol{\Sigma} = \sigma^2\mathbf{I}$. 
+
+However, if zero-filling is used in the synthetic data to match an \textit{in vivo} protocol and the Fisher information is evaluated in the resulting frequency-domain representation, the noise samples are no longer statistically independent because the additional spectral points are derived from the same finite set of noisy time-domain samples. In this case, $\boldsymbol{\Sigma}$ is generally non-diagonal and should account for the covariance induced by zero-filling and Fourier transformation rather than being represented simply as $\sigma^2\mathbf{I}$. This situation is particularly relevant to the commonly used first $2\times$ zero-fill of complex half-echo \MRS data, which transfers the independent information in the imaginary spectrum into the real spectrum such that the two become a Hilbert pair. 
+Accordingly, if the Fisher information is evaluated after this transformation, a nonredundant representation should be used. For example, the $2\times$ zero-filled real spectrum may be analyzed using its propagated covariance structure. Concatenating both the real and imaginary components after the zero-fill would retain redundant information and may produce a singular covariance representation. Alternatively, the Fisher information can be evaluated before zero-filling using the concatenated real and imaginary components of the original complex data, for which the independent-noise covariance remains diagonal under the assumptions above. 
+
+
+For a differentiable signal model, the local sensitivity of the measured spectrum to changes in the parameters is described by the Jacobian:
+\begin{equation}
+    \mathbf{J} = \frac{\partial \tilde{f}(\boldsymbol{\theta})}{\partial \boldsymbol{\theta}}\textnormal{ where }
+    \tilde{f}(\theta) =
+    \begin{bmatrix}
+        \textnormal{Re} \{f(\boldsymbol{\theta})\} \\
+        \textnormal{Im} \{f(\boldsymbol{\theta})\}
+    \end{bmatrix}
+    % \textnormal{ or } \tilde{f}(\theta) = \textnormal{Re} \{f(\boldsymbol{\theta})\}
+    .
+\end{equation}
+
+Under the assumed noise model, the corresponding Fisher information matrix can be expressed as:
+\begin{equation}
+    \mathbf{F} = \mathbf{J}^{\mathsf T} \boldsymbol{\Sigma}^{-1} \mathbf{J}.
+\end{equation}
+
+The Fisher information matrix describes how strong\-ly the observed data constrain the parameters of the signal model. Parameters that produce clearly distinguishable changes in the spectrum contribute greater information, whereas weak signals, increased noise, broad linewidths, or substantial spectral overlap can reduce identifiability and introduce strong dependencies between parameter estimates.
+
+The corresponding covariance lower-bound matrix is obtained from the inverse Fisher information matrix, provided that $\mathbf{F}$ is nonsingular,
+\begin{equation}
+    \mathbf{C}_{\mathrm{CRLB}} = \mathbf{F}^{-1},
+\end{equation}
+with the relevant metabolite-concentration elements, or covariance block, extracted for subsequent analyses. The diagonal elements provide metabolite-specific variance references,
+\begin{equation}\label{eqn:sigma crlb}
+    \sigma_{\mathrm{CRLB},m}^{2} = \left[\mathbf{C}_{\mathrm{CRLB}}\right]_{mm},
+\end{equation}
+while the off-diagonal elements describe the covariance structure predicted by the signal model. The latter is particularly important for metabolites with overlapping spectral contributions, for which estimation errors cannot necessarily be interpreted independently.
+
+Within this work, $\mathbf{C}_{\mathrm{CRLB}}$ is used exclusively as a reference derived from the known synthetic generative model. It characterizes the information available for estimating metabolite concentrations under the assumed spectral model, acquisition conditions, and noise statistics. It does not represent predictive uncertainty produced by the \DL model itself. The empirical behavior of the \DL estimator is instead determined independently through repeated noisy realizations, allowing its bias and variance to be compared with this information-based reference in the analyses described below.
+
+\subsubsection{Univariate Information-Standardized Error Analysis}
+\label{sec:Analy&Visual:subsec:infoStand:subsubsec:}
+The univariate analysis compares the empirical variability of the \DL estimator with the metabolite-specific precision reference derived from the Fisher information. The comparison is performed using repeated noisy realizations of the same underlying synthetic spectrum. Because the ground-truth parameters remain fixed across these realizations, the resulting variability in the network predictions provides an empirical measure of the estimator's sensitivity to noise under a given spectral condition.
+
+For metabolite $m$, let $\hat{c}_{m,k}$ denote the concentration estimated from realization $k$, with $k=1,\ldots,K$, and let $\overline{\hat{c}}_m$ denote the mean prediction across realizations. The empirical variance of the \DL estimator is estimated as:
+\begin{equation}
+    \hat{\sigma}_{\DL,m}^{2} = \frac{1}{K-1}\sum_{k=1}^{K}\left(\hat{c}_{m,k} - \overline{\hat{c}}_m \right)^{2}.
+\end{equation}
+
+The corresponding standard deviation is then:
+\begin{equation}
+    \hat{\sigma}_{\DL,m} = \sqrt{\hat{\sigma}_{\DL,m}^{2}}.
+\end{equation}
+
+For the same underlying parameter setting and acquisition condition, the metabolite-specific \CRLB reference is obtained from the corresponding diagonal element of the covariance lower-bound matrix, Eqn.~\ref{eqn:sigma crlb}, and
+\begin{equation}
+    \sigma_{\CRLB,m} = \sqrt{\left[\mathbf{C}_{\CRLB}\right]_{mm}}.
+\end{equation}
+
+A descriptive information-standardized variability ratio can then be defined as:
+\begin{equation}
+    R_m = \frac{\hat{\sigma}_{\DL,m}}{\sigma_{\CRLB,m}}.
+\end{equation}
+
+This ratio expresses the empirical variability of the \DL estimator relative to the precision reference associated with the information available in the synthetic spectrum. Values of $R_m$ greater than one indicate that the empirical variability of the \DL estimates exceeds the corresponding \CRLB reference. Increasing values therefore indicate progressively greater loss of precision relative to the information content of the estimation problem.
+
+The ratio should not, however, be interpreted as a formal measure of statistical efficiency. In particular, the classical interpretation of the \CRLB assumes an unbiased estimator satisfying the relevant regularity conditions, whereas the \DL estimator may be biased and may incorporate information learned from the training distribution as a prior. Consequently, $R_m$ is used here as a descriptive characterization quantity rather than as evidence that the network does or does not attain a theoretical efficiency bound.
+
+More importantly, the interpretation of $R_m$ should focus on how it changes across controlled experimental conditions rather than on its value in isolation. Consider, for example, a progressive reduction in \SNR. If both $\sigma_{\CRLB,m}$ and $\hat{\sigma}_{\DL,m}$ increase at similar rates, the increasing uncertainty is consistent with an estimation problem that is becoming intrinsically more difficult. If $\hat{\sigma}_{\DL,m}$ instead increases substantially faster than $\sigma_{\CRLB,m}$, this suggests that the estimator is losing precision beyond the deterioration expected from the reduced information available in the spectrum.
+
+The same analysis can be performed as a function of metabolite concentration, linewidth, spectral overlap, frequency offset, and other controlled parameters of the synthetic signal model. The resulting characterization therefore provides a means of distinguishing conditions that are difficult because the data contain limited information from conditions under which the \DL estimator itself exhibits disproportionate degradation. Cases for which $R_m$ is smaller than one require a separate interpretation and are considered in Section~5.6.7.
+
+\subsubsection{Multivariate Information-Standardized Error Analysis}
+\label{sec:Analy&Visual:subsec:infoStand:subsubsec:}
+Metabolite-wise comparisons provide an intuitive characterization of estimator performance, but they do not account for dependencies between metabolite estimates. This limitation is particularly relevant when spectral contributions overlap. Under such conditions, several combinations of metabolite concentrations may produce similar changes in the measured spectrum, leading to correlated parameter uncertainty.
+
+The off-diagonal elements of $\mathbf{C}_{\CRLB}$ encode this covariance structure. Consequently, the full covariance matrix can be used to characterize the joint prediction error relative to the information geometry of the corresponding estimation problem.
+
+For a vector containing the estimated metabolite concentrations,
+\begin{equation}
+    \hat{\mathbf{c}} = 
+    \begin{bmatrix}
+        \hat{c}_1 &
+        \hat{c}_2 &
+        \cdots &
+        \hat{c}_M
+    \end{bmatrix}^{\mathsf{T}},
+\end{equation}
+and the corresponding ground-truth concentration vector,
+\begin{equation}
+    \mathbf{c} = 
+    \begin{bmatrix}
+        c_1 &
+        c_2 &
+        \cdots &
+        c_M
+    \end{bmatrix}^{\mathsf{T}},
+\end{equation}
+the joint error vector is:
+\begin{equation}
+    \mathbf{e} = \hat{\mathbf{c}} - \mathbf{c}.
+\end{equation}
+
+An information-standardized squared error can then be defined as:
+\begin{equation}
+    D^{2} = \mathbf{e}^{\mathsf{T}}\mathbf{C}_{\CRLB}^{-1}\mathbf{e}.
+\end{equation}
+
+This quantity weights the observed error according to the covariance structure implied by the synthetic signal model. Errors occurring along parameter combinations that are well constrained by the spectrum contribute more strongly than equivalent Euclidean errors occurring along poorly identifiable directions. Conversely, correlated errors along metabolite combinations that are intrinsically difficult to distinguish are interpreted in the context of that reduced identifiability.
+
+The multivariate formulation therefore addresses a different question from independent metabolite-wise error analysis. Rather than asking only how large the error is for each metabolite, it asks whether the joint pattern of concentration errors is large relative to the information structure of the estimation problem.
+
+This distinction is important for spectrally overlapping metabolites. An apparent error in one metabolite may be coupled to an opposing error in another because the two signals are difficult to distinguish under the particular spectral condition. Treating the two deviations independently ignores this interaction. The covariance-aware formulation instead evaluates the resulting error vector jointly and therefore provides a more appropriate characterization of coupled estimation errors.
+
+As with the univariate variance ratio, $D^{2}$ is interpreted as a descriptive information-standardized measure of how large the joint concentration error is relative to the covariance structure implied by the information available in the synthetic spectrum. Its interpretation does not require assuming that the \DL estimator is unbiased or that its errors follow the probability distribution implied by the classical \CRLB framework. The primary objective is to determine how the magnitude and direction of joint errors change as the information structure of the estimation problem becomes progressively less favorable.
+
+\subsubsection{Monte Carlo Characterization of Failure Modes}
+\label{sec:Analy&Visual:subsec:infoStand:subsubsec:MC}
+% The information-standardized framework is most informative when combined with controlled \MC experiments. Rather than evaluating only a heterogeneous collection of independently generated spectra, repeated noisy realizations can be generated for fixed ground-truth parameter settings. This separates variability caused by noise from changes in the underlying metabolite concentrations or other spectral parameters.
+
+% For a fixed parameter vector $\boldsymbol{\theta}_j$, realization $k$ can be generated as:
+% \begin{equation}
+%     \mathbf{x}_{j,k} = f\left(\boldsymbol{\theta}_j\right) + \boldsymbol{\epsilon}_{j,k},
+% \end{equation}
+% where the underlying signal parameters remain constant across realizations and only the noise realization changes. The \DL estimator is subsequently applied to each realization,
+% \begin{equation}
+%     \hat{\mathbf{c}}_{j,k} = g_{\DL}\left(\mathbf{x}_{j,k}\right),
+% \end{equation}
+% where $g_{\DL}$ denotes the trained concentration estimator.
+
+% Repeating this procedure $K$ times for each experimental condition provides an empirical distribution of predictions from which bias, variance, and total prediction error can be estimated. The same procedure can then be repeated while systematically modifying properties that affect the difficulty of the estimation problem.
+
+% Relevant controlled factors include:
+% \begin{itemize}
+% \item \SNR,
+% \item metabolite concentration,
+% \item linewidth,
+% \item spectral overlap,
+% \item frequency offset,
+% \item relaxation-related signal changes, and
+% \item other nuisance parameters represented by the synthetic generative model.
+% \end{itemize}
+
+% These factors may be varied individually while the remaining parameters are held constant, or jointly using an appropriate factorial or multidimensional experimental design. The first approach facilitates direct interpretation of individual effects, whereas the second allows interactions between sources of spectral difficulty to be examined.
+
+% For each metabolite and condition, the \MC predictions provide estimates of the mean prediction,
+% \begin{equation}
+%     \overline{\hat{c}}_{m} = \frac{1}{K}\sum_{k=1}^{K}\hat{c}_{m,k},
+% \end{equation}
+% the empirical bias,
+% \begin{equation}
+%     \widehat{\textnormal{Bias}}_m = \overline{\hat{c}}_{m}c_m,
+% \end{equation}
+% and the empirical variance,
+% \begin{equation}
+%     \hat{\sigma}_{\DL,m}^{2} = \frac{1}{K-1}\sum_{k=1}^{K}\left(\hat{c}_{m,k}\overline{\hat{c}}_{m}\right)^{2}.
+% \end{equation}
+
+% The corresponding \RMSE can be estimated as:
+% \begin{equation}
+%     \widehat{\RMSE}_m = \sqrt{\frac{1}{K}\sum_{k=1}^{K}\left(\hat{c}_{m,k}c_m\right)^{2}}.
+% \end{equation}
+
+% The purpose of the \MC analysis is not merely to obtain more stable estimates of global model performance. Its primary role is to identify failure regimes. Bias, empirical variance, \RMSE, the univariate information-standardized ratio $R_m$, and the multivariate quantity $D^{2}$ can be examined as functions of the controlled experimental variables.
+
+% This makes it possible to determine whether performance deteriorates gradually as spectral information decreases or whether particular conditions produce disproportionately large changes in estimator behavior. For example, decreasing \SNR may initially increase both the \CRLB reference and the empirical \DL variance in parallel. Below a particular range of \SNR, however, the empirical variance or bias may begin to increase substantially faster. Such behavior would indicate a transition from an intrinsically difficult estimation regime to a regime in which model-specific degradation becomes increasingly important.
+
+% The characterization should therefore emphasize response curves, transition regions, and combinations of experimental conditions associated with substantial changes in estimator behavior rather than reducing performance to a single aggregate value. In this way, the \MC experiments provide an empirical map between acquisition and spectral conditions and the reliability of the resulting quantitative estimates.
+
+% The resulting failure-mode characterization is particularly relevant for translation beyond the synthetic evaluation setting. A model may achieve low aggregate error while still exhibiting severe degradation within specific regions of the parameter space. Identifying such regions explicitly provides a foundation for defining operating regimes, developing quality-control criteria, and determining conditions under which model outputs should be interpreted with greater caution.
+
+The information-standardized framework is most informative when combined with controlled Monte Carlo (\MC) experiments. Because \DL model performance may exhibit parameter-dependent bias and heteroscedastic error variance across the parameter space, the \MC analysis should preserve both inter-condition and intra-condition variation. A hierarchical design can therefore be used in which an outer sampling procedure generates multiple underlying parameter configurations and an inner \MC procedure generates repeated noise realizations for each fixed configuration. This design separates variation attributable to measurement noise from systematic changes in estimator behavior across the parameter space.
+
+Let $j=1,\ldots,J$ index the underlying synthetic parameter configurations. Each parameter vector is sampled from the prescribed simulation distribution:
+\begin{equation}
+    \boldsymbol{\theta}_j \sim p_{\mathrm{sim}}(\boldsymbol{\theta}).
+\end{equation}
+
+In the present framework, the simulation parameters are sampled from predefined uniform distributions over their respective characterization ranges. Each $\boldsymbol{\theta}_j$ therefore represents one location within the parameter space to be characterized rather than one realization from an assumed clinical population distribution.
+
+For a fixed parameter vector $\boldsymbol{\theta}_j$, realization $k$ can be generated as:
+\begin{equation}
+\mathbf{x}_{j,k} = f\left(\boldsymbol{\theta}_{j}\right) + \boldsymbol{\epsilon}_{j,k}.
+\end{equation}
+where the underlying signal parameters remain constant across realizations and only the noise realization $\boldsymbol{\epsilon}_{j,k}$ changes. All parameters defining experimental condition $j$, including the nominal \SNR, are held constant across the $K$ inner realizations. Consequently, $\boldsymbol{\epsilon}_{j,k}$ is repeatedly sampled from the same condition-specific noise distribution,
+\begin{equation}
+    \boldsymbol{\epsilon}_{j,k} \sim \mathcal{N}\left(\mathbf{0},\boldsymbol{\Sigma}_j\right),
+\end{equation}
+where only the random noise realization changes with $k$.
+
+The \DL estimator is subsequently applied to each realization,
+\begin{equation}
+    \hat{\mathbf{c}}_{j,k} = g_{\DL}\left(\mathbf{x}_{j,k}\right),
+\end{equation}
+where $g_{\DL}$ denotes the trained concentration estimator.
+
+Repeating this procedure $K$ times for each experimental condition provides an empirical distribution of predictions from which bias, variance, and total prediction error can be estimated. The procedure is then repeated across the $J$ sampled parameter configurations, producing condition-specific estimates of bias, variance, and total prediction error throughout the simulation parameter space. Relevant controlled factors include:
+\begin{itemize}
+\item \SNR,
+\item metabolite concentration,
+\item linewidth,
+% \item spectral overlap,
+\item frequency offset,
+\item relaxation-related signal changes, and
+\item other nuisance parameters represented by the synthetic generative model.
+\end{itemize}
+Spectral overlap has been emphasized as a key factor but is noticeably absent from that list because it is not an independent variable, rather it depends upon the metabolite basis functions, their corresponding linewidths, and their individual frequency shifts. The degree of spectral overlap is determined by the basis functions, linewidth, and the moiety- and metabolite-level frequency shifts. Because these factors may jointly influence estimator performance, the primary characterization should retain their simultaneous variation rather than requiring one parameter to be varied while all others are fixed. Marginal analyses may subsequently be used to characterize the dependence of model behavior on individual parameters, while selected multidimensional analyses can be used to examine interactions between parameters when scientifically relevant.
+
+For each metabolite and condition, the \MC predictions provide estimates of the mean prediction,
+\begin{equation}
+    \overline{\hat{c}}_{m,j} = \frac{1}{K}\sum_{k=1}^{K}\hat{c}_{m,j,k},
+\end{equation}
+the empirical bias,
+\begin{equation}
+    \widehat{\textnormal{Bias}}_{m,j} = \overline{\hat{c}}_{m,j} - c_{m,j},
+\end{equation}
+and the empirical variance,
+\begin{equation}
+    \hat{\sigma}_{\DL,m,j}^{2} = \frac{1}{K-1}\sum_{k=1}^{K}\left(\hat{c}_{m,j,k} - \overline{\hat{c}}_{m,j}\right)^{2}.
+\end{equation}
+The corresponding \RMSE can then be estimated as:
+\begin{equation}
+    \widehat{RMSE}_{m,j} = \sqrt{\frac{1}{K}\sum_{k=1}^{K}\left(\hat{c}_{m,j,k} - c_{m,j}\right)^{2}}.
+\end{equation}
+\noindent The two estimators use different normalizations: $\hat{\sigma}_{\DL,m,j}^{2}$ is the unbiased sample variance with the factor $1/(K-1)$, whereas $\widehat{RMSE}_{m,j}$ averages over all $K$ realizations. The empirical decomposition therefore holds exactly in the form:
+\begin{equation}
+    \widehat{RMSE}_{m,j}^{2} = \widehat{\textnormal{Bias}}_{m,j}^{2} + \frac{K-1}{K}\,\hat{\sigma}_{\DL,m,j}^{2},
+\end{equation}
+and only approximately with $\hat{\sigma}_{\DL,m,j}^{2}$ itself. The unbiased form is retained because $\hat{\sigma}_{\DL,m,j}$ is compared with the \CRLB reference (Section~\ref{sec:Analy&Visual:subsec:infoStand:subsubsec:subcrlb var}): normalizing by $K$ would underestimate the variance by the factor $(K-1)/K$ and bias $R_{m,j}$ and $\Delta V_{m,j}$ toward apparent sub-\CRLB precision. The difference amounts to a fraction $1/K$ of the variance, which is small compared with the sampling uncertainty of $\hat{\sigma}_{\DL,m,j}^{2}$ itself, approximately $\sqrt{2/(K-1)}$ in relative terms for approximately normally distributed predictions (e.g., $1\,\%$ against $14\,\%$ for $K = 100$), and it is therefore negligible for the numbers of realizations used in \MC experiments.
+
+The additional index $j$ is essential because these quantities are estimated conditionally at each location in the parameter space. The resulting characterization therefore treats bias, variance, and total error as functions of the underlying simulation parameters:
+\begin{subequations}
+\begin{align}
+    \textnormal{Bias}_m &= \textnormal{Bias}_m(\boldsymbol{\theta}), \\ \sigma_{DL,m}^{2} &= \sigma_{DL,m}^{2}(\boldsymbol{\theta}), \\ {RMSE}_m &= {RMSE}_m(\boldsymbol{\theta}).
+\end{align}
+\end{subequations}
+
+This conditional formulation is particularly important when the estimator exhibits heteroscedastic error variance. Pooling all predictions across heterogeneous parameter configurations before estimating variance would conflate intra-condition noise sensitivity with inter-condition differences in systematic error. By the law of total variance \cite{Casella2002}, % Theorem 4.4.7 from Casella et al.
+\begin{equation}
+\textnormal{Var}(e_m) = \textnormal{E}_{\boldsymbol{\theta}}\left[\textnormal{Var}(e_m\mid\boldsymbol{\theta})\right] + \textnormal{Var}_{\boldsymbol{\theta}}\left(\textnormal{E}[e_m\mid\boldsymbol{\theta}]\right),
+\end{equation}
+where the first term represents the average conditional error variance and the second represents variation in conditional bias across the parameter space. A variance calculated after pooling all spectra would therefore not provide a direct estimate of noise-related precision.
+
+The information-standardized quantities should likewise be calculated separately for each parameter configuration. For metabolite $m$ and condition $j$, the corresponding \CRLB variance reference is:
+\begin{equation}
+    \sigma_{\CRLB,m,j}^{2} = \left[\mathbf{C}_{\CRLB}(\boldsymbol{\theta}_j)\right]_{mm},
+\end{equation}
+from which the condition-specific variability ratio ($R_{m,j}$) and excess variance ($\Delta V_{m,j}$) are obtained as:
+\begin{equation}\label{eqn:variability ratio}
+    R_{m,j} = \frac{\hat{\sigma}_{\DL,m,j}}{\sigma_{\CRLB,m,j}},
+\end{equation}
+and
+\begin{equation}
+    \Delta V_{m,j} = \hat{\sigma}_{\DL,m,j}^{2} - \sigma_{\CRLB,m,j}^{2}.
+\end{equation}
+
+The purpose of the \MC analysis is not merely to obtain more stable estimates of global model performance. Its primary role is to identify failure regimes. Bias, empirical variance, \RMSE, the univariate information-standardized ratio $R_{m,j}$, and the multivariate quantity $D^{2}$ can be examined as functions of the controlled experimental variables. For the multivariate analysis, the distribution of $D^{2}$ across repeated noise realizations should be summarized within each condition before comparisons across parameter configurations are made. 
+% Condition-level results should therefore constitute the primary analysis \todo[inline]{dataset -- Why did I include this?}. 
+Each simulated parameter condition should therefore constitute the primary unit of analysis for characterization across the parameter space, with metrics first estimated or summarized over repeated noise realizations within that condition. 
+For each $\boldsymbol{\theta}_j$, the simulation parameters and corresponding estimates of bias, empirical variance, \RMSE, $\sigma_{\CRLB,m,j}$, $R_{m,j}$, and $\Delta V_{m,j}$ are retained before any aggregation across conditions is performed.
+
+These condition-specific results can subsequently be summarized across the parameter space. Marginal summaries can characterize the distribution of performance over the prescribed simulation domain, while stratified analyses or smooth response functions can characterize how individual metrics vary with parameters such as \SNR, concentration, or linewidth. Because parameter interactions may produce localized failure modes that are obscured by one-dimensional marginalization, selected two-dimensional or multivariate analyses should additionally be considered for combinations of parameters with plausible physical or spectral interactions.
+
+The use of uniform sampling distributions is advantageous for this characterization objective because it provides broad coverage of the predefined operating range without concentrating samples around a particular region of the parameter space. Simple summaries across $j$ therefore describe performance with respect to the uniformly sampled characterization distribution. They should not, however, be interpreted as estimates of expected performance in an \textit{in vivo} or clinical population unless the simulated parameter distribution is representative of that population. Using the recommendations from Sec.~\ref{sec:dataModel:subsec:curation:subsubsec:OOD} means that the ranges sampled by these uniform distributions should encompass the target \textit{in vivo} populations, but they are not representative of those populations.
+
+These analyses make it possible to determine whether performance deteriorates gradually as spectral information decreases or whether particular conditions produce disproportionately large changes in estimator behavior. For example, decreasing \SNR may initially increase both the \CRLB reference and the empirical \DL variance in parallel. Below a particular range of \SNR, however, the empirical variance, or bias, may begin to increase substantially faster. Such behavior would suggest a transition from an intrinsically difficult estimation regime to a regime in which model-specific degradation becomes increasingly important.
+
+The characterization should therefore emphasize response curves, transition regions, and combinations of experimental conditions associated with substantial changes in estimator behavior rather than reducing performance to a single aggregate value. In this way, the \MC experiments provide an empirical map between acquisition and spectral conditions and the reliability of the resulting quantitative estimates.
+
+The resulting failure-mode characterization is particularly relevant for translation beyond the synthetic evaluation setting. A model may achieve low aggregate error while still exhibiting severe degradation within specific regions of the parameter space. Identifying such regions explicitly provides a foundation for defining operating regimes, developing quality-control criteria, and determining conditions under which model outputs should be interpreted with greater caution.
+
+% \todo[inline]{I think I need to go deeper into the response curves, transition regions, and combinations of experimental conditions part. How should they be visualized and quantified? Is quantifying things here important or is it better to make plots and determine these boundaries qualitatively? Plotting which combinations of variable marginalizations (2D, 3+D) illustrate meaningful information? These are emphasized in other parts of the paper, but not here. At least not so far.}
+
+\subsubsection{Bias and Excess Variance}
+\label{sec:Analy&Visual:subsec:infoStand:subsubsec:bias}
+Variance alone is insufficient to characterize the behavior of a \DL estimator. A model may produce highly consistent predictions across repeated noise realizations while systematically estimating concentrations above or below their ground-truth values. Conversely, an estimator may be approximately unbiased while exhibiting substantial variability. Bias and variance should therefore be evaluated separately.
+
+For metabolite $m$ and parameter condition $j$, the estimator bias at a fixed ground-truth condition is defined as:
+\begin{equation}
+    \textnormal{Bias}_{m,j} = \textnormal{E}\left[\hat{c}_{m,j}\right] - c_{m,j}.
+\end{equation}
+
+In the \MC experiment, this quantity is estimated from the average prediction across repeated realizations,
+\begin{equation}
+        \widehat{\textnormal{Bias}}_{m,j} = \overline{\hat{c}}_{m,j} - c_{m,j}.
+\end{equation}
+
+The corresponding empirical \DL variance is:
+\begin{equation}
+    \sigma_{\DL,m,j}^{2} = \textnormal{Var}\left(\hat{c}_{m,j}\right),
+\end{equation}
+with the sample estimate obtained from the repeated realizations described in Section~\ref{sec:Analy&Visual:subsec:infoStand:subsubsec:MC}.
+
+These two quantities characterize qualitatively different failure modes. Large bias indicates a systematic displacement of the predictions from the ground truth, whereas large variance indicates sensitivity of the predictions to different realizations of the measurement noise. An estimator can therefore be stable but biased, variable but approximately unbiased, or both biased and variable.
+
+Their combined contribution to total squared prediction error is described by the standard bias-variance decomposition:
+\begin{equation}
+    \MSE_{m,j} = \textnormal{Bias}_{m,j}^{2} + \sigma_{\DL,m,j}^{2},
+\end{equation}
+for a fixed ground-truth parameter setting, where the expectation is taken over repeated noise realizations.
+
+The information-based reference can then be used to determine whether the empirical variance is elevated relative to the precision supported by the parameter-estimation problem. One direct measure of excess variance is:
+\begin{equation}
+    \Delta V_{m,j} = \sigma_{\DL,m,j}^{2} - \sigma_{\CRLB,m,j}^{2}.
+\end{equation}
+Positive values of $\Delta V_m$ indicate empirical variability above the corresponding \CRLB variance reference. The same comparison is expressed in relative form through the squared variance ratio,
+\begin{equation}
+    R_{m,j}^{2} = \frac{\sigma_{\DL,m,j}^{2}}{\sigma_{\CRLB,m,j}^{2}}.
+\end{equation}
+
+These comparisons should be interpreted alongside the estimator bias. A low empirical variance relative to the \CRLB reference does not necessarily indicate superior estimation if the predictions exhibit substantial systematic bias. Similarly, a large \RMSE may arise predominantly from bias, predominantly from variance, or from both.
+
+The combined analysis therefore separates three conceptually different components of model behavior: the intrinsic precision limitations represented by the information-based reference, systematic errors introduced by the estimator, and %additional random variability introduced by the estimator. 
+empirical variability of the estimator beyond the information-based reference. 
+Tracking these components across the controlled \MC experiments enables different modes of degradation to be distinguished rather than collapsing them into a single error statistic.
+
+\subsubsection{Interpreting Sub-\CRLB \DL Variance}
+\label{sec:Analy&Visual:subsec:infoStand:subsubsec:subcrlb var}
+Because the \CRLB is used as a reference rather than as a strict bound on the learned estimator, cases in which the empirical \DL variance falls below the corresponding \CRLB reference should be expected to require careful interpretation. Such observations are defined by:
+\begin{equation}
+    \sigma_{\DL,m}^2 < \sigma_{\CRLB,m}^2,
+\end{equation}
+or, equivalently,
+\begin{equation}
+    R_m^2 < 1.
+\end{equation}
+
+These cases should not be described as violations of the \CRLB. The classical \CRLB establishes a lower variance bound under a specific set of assumptions, including the relevant conditions concerning estimator bias and the statistical model used to derive the Fisher information. A learned estimator is not guaranteed to satisfy those assumptions. In particular, a \DL estimator may trade variance for bias. A network can produce predictions that vary less across repeated noisy realizations because its outputs are constrained toward relationships learned from the training distribution. Reduced empirical variance therefore does not necessarily imply improved estimation accuracy. The corresponding bias must be examined simultaneously.
+
+Learned prior information provides a second important consideration. The \DL model is trained on a distribution of spectra and parameter combinations and can therefore exploit statistical structure that is not represented by a conventional local Fisher information calculation for an individual spectrum. The information available to the trained estimator is consequently not necessarily identical to the information represented by the synthetic \CRLB reference.
+
+A further consideration is the scope of the reference model itself. The Fisher information describes parameter sensitivity under the specific generative model, noise assumptions, and parameterization used for its calculation. Differences between this reference formulation and the behavior of the learned estimator may therefore contribute to apparent sub-\CRLB variance.
+
+For these reasons, sub-\CRLB observations should be treated as diagnostic cases rather than removed or interpreted as evidence that either the \DL estimator or the \CRLB calculation is invalid. Their frequency can be reported for each metabolite and across experimental conditions. For $J$ evaluated conditions, the fraction of sub-\CRLB cases for metabolite $m$ may be summarized as:
+\begin{equation}
+    p_{\mathrm{sub},m} = \frac{1}{J}\sum_{j=1}^{J}\mathbf{1}\left\{\sigma_{\DL,m,j} < \sigma_{\CRLB,m,j} \right\},
+\end{equation}
+where $\mathbf{1}\{\cdot\}$ denotes the indicator function.
+
+More importantly, these observations should be examined jointly with bias and total error. Sub-\CRLB variance accompanied by low bias and low total error represents a different estimator regime from sub-\CRLB variance accompanied by substantial systematic bias. Reporting these quantities together prevents low empirical variance from being interpreted in isolation as evidence of superior estimator performance.
+
+Taken together, the univariate and multivariate information-standardized analyses, the controlled \MC experiments, and the decomposition of bias and variance provide complementary views of model behavior. The objective is not to establish that the \DL estimator obeys or attains a classical \CRLB. Rather, the \CRLB provides an information-based reference that makes it possible to determine whether changes in model performance broadly follow changes in the intrinsic difficulty of the parameter-estimation problem or whether specific acquisition and spectral conditions produce additional model-specific degradation. This distinction provides a basis for identifying reliable operating regimes and characterizing known failure modes before application to more complex or clinically representative data.
+
+\subsubsection{Visualization}
+\label{sec:Analy&Visual:subsec:infoStand:subsubsec:visualization}
+The condition-specific quantities obtained from the \MC analysis should be visualized without first collapsing the multidimensional parameter space into a single global summary. Visualization should instead proceed hierarchically from one-dimensional marginal response curves to two-dimensional response surfaces and, where necessary, stratified representations of higher-dimensional interactions. This approach preserves parameter-dependent changes in bias, precision, and information-standardized performance while maintaining interpretable graphical representations.
+
+For each metabolite, one-dimensional marginal response curves can be used to examine the dependence of $\widehat{\textnormal{Bias}}_{m,j}$, $\hat{\sigma}_{\DL,m,j}^{2}$, $\widehat{\RMSE}_{m,j}$, $R_{m,j}$, $\Delta V_{m,j}$, and, where appropriate, a condition-level summary of $D^{2}$ on individual simulation parameters. The remaining simulation parameters can be marginalized over their sampled distributions. %\textcolor{orange}{already stated above: Because the characterization parameters are sampled uniformly over their predefined ranges, these curves summarize performance over the uniformly sampled characterization domain rather than over an assumed \textit{in vivo} population distribution.}
+
+Marginal response curves should display both the central tendency and the variation in performance across the marginalized parameters. A smoothed median or mean response may therefore be accompanied by an interquartile or other quantile interval. Displaying the conditional spread is particularly important because a stable marginal mean may otherwise conceal localized regions of poor performance caused by interactions with other simulation parameters.
+
+The dependence of metabolite-level performance on signal strength should initially be evaluated using both the metabolite spectral \SNR and the metabolite power-based \SNR. %\todo[inline]{This needs to be stated explicitly or tested and a conclusion presented: At present, neither measure should be assumed to provide a universally superior characterization axis. Parallel visualization using both definitions permits their empirical utility to be compared and can establish whether they provide complementary information or whether one can subsequently be omitted without appreciable loss of characterization information.} \textcolor{blue}{At present, neither measure is assumed to provide a universally superior characterization axis. Their empirical utility should therefore be compared directly to determine whether they provide complementary information or whether one can subsequently be omitted without appreciable loss of characterization information.}
+The two definitions characterize signal strength differently and should therefore be retained as complementary characterization axes where they provide distinct information. Their relationships with model performance should be compared directly to determine where the resulting response patterns agree or diverge. One measure need only be omitted if empirical analysis demonstrates that it is effectively redundant for the characterization being performed.
+
+Interactions between simulation parameters should be examined using two-dimensional response surfaces. Heatmaps or contour plots are preferable to perspective-based three-dimensional surfaces because they permit quantitative differences and transition regions to be compared more directly. For a selected pair of parameters, the remaining dimensions are marginalized over their sampled distributions. Particularly informative combinations are expected to include \SNR with metabolite concentration, linewidth, frequency offset, and other factors that plausibly modify spectral identifiability. Both spectral \SNR and power-based \SNR should initially be considered in these analyses.
+
+The selection of parameter pairs should be hypothesis-driven rather than exhaustive. Pairwise visualizations are most informative when the parameters have a plausible physical or spectral interaction. For example, the effect of decreasing \SNR may depend strongly on metabolite concentration or linewidth, whereas other combinations may provide little additional information beyond their corresponding marginal response curves. Exhaustively plotting all possible parameter combinations should therefore be avoided unless exploratory analysis indicates an interaction that warrants further investigation.
+
+Interactions involving three or more parameters should be represented through stratified or faceted two-dimensional response surfaces rather than direct three-dimensional or higher-dimensional plots. For example, an \SNR-by-concentration response surface may be displayed separately for selected linewidth intervals. This preserves the interpretability of the two-dimensional representation while allowing higher-order interactions and localized failure regimes to be identified.
+
+Response curves and surfaces should be examined for gradual deterioration, nonlinear changes in performance, and localized transition regions. Where a predefined and scientifically justified acceptability criterion exists, the corresponding boundary can be superimposed on the response surface and used to define an operating or failure region. For a generic characterization metric $M_m(\boldsymbol{\theta})$ with an upper acceptability threshold $M_{\mathrm{crit}}$, the corresponding failure region may be defined as:
+\begin{equation}
+\mathcal{F}_m = \left\{\boldsymbol{\theta}:M_m(\boldsymbol{\theta}) > M_{\mathrm{crit}}\right\}.
+\end{equation}
+
+The fraction of the sampled characterization domain satisfying this criterion can then be estimated as:
+\begin{equation}
+p_{\mathrm{fail},m} = \frac{1}{J}\sum_{j=1}^{J}\mathbf{1}\left\{M_{m,j} > M_{\mathrm{crit}}\right\}.
+\end{equation}
+
+Because the underlying parameter space is sampled uniformly, $p_{\mathrm{fail},m}$ describes the fraction of the predefined characterization domain associated with the specified failure criterion. It should not be interpreted as the prevalence of model failure in an \textit{in vivo} population unless the sampled parameter distribution is representative of that population.
+
+When no independently justified threshold is available, transition regions should not be converted into arbitrary binary failure boundaries. In such cases, the response should remain continuous and be characterized using the shape and slope of the response curve or surface, together with its conditional spread. Regions of accelerated deterioration may then be identified descriptively without assigning an unsupported clinical or statistical cutoff.
+
+Aggregate summaries should complement rather than replace these visualizations. Central tendency, interquartile ranges, and selected upper quantiles can summarize model behavior across the characterization domain, while the response curves and surfaces identify where those aggregate values arise. Signed bias should be retained when visualizing systematic estimation direction, whereas absolute or squared bias is more appropriate when summarizing the magnitude of bias across heterogeneous conditions.
+
+Taken together, these visualizations provide complementary levels of characterization. One-dimensional marginal curves describe the overall dependence of performance on individual parameters, two-dimensional response surfaces reveal interactions and localized failure regions, stratified surfaces extend these analyses to higher-dimensional effects, and threshold-based summaries quantify the extent of predefined failure regions when defensible criteria are available. The objective is therefore not to reduce the multidimensional characterization to a single visualization or aggregate statistic, but to identify where, how, and under which combinations of acquisition and spectral conditions model performance begins to degrade. 

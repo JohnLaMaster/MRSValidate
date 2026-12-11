@@ -1,0 +1,14 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Overview
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Magnetic resonance spectroscopy presents a set of ill-posed inverse problems that conventional model-based methods address through physics-based modeling, prior knowledge, and regularization; however, challenges remain that are difficult to fully resolve using these approaches alone. Deep learning has emerged as a complementary strategy to mitigate some of these challenges and is increasingly being applied across MRS workflows, including quantification\supercite{}, spectral fitting\supercite{}, denoising\supercite{}, artifact removal\supercite{}, and spectral quality classification\supercite{}. Traditional model-based MRS processing and quantification approaches estimate metabolite concentrations by fitting measured spectra to parameterized representations, whereas deep learning methods can learn data-driven representations that are difficult to encode analytically. van de Sande et al.\supercite{} provides a detailed review of how AI is being used throughout MRS pipelines. 
+
+
+ 
+The need and potential of DL applications, especially considering what cannot be fulfilled by traditional processing and quantification methods (in the MRS field), shape the current development and exploratory trends. The most common current trends include: 1) Accelerating and automating routines for data processing, nuisance signal removal, and spectral fitting; 2) Improving DL fitting models by incorporating physics informed priors; and 3. Fast and automatic quality assessment for MRS data. 
+
+
+Currently, MRS is also trending towards increasingly higher resolution MRSI which means that the amount of data and the number of spectra to be processed are sky-rocketing. %A standard fitting routine, such as FSL-MRS\supercite{Clarke2021}, would take almost 2 hours to process 500 spectra. 
+Most such software packages process data individually, sequentially, and iteratively, exacerbating the processing time demands. MRSI acquisitions commonly acquire thousands of spectra, which is even more expensive both in terms of time and computation. DL techniques have successfully reduced these processing times from hours to seconds. Such improvements overcome one of the large obstacles to widespread clinical use. This work addresses another of those obstacles: how to sufficiently characterize these DL fitting models so they can be used clinically.
+

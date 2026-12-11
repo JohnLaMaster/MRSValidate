@@ -1,0 +1,20 @@
+\begin{figure*}[h!]
+    \centering
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        % \input{images/heatmaps/heatmap_MAPE.pdf}
+        \includegraphics[width=\textwidth,keepaspectratio]{images/heatmaps/heatmap_MAPE04.pdf}
+        \caption{MAPE values}% across metabolites and Models \\\phantom{coefficient of variation}}
+    \end{subfigure}
+    \begin{subfigure}{0.48\textwidth}
+        \centering
+        % \input{images/heatmaps/heatmap_coefficients_of_variation.pdf}
+        \includegraphics[width=\textwidth,keepaspectratio]{images/heatmaps/heatmap_coefficients_of_variation04.pdf}
+        \caption{Coefficient of Variation values}% across metabolites and models}
+    \end{subfigure}
+    \caption{
+    % Heatmaps showing visualizations of comparison metrics for multiple variables across a large number of models. A divergent, colorblind-friendly color palette makes it easy to identify values at either extreme. Modified from Gupta et al.~\cite{Gupta2023}.
+    Heatmaps summarizing model- and metabolite-level performance across 15 models and 10 metabolites. The left panel reports the mean absolute percentage error (MAPE), which characterizes the magnitude of the prediction error relative to the reference value, while the right panel reports the coefficient of variation (CV), which characterizes relative dispersion. Each cell represents the corresponding metric for one model–metabolite combination and displays the corresponding value. Lower values indicate better performance, whereas higher values identify combinations associated with greater prediction error or variability. Fixed color scales from $[0,1]$ are used for the two metrics to facilitate comparisons across models and metabolites and to reveal model-wide patterns, metabolite-specific differences, and localized failure modes. Divergent color schemes can make it easy to identify extremes, both good and bad. Models A–O denote 15 distinct deep-learning denoising architectures implemented and evaluated in \cite{Gupta2023}. The models are intentionally represented by generic identifiers because the purpose of the figure is to illustrate the visualization of high-dimensional comparison metrics rather than to evaluate specific architectures. Adapted from Gupta et al.~\cite{Gupta2023}.
+    }
+    \label{fig:comparing heatmaps}
+\end{figure*}

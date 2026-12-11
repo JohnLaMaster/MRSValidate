@@ -1,0 +1,17 @@
+% \begin{equation}\label{eqn:error consistency}
+%     \begin{gathered}
+%         f(x) = \hat{y} \approx y %\\
+%         \ \textnormal{and} \ 
+%         r = \hat{y} - y \\
+%         \rho_{EC} = \frac{1}{N}\sum_{n=1}^N \textnormal{sign}(r_{i,n}\cdot r_{j,n}) \cdot \frac{||r_{i,n}|-|r_{j,n}||}{||r_{i,n}|+|r_{j,n}||}
+%     \end{gathered}
+% \end{equation}
+
+\begin{equation}\label{eqn:error consistency}
+    \begin{gathered}
+        \rho_{EC} = \frac{1}{N}\sum_{n=1}^N \textnormal{sign}(r_{i,n}\cdot r_{j,n}) \cdot \frac{||r_{i,n}|-|r_{j,n}||}{||r_{i,n}|+|r_{j,n}||} \\
+        \textnormal{with\ } f(x) = \hat{y} \approx y %\\
+            \ \textnormal{and} \ 
+            r = \hat{y} - y
+    \end{gathered}
+\end{equation}

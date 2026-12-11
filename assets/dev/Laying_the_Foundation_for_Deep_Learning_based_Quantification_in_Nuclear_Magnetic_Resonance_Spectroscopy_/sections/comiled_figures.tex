@@ -1,0 +1,164 @@
+Call: 
+
+Files: "Hatami\_01.png", 
+
+Label: fig:dataset size analysis
+\begin{figure}
+    \centering
+    \includegraphics[width=0.4\textwidth,keepaspectratio=True]{images/Hatami_01.png}
+    \caption{Example of a dataset size analysis from  \cite{Hatami2018}. Beyond a variable threshold, the gains from additional data plateau.}
+    \label{fig:dataset size analysis}
+\end{figure}\FloatBarrier\clearpage
+
+File: "Shamaei2023.png", 
+
+Label: fig:correlation matrix heatmap
+\begin{figure}%[!B]
+    \centering
+    \includegraphics[width=0.4\textwidth,keepaspectratio=True]{images/Shamaei2023.png}
+    \caption{Heatmap used to visualize the correlation analysis of the predicted variables. Unbiased estimators should show minimal correlation between predicted variables. Adapted from Shamaei et al. \cite{Shamaei2023}}
+    \label{fig:correlation matrix heatmap}
+\end{figure}\FloatBarrier\clearpage
+
+File: "Rizzo\_01.png", 
+
+Label: fig:maps and distributions
+\begin{figure*}
+    \centering
+    \includegraphics[width=0.9\textwidth,keepaspectratio=True]{images/Rizzo2023_01.png}
+    \caption{Maps and marginal distributions of selected metabolites modeled by a neural network. The ground truth values, plotted along the x-axis, were sampled from uniform distributions, but the networks predict marginal distributions that range from unimodal Gaussian to approximately uniform distributions. Adapted from Rizzo et al.~\cite{Rizzo2023}.}
+    \label{fig:maps and distributions}
+\end{figure*}\FloatBarrier\clearpage
+
+File: "Rizzo\_02.png", 
+
+Label: fig:calibration plots
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\columnwidth,keepaspectratio=True]{images/Rizzo_02.png}
+    \caption{Reliability diagrams with the expected calibration errors for selected metabolites predicted by a neural network. Adapted from Rizzo et al.~\cite{Rizzo2022}.}
+    \label{fig:calibration plots}
+\end{figure}\FloatBarrier\clearpage
+
+File: "Rizzo\_03.png", 
+
+Label: fig:recalibration
+\begin{figure*}
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo_03.png}
+    \caption{shows an example of pitfalls for naive recalibration for lactate. On the left, the original model results are reported where lactate’s predictions are gaussianly skewed to the mean value (y-axis) in correspondence to a uniformly testing set (x-axis). The analysis of its calibration confirms the findings, reporting low concentrations that tend to be overestimated (system is overconfident for confidence < 0.4) and high concentrations that tend to be underestimated (system underconfident for confidence > 0.6). On the right, naively recalibrating leads to a perfect reliability diagram with the predictions that statistically display as uniformly distributed, in agreement with the statics of the ground truth. Unfortunately though,  estimates of individual values are far off from the 1:1 relationship between estimate vs. ground truth and are instead distributed across the labeled concentration range to yield a correct uniform distribution of predicted values. Figure adapted from citation.}
+    \label{fig:recalibration}
+\end{figure*}\FloatBarrier\clearpage
+
+Files: "Gupta\_01.png", "Gupta\_02.png"
+
+Label: fig:comparing heatmaps
+\begin{figure}
+    \centering
+    \begin{subfigure}{0.48\textwidth}
+        \includegraphics[width=\textwidth,keepaspectratio]{images/Gupta_01.png}
+    \end{subfigure}
+    \begin{subfigure}{0.48\textwidth}
+        \includegraphics[width=\textwidth,keepaspectratio]{images/Gupta_02.png}
+    \end{subfigure}
+    \caption{Heatmaps showing visualizations of comparison metrics for multiple variables across a large number of models. Adapted from Gupta et al.~\cite{Gupta2023}.}
+    \label{fig:comparing heatmaps}
+\end{figure}\FloatBarrier\clearpage
+
+File: "Gupta\_03.png"
+
+Label: fig:violin plots
+\begin{figure}
+    \centering
+    \includegraphics[width=0.95\columnwidth,keepaspectratio=True]{images/Gupta_03.png}
+    \caption{Violin plots depicting box-and-whisker plots and the shape of the distributions to visualize how a model (purple) captures the underlying target distribution (green) compared to the reference method (orange). Adapted from Gupta et al.~\cite{Gupta2023}. Will replace with updated version from Jin X.’s thesis (2024)}
+    \label{fig:violin plots}
+\end{figure}\FloatBarrier\clearpage
+
+File: "Rizzo\_04.png"
+
+Label: fig:SNR dependence
+\begin{figure*}
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo_04.png}
+    \caption{Metabolite quantification errors $\Delta$ and the RMSE $\sigma$ as a function of the inverse spectral SNR. Lower SNR values yield wider error dispersions. Adapted from Rizzo et al.~\cite{Rizzo2023}}.
+    \label{fig:SNR dependence}
+\end{figure*}\FloatBarrier\clearpage
+
+File: "toy\_example2.pdf"
+
+Label: fig:uncertainty toy example
+\begin{figure*}
+    \centering
+    \includegraphics[width=0.85\textwidth,keepaspectratio=True]{images/toy_example2.pdf}
+    \caption{(Top) A toy example of a data set (training set, blue) is distributed in a 1D domain D = [−4, +4] following a mostly sinusoidal pattern that matches ground truth (yellow, extended to a bigger domain D-GT- defined in [-8,8]). A DL model (not displayed) predicts the sinusoidal wave (red). Good performances are reported within the training data domain D and noise divergent from the sinusoidal way characteristic is seen out of the training data domain. Visualization of aleatoric (bottom-left) and epistemic (bottom-right) uncertainties is reported in shade of red. Despite perfect predictions, a measure of uncertainty relates to the interval [1, 3] where training data suffered a bigger variance (aleatoric). A second measure of uncertainty relates to training distribution, displaying higher uncertainty when predictions are asked for data outside the training domain D (epistemic). Modified from Xu et al. \cite{Xu2021}}
+    \label{fig:uncertainty toy example}
+\end{figure*}\FloatBarrier\clearpage
+
+File: "ours\_02.png"
+
+Label: fig:uncertainty estimation types
+\begin{figure*}
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio=True]{images/ours_02.png}
+    \caption{Diagram representing various estimators for uncertainties in DL. (A) Vanilla DL network, alpha input, Beta output and $\theta_i$ are different deterministic network nodes. (B) Measured Uncertainties. B.1 Multiple pre-trained models either on similar or different dataset are tested for the same testset alpha and produce different predictions Beta. B.2 The same pretrained network M1 is tested on different test sets producing different output Beta. For both cases, the evaluation of the single model predicted output as an aggregate gives a measure of uncertainty reflected in the estimate’s distribution. (C) Predicted uncertainties include specific nodes in the network that are dedicated to embed features reflected as output into a measure of the output variability (sigma). (D) Learned uncertainties shift the network paradox introducing stochastic nodes (rho) instead of deterministic ones (Theta). A stochastic node activation varies according to a distribution. The output will inherit stochastic properties from the network. (E) Calculated uncertainties relies on the re-definition of part of the network by encoding a specific  physic-driven set of nodes (pi). The mathematical model definition defines a proxy to Fisher information calculation and generates inference to CRLBs.}
+    \label{fig:uncertainty estimation types}
+\end{figure*}\FloatBarrier\clearpage
+
+Files: "Meronen\_01.png", "Meronen\_02.png", "Meronen\_03.png"
+
+Label: fig:predictive marginal variance
+\begin{figure*}[h!]
+    \centering
+    % \includegraphics{}
+    \begin{subfigure}{0.32\textwidth}
+        \includegraphics[width=\textwidth,keepaspectratio]{images/Meronen_01.png}
+    \end{subfigure}
+    \begin{subfigure}{0.32\textwidth}
+        \includegraphics[width=\textwidth,keepaspectratio]{images/Meronen_02.png}
+    \end{subfigure}
+    \begin{subfigure}{0.32\textwidth}
+        \includegraphics[width=\textwidth,keepaspectratio]{images/Meronen_03.png}
+    \end{subfigure}
+    \caption{Histograms of sample-level variances of different datasets. From left to right, these plots show the OOD detection capability of models with increasingly well-calibrated uncertainty predictions. Here, green is the in-distribution dataset, blue is in the middle of ID and OOD, and red is strongly OOD. Adapted from Meronen et al. \cite{Meronen2021}.}
+    \label{fig:predictive marginal variance}
+\end{figure*}\FloatBarrier\clearpage
+
+Files: "Meronen\_04.png", "Meronen\_05.png", "Meronen\_06.png"
+
+Label: fig:predictive entropy
+\begin{figure*}[ht!]
+    \centering
+    % \includegraphics{}
+    \begin{subfigure}{0.32\textwidth}
+        \includegraphics[width=\textwidth,keepaspectratio]{images/Meronen_04.png}
+    \end{subfigure}
+    \begin{subfigure}{0.32\textwidth}
+        \includegraphics[width=\textwidth,keepaspectratio]{images/Meronen_05.png}
+    \end{subfigure}
+    \begin{subfigure}{0.32\textwidth}
+        \includegraphics[width=\textwidth,keepaspectratio]{images/Meronen_06.png}
+    \end{subfigure}
+    \caption{Histograms of the entropies of the mean predicted values. The models correspond to those in Fig. \ref{fig:predictive marginal variance} above. Here, green is the in-distribution dataset, blue is in the middle of ID and OOD, and red is strongly OOD. Adapted from Meronen et al.~\cite{Meronen2021}.}
+    \label{fig:predictive entropy}
+\end{figure*}\FloatBarrier\clearpage
+
+File: "Goshal\_01.png"
+
+Label: fig:decomposed uncertainties
+\begin{figure*}[bh]
+    \centering
+    \includegraphics[width=0.8\textwidth,keepaspectratio]{images/Goshal_01.png}
+    \caption{Expected patterns of aleatoric and epistemic uncertainty. Accuracy increases as aleatoric uncertainty decreases (shown on the left) while the epistemic uncertainty has no discernible pattern. On the right, the epistemic uncertainty still has no pattern, but the aleatoric uncertainty decreases from left to right as the prediction accuracy increases. Adapted from Ghoshal et al. \cite{Ghoshal2021}.}
+    \label{fig:decomposed uncertainties}
+\end{figure*}\FloatBarrier\clearpage
+
+File: "Lee\_01.png"
+
+Label: fig:component-level uncertainty
+\begin{figure*}[!b]
+    \centering
+    \includegraphics[width=0.8\textwidth,keepaspectratio]{images/Lee_01.png}
+    \caption{Breakdown of the aleatoric, epistemic, and total uncertainy for individual predicted variables across their parameter spaces highlighting the heteroscedasticity. Adapted from Lee and Kim~\cite{Lee2022}}
+    \label{fig:component-level uncertainty}
+\end{figure*}\FloatBarrier\clearpage

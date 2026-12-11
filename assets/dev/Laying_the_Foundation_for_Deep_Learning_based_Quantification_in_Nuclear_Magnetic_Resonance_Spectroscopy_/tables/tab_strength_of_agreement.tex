@@ -1,0 +1,42 @@
+% \begin{table*}[ht]
+%     \centering
+%     \begin{tabular}{|c||c|c|c|c|c|}\hline
+%          & \multicolumn{5}{c|}{Strength-of-Agreement} \\\hline
+%         Metric & Negligible & Weak & Moderate & Strong & Very Strong \\\hline \hline
+%         $|r|$ & [0.00, 0.10) & [0.10, 0.40) & [0.40, 0.70) & [0.70, 0.90) & [0.90, 1.00] \\
+%         $r^2$ & [0.00, 0.010) & [0.010, 0.16) & [0.16, 0.49) & [0.49, 0.81) & [0.81, 1.00] \\
+%         $|r^3|$ & [0.00, 0.0010) & [0.0010, 0.064) & [0.064, 0.34) & [0.34, 0.73) & [0.73, 1.00] \\ \hline 
+%         % \hline
+%         % $r$ & [0.00, 0.10) & [0.10, 0.50) & [0.50, 0.80) & [0.80, 0.95) & [0.95, 1.00]\\\hline
+%     \end{tabular}
+%     \caption{Strength of agreement table for regression metrics proposed by Schober et al.  \cite{Schober2018}.}
+%     \label{tab:correlation values}
+% \end{table*}
+
+\renewcommand{\arraystretch}{1.2}
+\begin{table*}[T!]
+    \centering
+    \begin{tabular}{|l|c||c|c|c|c|c|}\hline
+         & & \multicolumn{5}{c|}{Strength of Linear Association} \\\hline
+        Context & Metric & Negligible & Weak & Moderate & Strong & 
+        Very Strong \\\hline \hline
+        \multirow{3}{*}{General \cite{Schober2018}}
+        & $|r|$    & [0.00, 0.10) & [0.10, 0.40) & [0.40, 0.70) & 
+                     [0.70, 0.90) & [0.90, 1.00] \\
+        & $r^2$    & [0.00, 0.010) & [0.010, 0.16) & [0.16, 0.49) & 
+                     [0.49, 0.81) & [0.81, 1.00] \\
+        & $|r^3|$  & [0.00, 0.001) & [0.001, 0.064) & [0.064, 0.34) & 
+                     [0.34, 0.73) & [0.73, 1.00] \\\hline
+        \multirow{3}{*}{MRS Quantification}
+        & $|r|$    & [0.00, 0.10) & [0.10, 0.50) & [0.50, 0.80) & 
+                     [0.80, 0.95) & [0.95, 1.00] \\
+        & $r^2$    & [0.00, 0.010) & [0.010, 0.25) & [0.25, 0.64) & 
+                     [0.64, 0.90) & [0.90, 1.00] \\
+        & $|r^3|$  & [0.00, 0.001) & [0.001, 0.125) & [0.125, 0.51) & 
+                     [0.51, 0.86) & [0.86, 1.00] \\\hline
+    \end{tabular}
+    \caption{Strength of linear association for regression metrics. 
+    General thresholds are adapted from Schober et al.~\cite{Schober2018}, with $r^2$ and $|r^3|$ boundaries derived by squaring and cubing the $|r|$ thresholds respectively. MRS quantification thresholds reflect the higher standard appropriate for algorithm comparison and repeatability assessment in this context.}
+    \label{tab:correlation values}
+\end{table*}
+\renewcommand{\arraystretch}{1.0} % reset after

@@ -1,0 +1,488 @@
+\section{Analyses \& Visualizations}\label{sec:Reg}
+% \DL-based model fitting requires more comprehensive analysis than traditional methods, as \DL model perform a single inference rather than iterative optimization for each sample. As a consequence, these models cannot correct inadequate predictions dynamically. Ideally, \DL models should be able to make accurate predictions for each output variable, ensure independence between variables to minimize biased representations, and maintain a highly linear relationship between predictions and ground truth values across the entire parameter space. Models should also produce errors that are centered about zero and exhibit narrow dispersion, reflecting both accuracy and precision. And finally, due to the nature of \MRS and deep learning, it is strongly beneficial to study how noise affects these metrics. The following sections present methodologies for characterizing a model’s regression performance.
+Deep learning-based model fitting requires more comprehensive analysis than traditional methods. Unlike iterative fitting algorithms that refine predictions until convergence criteria are met, \DL models perform a single forward pass at inference and cannot correct inadequate predictions on a per-sample basis. Ideally, \DL models should produce accurate predictions for each output variable, avoid introducing spurious dependencies between variables beyond those present in the underlying data, and exhibit a highly linear relationship between predictions and ground truth values across the full parameter space. Prediction errors should be centered about zero with narrow dispersion, reflecting both accuracy and precision in the sense established in Sec.~\ref{sec:Eval:subsec:multivariate:subsubsec:error}. The following sections present methodologies for characterizing regression performance and identifying model failure modes that may be obscured by aggregate metrics.
+
+\subsection{Correlation Analysis}
+% Correlation analysis evaluates the independence of multivariate outputs from a \DL model. Most traditional model fitting models based on linear combination modeling often use simplifications, in the form of soft- or hard-constraints, to reduce the parameter space and simplify the optimization task. These constraints introduce bias to the model which can either improve or degrade performance, depending upon whether or not the assumptions are well-founded for the given data. In deep learning models, such biases will cause models to hallucinate those features according to the bias in the training data. Factors like age, sex, ethnicity, and pathology can violate these assumptions and cause the model to fail. Enforcing independence causes the \DL models to identify more supplementary features describing the given output variables, instead of using more prominent features from other components.
+Correlation analysis evaluates the degree of linear dependence between multivariate model outputs, with the goal of identifying spurious correlations introduced by the model rather than those present in the underlying data. Traditional model fitting methods based on linear combination modeling often impose soft- or hard-constraints to reduce the parameter space and simplify optimization. These constraints can introduce systematic bias that can improve or degrade performance depending on whether the underlying assumptions are well-founded for the given data. In \DL models, training on biased data can cause the model to reproduce that bias in its predictions, effectively learning spurious feature correlations from the training distribution that produce systematic prediction errors when the true signal deviates from those biases. Demographic data such as age, sex, ethnicity, and pathology can violate these assumptions and cause systematic prediction errors \cite{Banerjee2023}. Encouraging output independence encourages the model to identify and rely on features that are genuinely informative for 
+% each output variable individually, rather than relying on covariance structures between components.
+for the predicted quantities rather than on covariance structures that are specific to the training distribution.
+
+\input{figures/fig_correlation_analysis}
+
+% Figure \ref{fig:correlation matrix heatmap} displays a heatmap of the correlation matrix describing the outputs of the test set. Ideally, this matrix should approximate an identity matrix, indicating independence between variables. In practice, off-diagonal elements near zero are acceptable, but exceptions often highlight logical relationships between variables. For example, creatine (Cr) and phosphocreatine (PCr) or choline (Cho) and glycerophosphorylcholine (GPC) may exhibit strong inverse correlations due to overlapping spectral peaks. Such cases are typically reported as total creatine (tCr) or total choline (tCho) in \textit{in vivo} studies, given their spectral overlap and insufficient spectral resolution. \cite{DeGraaf2007} 
+Figure~\ref{fig:correlation matrix heatmap} shows a heatmap of the correlation matrix of model outputs on a test set. Ideally
+% this matrix should approximate an identity matrix, indicating that the model does not introduce correlational structure beyond that present in the ground truth. 
+, the predicted correlation matrix should reproduce the correlation structure of the ground truth. For synthetic datasets in which the modeled parameters are sampled independently, this corresponds approximately to an identity matrix.
+% \todo[inline]{the correlation matrix of the predictions will highlight correlated variables. The correlation matrix of the errors will highlight }
+In practice, small off-diagonal values are acceptable, but notable exceptions often reflect known or logical physiological or spectral relationships. For example, creatine (Cr) and phosphocreatine (PCr), and choline (Cho) and glycerophosphorylcholine (GPC), may exhibit strong inverse correlations due to overlapping spectral peaks and are typically reported as total creatine (tCr) or total choline (tCho) \textit{in vivo}, due to insufficient spectral resolution to separate them \cite{DeGraaf2007}. Similarly, alanine (Ala) and lactate (Lac) exhibit moderate positive correlation, attributable to their spectral proximity combined with their susceptibility to artifacts such as noise and line broadening \cite{DeGraaf2007}.
+
+% Similarly, alanine (Ala) and lactate (Lac) show a moderate positive correlation with each other, potentially arising from noise and line broadening along with their spectral proximity. \cite{DeGraaf2007} These correlations can indicate ill-posed problems, where one sample could be represented by multiple combinations of components, i.e. one-to-many mappings. Such ill-posed problems generally have non-convex optimization landscapes, which impede learning and produce models that generalize poorly. In deep learning, convex optimization landscapes are critical because they ensure the existence of unique solutions for the given learning task, without which models cannot converge. Correlation analysis, while valuable, must be interpreted in the context of both \DL and \MRS to be meaningful. All correlation scores should fall within the range $[-1,1]$, and visualizations should consistently use this range for comparability.
+Strong off-diagonal correlations can indicate an ill-posed estimation problem, in which the same observation is consistent with multiple combinations of component values, i.e. a one-to-many mapping. 
+% Such ill-posedness reflects non-convex optimization landscapes which increase the difficulty of optimization and the risk of poor generalization, as the model cannot learn a unique mapping from input to output. 
+Such ill-posedness reflects insufficient identifiability in the inverse problem, where the observed spectrum does not contain enough information to uniquely distinguish between multiple combinations of fitting parameters. 
+When such an identifiability problem impedes the model from learning a unique mapping from input to output, it induces a non-convex optimization landscape which increases the difficulty of training and can increase the risk of poor generalization. In such cases, a
+\DL model may then rely on learned priors or correlations in the training data to select among plausible solutions, increasing the risk of systematic errors when those relationships change.
+Correlation analysis must therefore be interpreted in the context of both the \MRS acquisition and deep learning to be meaningful. Visualizations should use a consistent, symmetric color scale spanning $[-1, 1]$ centered at zero to facilitate comparison across models and datasets.
+
+% \input{figures/fig_correlation_analysis}
+
+% \subsection{Model Comparisons}%\label{sec:Analy&Visual:subsec:bland-altman}
+
+% Is the Bland-Altman plot method useful without inferences for accuracy, precision, and agreement?
+% doi: 10.11606/s1518-8787.2024058005430
+% Bland-Altman methods for comparing methods of measurement and response to criticisms
+% doi: 10.1016/j.gloepi.2020.100045
+% Sample Size for Assessing Agreement between Two Methods of Measurement by Bland-Altman Method
+% doi: 10.1515/ijb-2015-0039
+% Bland and Altman agreement method: to plot differences against means or differences against standard? An endless tale?
+% DOI: 10.1515/cclm-2023-0306
+% How to regress and predict in a Bland-Altman plot? Review and contribution based on tolerance intervals and correlated-errors-in-variables models
+% DOI: 10.1002/sim.6872
+% A new general regression-based approach for method comparison studies
+% DOI: 10.1515/CCLM.2008.194
+% Passing and Bablok: Comparison of Several Regression Procedures for Method Comparison Studies and Determination of Sample Sizes
+% https://edoc.hu-berlin.de/server/api/core/bitstreams/3b941d52-290f-4de2-8457-7e003e9ff82d/content
+% Robust Regression Techniques for Multiple Method Comparison and Transformation
+% doi: 10.1002/bimj.202400027
+% Method comparison using regression with uncertainties in both axes
+% https://doi.org/10.1016/S0165-9936(97)00014-9
+
+
+
+
+\subsection{Maps and Marginal Distributions}\label{sec:Analy&Visual:subsec:maps and marg}
+% Rizzo et al. \cite{Rizzo2023} demonstrated that training neural networks with data sampled from uniform distributions does not guarantee that the networks will learn balanced, uniform representations. Maps and marginal distributions, as shown in Fig. \ref{fig:maps and sitributions}, provide a valuable visualization of model performance by comparing the distribution of the ground truth values with the predicted outputs. These plots include an overlay of the identity function and line of linear regression, illustrating the model's actual performance against an ideal outcome. 
+Rizzo et al.~\cite{Rizzo2023} demonstrated that training neural networks on synthetic data with uniformly sampled simulation parameters does not guarantee that the network learns a balanced, uniform representation. The learned input-to-output mapping is shaped by the optimization dynamics and loss landscape, 
+not solely by the underlying parameter distributions. Maps and marginal distributions, shown in Fig.~\ref{fig:maps and distributions}, provide a visualization of this by comparing the distribution of ground truth values against predicted outputs as a scatter plot, with marginal histograms illustrating the respective distributions of each axis. Each plot includes an overlay of both the identity line (representing perfect agreement) and the line of linear regression (representing the model's actual trend). The deviation between these two lines reveals systematic bias or scale discrepancies in the model's predictions.
+
+% Color coding data points based on their metabolite-specific \SNR (mSNR) provides further insights into model behavior. Poor model performance across all mSNR values suggests a fundamental issue with the model, whereas performance degradation correlated to decreasing \mSNR values indicates a model's senstivity to noise. Cumulative, model-level plots allow for easy comparison of multiple models, while per-metabolite breakdowns can identify specific points of failure. Metrics describing data characteristics, such as those discussed in preceding sections, can be included in the plot for additional context.
+Color-coding data points by metabolite-specific \SNR (\mSNR, defined in Sec.~\ref{sec:dataModel:subsec:curation:subsubsec:SNR}) provides further diagnostic insight. Poor performance across all \mSNR values suggests a fundamental model failure, while performance degradation at low \mSNR indicates sensitivity to noise. Cumulative, model-level plots facilitate direct comparison across models (consistent with Sec.~\ref{sec:Eval:subsec:RegMetrics}), while per-metabolite breakdowns identify specific points of failure. Relevant metrics, including $r$, $R^2$, $\rho_C$, and the error metrics from 
+Sec.~\ref{sec:Eval:subsec:multivariate:subsubsec:error}, can be embedded in the plot 
+for additional quantitative context.
+
+\input{figures/fig_maps_and_marg_dist}
+
+\subsection{Model Calibration}\label{sec:Analy&Visual:subsec:calibration}
+% Model calibration measures the agreement between a model’s predicted values and their observed relative frequencies in a given test set. Specifically, a model is well-calibrated if, for any given predicted value $y$ with probability $p$, the long-term observed frequency of the value $y$ occurring should empirically converge to $p$ over a large number of samples. \cite{DeGroot1983,Walpole2012,Wasserstein2019} While calibration is intuitive in binary classification, its extension to continuous random variables across a finite range, such as metabolite concentrations, requires cumulative density function (CDF) regression. \cite{Kuleshov2018} 
+Model calibration measures the agreement between a model's 
+% predicted confidence intervals and their observed relative frequencies in a given test set. %the empirical frequency with which those intervals contain the true value.
+nominal predictive probabilities and their empirical coverage in a given test set. 
+A model is well-calibrated if, for all confidence levels $p \in [0,1]$, the corresponding predictive interval %$p$-confidence interval 
+contains the true value with empirical frequency $p$ over a large number of samples~\cite{DeGroot1983, Walpole2012, Wasserstein2019}. While calibration is intuitive in binary classification, its extension to continuous outputs, such as metabolite concentrations, requires %\CDF regression~\cite{Kuleshov2018}, i.e. rather than predicting a point estimate, the model predicts the full cumulative distribution of each output, from which confidence intervals at any level can be extracted.
+a predictive distribution or uncertainty representation from which a cumulative distribution function (\CDF) and predictive intervals can be obtained~\cite{Kuleshov2018}.
+
+% Calibration plots (or reliability diagrams) serve as diagnostic tools to evaluate the calibration quality of a model. These plots compare the predicted fraction of concentration values in each confidence interval against the observed frequency of those values. Confidence levels are defined by binning CDF values linearly, and model accuracy within each bin determines the calibration quality. If the accuracy meets the confidence, the system is considered well calibrated for that subset. The Expected Calibration Error (\textit{ECE}), shown in Eqn.~\ref{eqn:ECE}, offers a global measure for assessing model calibration using a weighted average error across bins. % (reliability diagrams)
+Calibration plots evaluate calibration quality by comparing, for each confidence level, the predicted fraction of values expected to fall within a given confidence interval against the empirically observed fraction. Confidence levels are defined into discrete intervals to enable quantitative comparison between predicted confidence and empirical accuracy. An interval is considered well-calibrated when the empirical frequency matches the nominal confidence level. The Expected Calibration Error (\textit{ECE}), Eqn.~\ref{eqn:ECE}, provides a global summary using a weighted average of per-bin calibration errors:
+\input{equations/eqn_ece}%
+\noindent where $M$ is the number of evaluated confidence levels, $c_m$ is the nominal confidence level, and $a_m$ is its empirical coverage (accuracy), calculated as the fraction of observations for which the true value lies below the corresponding predicted quantile \cite{Kuleshov2018}. The weight $w_m$ determines the contribution of each confidence level to the aggregate error and is normalized such that $\sum_{m=1}^{M}w_m=1$. Consequently, both $a_m$ and $c_m$ lie within $[0,1]$, and the resulting \textit{ECE} is also bounded to $[0,1]$, where $0$ represents perfect calibration. This formulation retains the absolute-deviation structure of \textit{ECE} while defining calibration according to the empirical-coverage framework for continuous regression proposed by Kuleshov et al.~\cite{Kuleshov2018}.
+% % \noindent where $a$ is the accuracy of bin $i$, $c$ is the average confidence of those predictions, and $b$ is the fraction of data points in that bin. 
+% % \noindent where the sum is over $M$ bins, $a_m$ is the empirical accuracy of bin $m$ (here defined for the regression setting as $1 - (|\hat{y}_n - y_n|)/y_n$)% following \cite{Kuleshov2018})
+% % , $c_m$ is the mean predicted confidence of bin $m$, and $b_m = n_m/N$ is the fraction of data points assigned to bin $m$. 
+% \noindent where $B_m$ is the set of samples assigned to confidence bin $m$, $n_m=B_m$ is the number of samples in that bin, $N$ is the total sample size, $a_m$ is the mean regression accuracy within the bin, $c_m$ is the mean predicted confidence within the bin, and $b_m$ is the relative frequency of samples assigned to the bin.
+% This formulation combines the confidence-versus-empirical-performance interpretation of regression calibration \cite{Kuleshov2018} with an ECE-style binned summary adapted to continuous predictions.
+% % confidence levels, $a_i$ is the empirical coverage (accuracy) at confidence level $i$, $c_i$ is the corresponding nominal confidence level, and $b_i$ is the weight assigned to that level. 
+% % This formulation 
+% % % extends the classification-based ECE of Guo et al.~\cite{Guo2017} to continuous regression outputs, which follows the broader framework for regression calibration proposed by Kuleshov et al.~\cite{Kuleshov2018}. 
+% % adapts the classification-based ECE concept of Guo et al.~\cite{Guo2017} to the coverage-based regression calibration framework of Kuleshov et al.~\cite{Kuleshov2018}. 
+
+
+However, \textit{ECE} is known to have several limitations \cite{Nixon2019}. The first is that fixed equal-width bins create uneven bin populations due to the sharpness of \DL predictions. Then, the bias-variance tradeoff in bin number selection means \textit{ECE} is sensitive to this hyperparameter. And finally, cancellation effects between overconfident and underconfident predictions within the same bin can produce misleadingly low \textit{ECE} values for poorly calibrated models. These limitations do not preclude the use of \textit{ECE}, but require its value to be interpreted in the context of the underlying binning scheme and calibration curve. Because calibration-error estimates can depend on how the confidence range is discretized, adaptive equal-population binning can be used as a sensitivity analysis to reduce dependence on sparsely populated fixed-width bins \cite{Nixon2019}. Because \textit{ECE} reduces calibration performance to a single aggregate value, it should be interpreted jointly with the calibration curve, which preserves the direction and confidence-level dependence of the observed miscalibration. Calibration should additionally be evaluated across relevant model operating conditions, such as metabolite concentration and \mSNR, to determine whether apparently adequate global calibration conceals condition-specific failures.
+% Adaptive Calibration Error (\textit{ACE}) \cite{Nixon2019}, which uses adaptive binning such that each bin contains an equal number of predictions, is recommended as a more robust alternative where sample sizes permit. Although \textit{ACE} was originally introduced for classification calibration, the adaptive-binning principle can be applied analogously to the regression formulation used here by replacing fixed-width confidence bins with approximately equal-population bins.
+% \textcolor{blue}{In particular, binned calibration summaries are sensitive to how the probability levels or bins are defined, and aggregation can obscure opposing patterns of overconfidence and underconfidence. 
+% Because the limitations and adaptive-binning strategies described by Nixon et al.~\cite{Nixon2019} were developed for classification calibration, their direct transfer to regression calibration should be explicitly defined rather than assumed. Calibration curves should therefore be reported alongside any scalar summary.}
+
+
+
+% Figure \ref{fig:calibration plots} displays calibration plots and \textit{ECE} for a set of four metabolites. The model demonstrates excellent calibration for NAA, with accuracy closely matching confidence in each bin and a small \textit{ECE}. Conversely, Asp and Lac exhibit underconfidence (i.e. accuracy higher than expected confidence) for high concentrations (confidence > 0.6) and overconfidence (i.e. accuracy lower than expected confidence) for low concentrations (confidence < 0.4). The increased \textit{ECE} values support these findings. 
+Figure~\ref{fig:calibration plots} displays calibration plots and \textit{ECE} for four metabolites. NAA demonstrates excellent calibration, with %accuracy closely matching confidence across bins and a small \textit{ECE}.
+empirical coverage closely matching nominal confidence across confidence levels. 
+Asp and Lac exhibit underconfidence (empirical coverage exceeds predicted confidence) at lower concentration values (confidence $< 0.4$) and overconfidence (empirical coverage falls below predicted confidence) at higher concentration values (confidence $> 0.6$). %This pattern is consistent with a model whose uncertainty estimates do not adequately reflect the heteroscedastic nature of the empirical coverage required across the predictive distribution, %prediction errors across the concentration range, 
+This pattern is consistent with predictive uncertainty estimates that do not adequately capture the heteroscedasticity of the prediction errors, resulting in systematic miscalibration across confidence levels. 
+The elevated \textit{ECE} values corroborate the overall miscalibration. Whether this behavior is systematic across metabolites or reflects metabolite-specific properties of the training distribution warrants further investigation.
+
+\input{figures/fig_calibration_plots}
+
+\subsubsection{Model Recalibration} 
+Recalibration addresses two distinct but related problems that arise in \DL-based model fitting: point-estimate recalibration and confidence recalibration. 
+
+% \cite{Niculescu-Mizil2005,Kuleshov2018}
+% Model recalibration is the process of rescaling the predicted values to make them faithfully represent the true likelihood of observed labels in the test data. The impact of recalibration should always be monitored jointly with single estimate distributions across the testing set. While recalibration can address detected miscalibrations, naive corrections, such as directly inverting the calibration line, should be avoided. \cite{Rizzo2022} Such a naive method would simply rearrange the prediction values to enforce a statistical property on the distribution without regard for the relationship between individual predicted values and their corresponding ground truths. 
+\paragraph{Point-Estimate Recalibration.}
+Point-estimate recalibration corrects systematic bias in predicted concentration values \cite{Rizzo2022}. As discussed in Sec.~\ref{sec:Eval:subsec:errorMetrics}, \DL models trained on uniform distributions tend to exhibit bias at the edges of the parameter space, where predictions regress toward the center of the training distribution. The effect of any recalibration should always be evaluated jointly with the marginal distribution of point predictions across the test set to ensure that correcting aggregate bias does not distort individual prediction accuracy. Na\"{i}ve corrections, such as directly inverting the calibration line, should be avoided \cite{Rizzo2022}. While such methods enforce a statistical property on the aggregate distribution, they do so without regard for the correspondence between individual predicted values and their ground truths. That effectively redistributes predictions without improving their local accuracy. Effective point-estimate recalibration should incorporate domain-relevant covariates, such as spectral noise levels or metabolic patterns, and where possible should be embedded within the model's training process or architecture rather than applied as a post-hoc correction.
+
+% Effective recalibration should incorporate additional parameters, such as spectral noise levels or metabolic patterns, and ideally be embedded within the model’s training process or architecture. This ensures that \DL predictions jointly refine concentration estimates and their corresponding CDFs, providing more robust and meaningful outputs.
+% A good recalibration process shall take into account other parameters (eg, the spectral noise level, metabolic pattern, etc.) and should be embedded in the network training and/or architecture, where \DL predictions would combine estimated concentration values and corresponding CDF.
+
+\input{figures/fig_recalibration}
+% \begin{figure*}
+%     \centering
+%     \includegraphics[width=0.95\linewidth,keepaspectratio]{images/06_matching_marginals_do_not_imply_samplewise_accuracy.png}
+%     \caption{Caption}
+%     \label{fig:recal neq correct individ preds}
+% \end{figure*}
+% \todo[inline]{Combine this with the other recalibration figure.}
+
+\paragraph{Confidence Recalibration.}
+% Confidence recalibration adjusts a model's predicted uncertainty estimates so that predicted predictive intervals match empirical coverage
+Confidence recalibration adjusts a model's predicted uncertainty estimates so that the empirical coverage of its predictive intervals matches their nominal coverage levels \cite{Niculescu-Mizil2005, Kuleshov2018}. Post-hoc methods such as temperature scaling \cite{Guo2017} and isotonic regression \cite{Niculescu-Mizil2005} 
+% isotonic regression applied to the predictive CDF \cite{Niculescu-Mizil2005, Kuleshov2018} 
+can correct aggregate miscalibration but do not guarantee local calibration across the full concentration range. 
+% Temperature scaling \cite{Guo2017}, as originally formulated, is a classification calibration method and requires a regression-specific formulation before it can be applied to continuous predictive distributions. 
+Temperature-scaling approaches have been extended to continuous regression by calibrating prediction intervals \cite{Keren2018} or, for parametric predictive distributions, by rescaling the predicted standard deviation or variance using a single fitted parameter \cite{Levi2022}. More flexible extensions, such as bin-wise variance scaling, allow the correction to vary across the predicted uncertainty range \cite{Pernot2023}.
+
+As with point-estimate recalibration, embedding confidence recalibration within the training process may be beneficial where feasible, ensuring that concentration estimates and their uncertainty representations are jointly optimized. Post-hoc recalibration additionally assumes that the relationship learned on the calibration data remains applicable to the target deployment distribution. This assumption warrants scrutiny in clinical \MRS applications where distributional shift between acquisition sites or patient populations is a practical concern.
+
+\subsection{Visualizing Comparison Metrics}
+Quantification performance should be evaluated across multiple complementary scales. Aggregate metrics provide an overall assessment of model behavior, whereas metabolite-specific analyses, \SNR-dependent evaluations, confidence bounds, and multivariate comparisons reveal failure modes that may be obscured by global summaries. The following sections describe recommended visualization and analysis strategies for each of these perspectives.
+
+% \todo[inline]{I think these sections need to be renamed. I need to present scaling raw values by $1/sqrt(mSNR_p)$ under \SNR dependence for model-level comparisons.}
+\subsubsection{Model-Level Metrics}
+% To publish new deep learning methods for model fitting, proposed models must be benchmarked against gold standard methods and other state-of-the-art methods. Quantitative metrics allow for quick model, but can be complimented by visualizations. While results are commonly presented in a table, heatmaps can make it easy to compare evaluation metrics across parameters and models. Fig. \ref{fig:comparing heatmaps} illustrates two examples comparing the MAPE and CV values for seven metabolites across 15 different models. Heatmaps like these are highly versatile and can be applied to almost any comparison metric. The most effective color schemes for such visualizations have high contrast between the low, middle, and high values.
+Proposed models must be benchmarked against gold-standard and state-of-the-art methods. Quantitative metrics allow for rapid model comparison, but can be effectively complemented by visualizations. While results are commonly presented in tables, heatmaps facilitate simultaneous comparison across both the metabolite and model dimensions, making patterns of consistent failure or improvement immediately apparent. Figure~\ref{fig:comparing heatmaps} illustrates two examples comparing MAPE and CV values for seven metabolites across 15 models. For metrics with a meaningful midpoint (such as percent error centered at zero), diverging color maps with high contrast between low, middle, and high values are recommended. Sequential color maps are more appropriate for metrics bounded at zero. Colorblind-safe palettes should be used to ensure accessibility in publications.
+
+
+% % Add these two lines anywhere inside your document text:
+% The single column width is: \printlength{\columnwidth} \\
+% The full page text width is: \printlength{\textwidth}
+
+\input{figures/fig_comparison_via_heatmaps}
+
+% \subsection{Visual Comparison of Marginal and Joint Distributions}
+\subsubsection{Component-Level Metrics}
+% As discussed in Section~\ref{sec:Analy&Visual:subsec:maps and marg}, scatter plots with marginal distributions are used to compare the outputs of a single model with the ground truth values. While additional models can be overlaid in these plots, doing so can result in cluttered figures that are hard to interpret. 
+As discussed in Section~\ref{sec:Analy&Visual:subsec:maps and marg}, scatter plots with marginal distributions compare single-model outputs against ground truth values. Overlaying predictions from multiple models within a single scatter plot often leads to visual clutter and can obscure differences between model behaviors.
+
+% A more effective method is to present the results in a violin plot, as shown in Fig. \ref{fig:violin plots}. Violin plots combine density curves with box-and-whisker elements, presenting distributional information across the parameter space while including the inter-quartile range (IQR) information. Compared to traditional box plots, violin plots offer the advantage of depicting skewness, making them particularly useful for evaluating the shape and dispersion of the distributions. In contrast, box plots can be misleading when evaluating prediction bias, as they fail to convey skewness information. \cite{Rizzo2023} Examples are given by Rizzo et al. \cite{Rizzo2023} in the Supporting information Figures S11 and S12.
+A more effective approach is the violin plot, shown in Fig.~\ref{fig:violin plots}. Violin plots display a kernel density estimate (KDE) of the distribution mirrored about a central axis, combined with an inner box-and-whisker element showing the interquartile range (IQR) and median. Compared to standard box plots, violin plots convey skewness and multimodality, making them more informative for evaluating distributional shape and dispersion \cite{Rizzo2023}. Box plots 
+% can be misleading for assessing prediction bias precisely because they suppress skewness information. 
+can obscure distributional asymmetry, such as skewness, that is relevant when interpreting prediction bias because they do not display the shape of the underlying distribution. 
+When sample sizes are small, however, the KDE in a violin plot can suggest artificial smoothness. 
+% A minimum of several hundred samples per group is recommended for reliable density estimation. 
+The reliability of the estimated density depends on sample size, bandwidth selection, and the underlying distribution, so violin plots based on small samples should be interpreted cautiously and complemented by individual observations or robust summary statistics where appropriate.
+For readability when comparing many metabolites simultaneously, descriptive statistical metrics should be embedded directly within the violin plot rather than reported separately.
+
+% For a comprehensive presentation, it is helpful to include median and IQR values alongside violin plots, either in a table or within the figure itself. While the fitting results in the example below are organized by metabolite, an alternative approach is to bin the data by \mSNR and then plot the distributions by bin.
+Results can be organized either by metabolite, as in Fig.~\ref{fig:violin plots}, or binned by \mSNR and plotted by bin. The latter is particularly informative for characterizing model sensitivity to noise across the concentration range. Both presentations are recommended where figure space permits. Examples are given by Rizzo et al. \cite{Rizzo2023} in Supporting Information Figures S11 and S12.
+
+\input{figures/fig_comparison_via_violin_plots}
+
+\subsection{Dependence of Prediction Quality on SNR}
+\label{sec:Analy&Visual:subsec:SNR dependence}
+% The performance of deep learning models, especially for quantitative inverse problems and computer vision models, depends heavily on sample noise levels. This dependency complicates concise characterizations of model performance because the error profile varies with \SNR. For model fitting, this dependency extends to the \SNR of individual spectral components. Fig. \ref{fig:SNR dependence} illustrates a method for visualizing and assessing this performance as a function of noise. 
+The performance of \DL models for quantitative inverse problems depends heavily on sample noise levels, complicating concise characterization of model performance because both accuracy and precision can degrade with decreasing \SNR. In model fitting, this dependency is metabolite-specific: metabolites with lower intrinsic signal contributions can be disproportionately affected, meaning that a single global \SNR (gSNR) metric is insufficient and per-metabolite \SNR characterization is required. %Fig.~\ref{fig:SNR dependence} illustrates a method for visualizing this dependence.
+
+% In this visualization, test data are binned according to different noise levels (or equivalently, the inverse of their \mSNR). For each bin, accuracy and precision metrics are evaluated. While precision is grouped for data within each bin in the plots on the top panel, accuracy is reported for individual sample predictions in the bottom panel. After extensive justification of the metric choices described in Section~\ref{sec:eval metrics}, this work recommends reporting the percent error as plotted against the inverse of the \mSNR and the nonparametric coefficient of variation of the error. %For a general overview, a composite plot representing all metabolites can be plotted in terms of their \mSNR. 
+Figure~\ref{fig:SNR dependence} illustrates a method for visualizing this dependence. 
+% Test data are binned by noise level, or equivalently by the inverse of their \mSNR. 
+Test data are binned by either their \mSNR or the inverse of it, which expresses noise relative to the metabolite-specific signal. 
+For each bin, precision metrics are evaluated over the aggregate distribution of predictions within the bin, while accuracy is reported for individual sample predictions. This asymmetry reflects the distributional nature of precision, which requires sufficient samples to characterize, and the sample-specific nature of accuracy. Following the metric justification in Section~\ref{sec:eval metrics}, this work recommends reporting the nonparametric percent error plotted against the inverse \mSNR to characterize accuracy, and the nonparametric coefficient of variation to characterize precision. Percent error is preferred for its scale-independence across metabolites, and the nonparametric CV for its robustness to the outliers that are common at low \SNR.
+
+% There are two primary cases for this type of visualization. The first case is during model development and the initial characterization. The second case is characterizing a model for deployment where it also becomes necessary to characterize each metabolite individually. In this case, it is also important to consider the actual differences in millimoles (mM) between the predictions and the ground truth values. %Here it is still helpful to report a concise composite plot, but it is also important to characterize each metabolite individually. 
+% The two primary use cases should be distinguished. 
+The requirements of this visualization differ between model development and deployment-oriented characterization. 
+During model development and initial characterization, relative metrics such as percent error and CV are sufficient for comparing model behavior across \SNR regimes. When characterizing a model for clinical deployment, it additionally becomes necessary to evaluate each metabolite individually and, where feasible, to report absolute concentration differences in millimoles, since clinically relevant concentration changes may be more meaningfully expressed in absolute units than by relative differences alone. As with relative \CRLB filtering of poor quality data, relative measures may bias the outcome \cite{Kreis2016}.
+
+Although \mSNR-dependent analysis characterizes an important source of performance degradation, \mSNR alone does not describe the full difficulty of the estimation problem. Spectral overlap, linewidth, concentration, frequency offsets, and interactions between fitting parameters can alter parameter identifiability even under similar \mSNR conditions. This motivates the more general information-standardized analysis introduced below.
+
+
+\input{sections/sec6.1_info-standardizedCharacterization}
+
+
+% % Frey2013: 10.1016/j.jspi.2013.01.004
+% % \mytodo{For both cases, nonparametric, data-driven prediction intervals, as described by Frey, \cite{Frey2013} can be calculated for the prediction errors as a function of \mSNR. These are important because of the $15\%$ acceptable error threshold for metabolite quantification. In this case, the prediction intervals can be calculated for the model errors instead of the point estimates.}
+
+% % To calculate the prediction intervals, the data must first be binned
+% % This can be done by first binning the \mSNR values into a histogram, as was done for the dispersion plot. Similarly, the number of bins can be determined using the square root of the sample size. Frey’s Theorem 2, shown in Eqn.~\ref{eqn:np pred intervals}, can then be used to calculate the exact confidence coefficient for each \mSNR bin. These values represent the confidence that a fitted metabolite in a future sample with a given \mSNR will have an error within ±15%.
+% % \input{equations/eqn_np_pred_intervals}%
+% % \noindent where $100*(1-α)\%$ is the exact confidence coefficient for the given prediction interval, n is the number of samples in the given bin, k is the number of subintervals from the order statistics that fit within the $±15\%$ error range, and c is a constant referenced in Frey’s Table 1(, redisplayed in the appendix?). These confidence coefficients can then be plotted
+% \subsection{Nonparametric Confidence Bounds for Stratified Error Thresholds}
+% \label{sec:Analy&Visual:subsec:pred_intervals}
+% A key clinical question is whether a predicted metabolite concentration can be trusted: given that a model outputs a concentration of $\hat{y}$ mM for a particular metabolite, how confident can we be that the true prediction error lies within a prespecified tolerance?
+% %is within the $\pm15\%$ threshold considered acceptable for clinical quantification \cite{XXX}? 
+% For synthetic data, this question can be framed in terms of \mSNR, since \mSNR is directly observable. For \textit{in vivo} data, however, \mSNR is not directly accessible because it depends jointly on the metabolite concentration and lineshape parameters, neither of which is known with certainty at inference time. The predicted concentration $\hat{y}$, on the other hand, is always available regardless of acquisition context. This section proposes a method for computing, per metabolite, the exact confidence that a future prediction within a given concentration range will satisfy a given error criterion, using data-driven nonparametric prediction intervals~\cite{Frey2013}. For a more complete evaluation method, this can be calculated for error strata, e.g. $5\%$, $10\%$, $15\%$ and $20\%$ error. Some metabolites tend to have higher or lower errors on average, therefore, the number of strata and their error levels can be defined per-metabolite.
+
+% % Following the binning strategy of Section~\ref{sec:Analy&Visual:subsec:SNR}, 
+% This methodology requires a synthetic test set, allowing ground truth metabolite concentrations to be known while reflecting the relevant sources of variation observed in the \textit{in vivo} test set. Then for each metabolite, test-set predictions $\hat{y}_n$ are binned over the predicted concentration axis using an adaptive calibration error (ACE) binning strategy \cite{Nixon2019}, which helps maintain more balanced sample counts across bins when predicted concentrations are unevenly distributed. Within each bin, the observed prediction errors $\{y_n - \hat{y}_n\}$ constitute an observed sample. Frey's Theorem 2~\cite{Frey2013} is then applied to compute the exact confidence coefficient that the error of a future prediction falling in the same concentration bin will lie within \colorbox{yellow}{the given error stratum}:
+% \input{equations/eqn_np_pred_intervals}%
+%  \noindent where $100(1-\alpha)\%$ is the exact confidence coefficient with the significance level $\alpha$, $n$ is the number of test samples in the bin, $k$ is the number of subintervals between the order statistics of the observed errors that fall within the error range, and $c$ is a combinatorial correction constant from Frey's Table~1 that accounts for the discrete nature of the order statistics. This method is distribution-free and yields exact rather than approximate confidence coefficients, making it well-suited for the non-normal and potentially skewed error distributions typical of \DL model fitting~\cite{Frey2013}.
+
+% The resulting confidence coefficients can be plotted as a function of predicted concentration for each metabolite separately, with a horizontal reference line at a chosen confidence threshold (e.g., $80\%$ or $95\%$) demarcating the concentration range within which predictions are reliably within the clinical acceptability criterion. Multiple confidence-level stratifications can be reported to provide a reliability gradient. Because the analysis is per metabolite, it directly reflects the heterogeneous difficulty of quantification: low-concentration metabolites with overlapping spectral signatures will tend to exhibit lower confidence coefficients at the same predicted value than high-concentration, well-resolved metabolites. The resulting figure thus constitutes a metabolite-specific operating envelope: a data-driven specification of the predicted concentration ranges for which the model's outputs can be considered clinically trustworthy. During model development, the same analysis identifies concentration regimes where the model remains insufficiently reliable, guiding targeted improvements to training data coverage or model design.
+
+% % It should be noted that conditioning on predicted rather than true concentration introduces a subtlety: the predicted value itself carries uncertainty, and the binning therefore inherits any systematic bias the model may have. A model with strong concentration-dependent bias will produce confidence coefficients that appear favorable near the center of the training distribution and degrade toward the edges: a pattern that is itself diagnostically informative and should be reported alongside the confidence map.
+
+\subsection{Nonparametric Confidence Bounds for Stratified Error Thresholds}
+\label{sec:Reg:subsec:pred_intervals}
+The preceding analyses characterize where model performance deteriorates and whether that deterioration broadly follows changes in the intrinsic difficulty of the spectral estimation problem. For clinical translation, however, identifying failure regimes is only one part of establishing trustworthiness. It is also necessary to translate this characterization into an interpretable statement about whether an individual reported concentration is likely to satisfy a predefined error requirement. The reliability of an individual concentration estimate can be characterized at two complementary levels. First, the empirical probability that a prediction satisfies a prespecified error tolerance can be estimated as a function of the concentration predicted by the model. Second, this analysis can be extended across the characterized range of intrinsic estimation difficulty to determine a conservative reliability bound that does not depend on the relative frequency with which those conditions occur in the target population.
+
+\subsubsection{Predicted-Concentration-Stratified Error Attainment}
+\label{sec:Reg:subsec:pred_intervals:subsubsec:conc strat error}
+Aggregate error metrics describe model performance over an evaluation dataset, but they do not directly quantify the reliability of a particular concentration reported by the model. A key clinical question is whether a predicted metabolite concentration can be trusted: given that a model outputs a concentration of $\hat{y}$ mM for a particular metabolite, how confident can we be that the true prediction error lies within a prespecified tolerance? For synthetic data, this question can be framed in terms of \mSNR, since \mSNR is directly observable. For \textit{in vivo} data, however, \mSNR is not directly accessible because it depends jointly on the metabolite concentration and lineshape parameters, neither of which is known with certainty at inference time. The predicted concentration $\hat{y}$, on the other hand, is always available regardless of acquisition context. The predicted concentration can therefore be used to stratify the empirical probability that a future prediction satisfies a prespecified error criterion.
+
+For metabolite $m$, let $B_{m,b}$ denote predicted-concen\-tration stratum $b$, and let $E_{n,m}$ denote the chosen error measure for sample $n$. Depending on the intended interpretation, $E_{n,m}$ may represent absolute concentration error or absolute percent error. For a prespecified error tolerance $\tau_{m,s}$, the conditional error-attainment probability is defined as:
+\begin{equation}
+    p_{m,b,s} = P\left( E_m \leq \tau_{m,s} \mid \hat{Y}_m \in B_{m,b} \right).
+\end{equation}
+
+On an independent synthetic evaluation set, let,
+\begin{equation}
+    N_{m,b} = \sum_{n=1}^{N} \mathbf{1}\left\{\hat{y}_{n,m} \in B_{m,b}\right\}
+\end{equation}
+denote the number of predictions in the stratum and
+\begin{equation}
+    S_{m,b,s} = \sum_{n=1}^{N} \mathbf{1}\left\{\hat{y}_{n,m} \in B_{m,b}\right\} \mathbf{1}\left\{E_{n,m}\leq\tau_{m,s}\right\}
+\end{equation}
+the number satisfying error tolerance $\tau_{m,s}$. The empirical probability is then
+\begin{equation}
+    \hat p_{m,b,s} = \frac{S_{m,b,s}}{N_{m,b}}.
+\end{equation}
+
+Because attainment of the error criterion is a binary event, uncertainty in $p_{m,b,s}$ can be quantified using an exact binomial confidence bound \cite{Clopper1934}. For a one-sided $100(1-\alpha)\%$ lower confidence bound,
+\begin{equation}
+    L_{m,b,s} = B^{-1} \left( \alpha; S_{m,b,s}, N_{m,b} - S_{m,b,s} + 1 \right),
+\end{equation}%
+where $B^{-1}$ denotes the beta-distribution quantile function, with $L_{m,b,s}=0$ when $S_{m,b,s}=0$. The Clopper--Pearson procedure guarantees coverage of at least the nominal confidence level, although its discrete construction can produce conservative bounds \cite{Clopper1934, Brown2001}. Repeating the analysis for multiple prespecified tolerances, for example $5\%$, $10\%$, $15\%$, and $20\%$ error, produces a stratified reliability profile. The number and magnitude of these tolerances may differ between metabolites when justified by analytical or clinical requirements, but should be specified independently of the observed evaluation-set performance.
+
+This methodology requires a synthetic test set, allowing ground truth metabolite concentrations to be known while reflecting the relevant sources of variation observed in the \textit{in vivo} test set. Then for each metabolite, test-set predictions $\hat{y}_n$ are binned over the predicted concentration axis using adaptive equal-population binning based on the principle used by Nixon et al.~\cite{Nixon2019}, which helps maintain more balanced sample counts across bins when predicted concentrations are unevenly distributed. To preserve the inferential interpretation of the final evaluation, adaptive bin boundaries should preferably be determined using an independent development or calibration set and then held fixed when the confidence bounds are calculated on the evaluation set.
+
+For a required reliability level $\gamma$, the resulting metabolite-specific operating envelope for error tolerance $\tau_{m,s}$ can be defined as:
+\begin{equation}
+    \mathcal O_{m,s,\gamma} = \bigcup_{b:L_{m,b,s} \geq \gamma} B_{m,b}.
+\end{equation}
+This identifies the predicted-concentration ranges for which the lower confidence bound on error-threshold attainment satisfies the required reliability criterion. A clinician can therefore use the model output itself to identify the corresponding concentration stratum and interpret both the observed error-attainment probability and its conservative lower confidence bound.
+
+This analysis measures reliability relative to prespecified error tolerances and therefore directly addresses whether a prediction is likely to satisfy an analytically or clinically meaningful error criterion. It does not describe the complete distribution or direction of possible errors. Where this additional information is useful, data-driven nonparametric prediction intervals such as those proposed by Frey~\cite{Frey2013} can be reported as a complementary, threshold-independent characterization of the signed error distribution within a concentration stratum. Frey's method constructs a distribution-free prediction interval for one future observation and can provide shorter intervals than conventional equal-tailed nonparametric intervals for skewed distributions, but its confidence coefficient should not be interpreted as the probability of satisfying a separately prespecified error threshold.
+
+The principal limitation of the concentration-stratif\-ied probability is that it is marginal over the range of estimation difficulties represented within each concentration stratum. Consequently, $\hat{p_{m,b,s}}$ depends not only on model behavior but also on the relative frequency with which easier and more difficult estimation conditions occur in the synthetic characterization distribution. Broad uniform simulation provides comprehensive domain coverage but does not make these frequencies representative of an unknown target population. The information-stratified analysis below therefore evaluates whether the concentration-specific reliability estimate can be supported by a conservative lower bound across the range of intrinsic estimation difficulties represented by the synthetic generative model.
+
+\subsubsection{Robust Operating-Envelope Bounds Across Information Conditions}
+\label{sec:Reg:subsec:pred_intervals:subsubsec:robust op env}
+The concentration-stratified analysis above estimates reliability after averaging over the range of spectral conditions represented within each predicted-concentration stratum. Because the relative frequencies of those conditions in a uniformly sampled synthetic characterization set need not reflect their frequencies in an eventual \textit{in vivo} population, a second analysis can be used to determine whether the concentration-specific reliability estimate remains acceptable across different levels of intrinsic estimation difficulty. Rather than stratifying over the individual physical parameters of the generative model, the synthetic conditions are grouped according to a metabolite-specific oracle information reference derived from the Fisher information analysis in Section~\ref{sec:Analy&Visual:subsec:infoStand}.
+
+For metabolite $m$ and synthetic parameter configuration $\boldsymbol{\theta}$, define the oracle precision reference as:
+\begin{equation}
+    \sigma_{\mathrm{CRLB,oracle},m}(\boldsymbol{\theta}) = \sqrt{ \left[ \mathbf{C}_{\mathrm{CRLB,oracle}} (\boldsymbol{\theta}) \right]_{mm} }.
+\end{equation}%
+Here, $\mathbf{C}_{\mathrm{CRLB,oracle}}$ is calculated from the known synthetic generative model and therefore characterizes the information available for estimating metabolite $m$ under the corresponding simulated condition. It is not a \CRLB for the \DL estimator and is not interpreted as predictive uncertainty produced by the network. Its role in the present analysis, as with the previous analyses, is solely to provide a compact, information-based description of the intrinsic difficulty of the estimation problem.
+
+The synthetic characterization domain can then be divided into $G$ information strata for metabolite $m$:
+\begin{equation}
+\begin{aligned}
+    G_{m,g} &= \left\{ \boldsymbol{\theta}: q_{m,g-1} < \sigma_{\mathrm{CRLB,oracle},m}(\boldsymbol{\theta}) \leq q_{m,g} \right\}, \\ g &= 1,\ldots,G,
+\end{aligned}
+\end{equation}
+where the boundaries $q_{m,g}$ define increasing levels of oracle estimation difficulty. The boundaries may be selected to provide approximately balanced numbers of synthetic characterization samples across strata, but should be determined independently of the final evaluation set and then held fixed. Because $\sigma_{\mathrm{CRLB,oracle},m}$ is obtained from the inverse of the full Fisher information matrix, the resulting metabolite-specific reference already reflects the influence of spectral overlap and covariance with other fitted parameters on the information available for estimating metabolite $m$.
+
+For predicted-concentration stratum $B_{m,b}$, error tolerance $\tau_{m,s}$, and oracle information stratum $G_{m,g}$, define the condition-specific error-attainment probability as:
+\begin{equation}
+    p_{m,b,s,g} = P\left( E_m \leq \tau_{m,s} \mid \hat{Y}_m \in B_{m,b}, \boldsymbol{\theta} \in G_{m,g} \right).
+\end{equation}
+
+On the independent synthetic evaluation set, let $N_{m,b,g}$ denote the number of predictions falling jointly within concentration stratum $B_{m,b}$ and oracle information stratum $G_{m,g}$, and let $S_{m,b,s,g}$ denote the number of these predictions satisfying error tolerance $\tau_{m,s}$. The empirical condition-specific reliability is then:
+\begin{equation}
+    \hat{p}_{m,b,s,g} = \frac{S_{m,b,s,g}}{N_{m,b,g}}.
+\end{equation}
+
+Consider an eventual target population whose predictions within concentration stratum $B_{m,b}$ arise from an unknown mixture of the characterized oracle information strata. Let $\pi_{m,b,g}$ denote the corresponding mixture weights, such that
+\begin{equation}
+    \pi_{m,b,g} \geq 0, \qquad \sum_{g=1}^{G}\pi_{m,b,g} = 1.
+\end{equation}
+
+The resulting target-population error-attainment probability can then be written as:
+\begin{equation}
+    p_{m,b,s}^{\mathrm{target}} = \sum_{g=1}^{G} \pi_{m,b,g} p_{m,b,s,g}.
+\end{equation}
+
+Because the mixture weights are nonnegative and sum to one, $p^{\mathrm{target}}_{m,b,s}$ is a weighted average of the stratum-specific error-attainment probabilities. A weighted average cannot be smaller than its smallest component, and therefore:
+\begin{equation}
+    p_{m,b,s}^{\mathrm{target}} \geq \min_g p_{m,b,s,g}.
+\end{equation}
+
+Accordingly, a conservative reliability over the characterized oracle information range can be defined as:
+\begin{equation}
+    p_{m,b,s}^{\mathrm{rob}} = \min_{g} p_{m,b,s,g}.
+\end{equation}
+This quantity is independent of the relative frequency with which the characterized information strata occur. It therefore avoids interpreting the uniform synthetic sampling distribution as though it represented the prevalence of estimation conditions in an \textit{in vivo} population.
+
+A one-sided Clopper--Pearson lower confidence bou\-nd can be calculated within each oracle information stratum \cite{Clopper1934}:
+\begin{equation}
+    L_{m,b,s,g} = B^{-1} \left( \alpha_g; S_{m,b,s,g}, N_{m,b,g} - S_{m,b,s,g} + 1 \right),
+\end{equation}
+with $L_{m,b,s,g}=0$ when $S_{m,b,s,g}=0$. Because the robust conclusion depends simultaneously on all $G$ information strata, the individual error probabilities $\alpha_g$ should satisfy
+\begin{equation}
+    \sum_{g=1}^{G} \alpha_g \leq \alpha.
+\end{equation}
+A simple choice is the Bonferroni allocation,
+\begin{equation}
+    \alpha_g = \frac{\alpha}{G},
+\end{equation}
+which yields the simultaneous guarantee \cite{Dunn1961}:
+\begin{equation}
+    P\left( p_{m,b,s,g} \geq L_{m,b,s,g} \quad \textnormal{for all}\ g \right) \geq 1-\alpha.
+\end{equation}
+
+Under this simultaneous guarantee, every stratum-specific error-attainment probability is bounded below by its corresponding confidence bound. Consequently, the minimum reliability across the characterized information strata is itself bounded below by the minimum of the stratum-specific lower bounds. The robust lower confidence bound is therefore defined as:
+\begin{equation}
+    L_{m,b,s}^{\mathrm{rob}} = \min_g L_{m,b,s,g}.
+\end{equation}
+The corresponding one-sided robust confidence interval is therefore:
+\begin{equation}
+    \mathcal I_{m,b,s}^{\mathrm{rob}} = \left[ L_{m,b,s}^{\mathrm{rob}}, 1 \right].
+\end{equation}
+
+This construction has an important interpretation for translation. The oracle information strata are used only during synthetic characterization and do not need to be identified for an individual \textit{in vivo} spectrum at inference time. After taking the minimum across the characterized strata, the final reliability bound is indexed only by the predicted metabolite concentration and the prespecified error tolerance. A broad uniform simulation can therefore be used to characterize reliability across the predefined information range without requiring the simulation distribution itself to reproduce the prevalence of those conditions in the eventual target population.
+
+For a required minimum reliability $\gamma$, the robust operating envelope is defined as:
+\begin{equation}
+    \mathcal{O}_{m,s,\gamma}^{\mathrm{rob}} = \bigcup_{ b: L_{m,b,s}^{\mathrm{rob}} \geq \gamma } B_{m,b}.
+\end{equation}
+
+Predicted concentrations within this envelope satisfy the required lower reliability bound across all characterized oracle information strata rather than only on average over the synthetic characterization distribution. The resulting lookup can therefore provide a conservative concentration-specific reliability statement without requiring the information stratum of the future subject to be known.
+
+The robustness of this result remains limited to the information conditions represented by the synthetic characterization model. It does not establish that the same condition-specific error behavior will necessarily hold under unmodeled acquisition effects, pathological states, site differences, or other forms of distribution shift. The resulting envelope should therefore be interpreted as a robust analytical operating envelope over the characterized synthetic domain rather than as a universal clinical guarantee. Representative \textit{in vivo} validation remains necessary to establish transfer of these reliability bounds to the intended clinical population. However, the more the synthetic data can be made to approximate \textit{in vivo} data from a given scanner or site, the more relevant these analytical reliability bounds become to subsequent clinical validation. Increasing the number of oracle information strata can improve localization of reliability changes but reduces the number of evaluation samples available within each stratum, producing a resolution-precision tradeoff which can be minimized with additional synthetic data. Sparse or inadequately characterized strata should therefore be supplemented with additional data or reported as regions of insufficient evidence rather than assigned extrapolated reliability.
+
+
+% \subsubsection{Robust Operating-Envelope Bounds Across Spectral Conditions}
+
+% \textcolor{blue}{The concentration-stratified analysis can be extended to reduce its dependence on the relative frequencies of spectral and acquisition conditions in the characterization distribution. Let $\boldsymbol{\theta}$ denote the set of relevant parameters that modify estimation difficulty, such as \SNR, concentration, linewidth, frequency offset, and other parameters represented by the synthetic generative model. The characterized operating domain can be divided into $G$ prespecified condition strata $G_g$. These strata may correspond to physically motivated regions of the parameter space or to the controlled conditions generated by the Monte Carlo analysis described in Section~\ref{sec:Analy&Visual:subsec:infoStand:subsubsec:MC}.}
+
+% \textcolor{blue}{For metabolite $m$, predicted-concentration stratum $B_{m,b}$, error tolerance $\tau_{m,s}$, and condition stratum $G_g$, define}
+
+% \begin{equation}
+% p_{m,b,s,g}
+% =
+% P\left(
+% E_m \leq\tau_{m,s}
+% \mid
+% \hat Y_m \in B_{m,b},
+% \boldsymbol{\theta} \in G_g
+% \right).
+% \end{equation}
+
+% \textcolor{blue}{If the target population contains an unknown mixture of the characterized condition strata with conditional weights $\pi_g$, then}
+
+% \begin{equation}
+% p^{\mathrm{target}}_{m,b,s}
+% =
+% \sum_{g=1}^{G}\pi_gp_{m,b,s,g},
+% \qquad
+% \pi_g\geq0,
+% \qquad
+% \sum_{g=1}^{G}\pi_g=1.
+% \end{equation}
+
+% \textcolor{blue}{It follows directly that}
+
+% \begin{equation}
+% p^{\mathrm{target}}_{m,b,s}
+% \geq
+% \min_g p_{m,b,s,g}.
+% \end{equation}
+
+% \textcolor{blue}{The robust reliability over the characterized condition strata can therefore be defined as}
+
+% \begin{equation}
+% p^{\mathrm{rob}}_{m,b,s}
+% =
+% \min_g p_{m,b,s,g}.
+% \end{equation}
+
+% \textcolor{blue}{A one-sided Clopper-Pearson lower confidence bound $L_{m,b,s,g}$ can be calculated independently within each condition stratum. Because the robust statement depends simultaneously on all condition-specific bounds, the confidence levels should account for multiplicity. Choosing individual error probabilities $\alpha_g$ such that $\sum_g\alpha_g\leq\alpha$, for example $\alpha_g=\alpha/G$, provides a Bonferroni simultaneous confidence guarantee \cite{Dunn1961}:}
+
+% \begin{equation}
+% P\left(
+% p_{m,b,s,g}\geq L_{m,b,s,g}
+% \ \textnormal{for all}\ g
+% \right)
+% \geq1-\alpha.
+% \end{equation}
+
+% \textcolor{blue}{The corresponding robust lower confidence bound is}
+
+% \begin{equation}
+% L^{\mathrm{rob}}_{m,b,s}
+% =
+% \min_g L_{m,b,s,g},
+% \end{equation}
+
+% \textcolor{blue}{yielding the one-sided robust confidence interval}
+
+% \begin{equation}
+% \mathcal I^{\mathrm{rob}}_{m,b,s}
+% =
+% \left[L^{\mathrm{rob}}_{m,b,s},1\right].
+% \end{equation}
+
+% \textcolor{blue}{This construction has an important interpretation for translation. Provided that the relevant condition-specific error behavior is represented by the characterization strata, the lower bound does not depend on the relative frequency with which those strata occur in the target population. A broad uniform simulation can therefore be used to characterize the operating domain without requiring the simulation distribution itself to reproduce the prevalence of physiological or pathological states in the eventual clinical population.}
+
+% \textcolor{blue}{For a required reliability level $\gamma$, a robust operating envelope can then be defined as}
+
+% \begin{equation}
+% \mathcal O^{\mathrm{rob}}_{m,s,\gamma}
+% =
+% \bigcup_{b:L^{\mathrm{rob}}_{m,b,s}\geq\gamma}
+% B_{m,b}.
+% \end{equation}
+
+% \textcolor{blue}{Predicted concentrations within this envelope satisfy the required lower reliability bound across all characterized condition strata rather than only on average over the synthetic characterization distribution. This provides a stronger basis for identifying operating regimes in which model outputs remain reliable despite uncertainty about the composition of the eventual target population.}
+
+% \textcolor{blue}{The robustness of this result is limited to the characterized strata. Coverage of the support of the clinical parameter distribution is necessary but does not establish that the condition-specific error distributions are unchanged under unmodeled acquisition effects, pathology, site differences, or other forms of distribution shift. Furthermore, exact distribution-free conditional guarantees at every individual point of a continuous covariate space cannot generally be obtained without additional assumptions \cite{Barber2021}. The proposed stratification should therefore be interpreted as a finite characterization of conditional reliability rather than a universal pointwise guarantee. Increasing the number of condition strata improves localization but reduces the sample size available for estimating each probability, creating a direct resolution-precision tradeoff. Sparse or uncharacterized strata should be reported as regions of insufficient evidence rather than assigned an extrapolated reliability bound.}
+
+% \paragraph{\textcolor{blue}{Multivariate Extension.}}
+% \textcolor{blue}{The same framework can be extended to the joint metabolite set without assuming independence between metabolite errors. Let $\mathcal M$ denote the metabolites included in the analysis and let $\tau_m$ denote the prespecified error tolerance for metabolite $m$. A joint success indicator for sample $n$ can be defined as}
+
+% \begin{equation}
+% Z_n^{\mathrm{joint}}
+% =
+% \mathbf{1}
+% \left\{
+% E_{n,m}\leq\tau_m
+% \ \textnormal{for all}\ m \in\mathcal M
+% \right\}.
+% \end{equation}
+
+% \textcolor{blue}{The corresponding joint reliability is}
+
+% \begin{equation}
+% p^{\mathrm{joint}}_{b,g}
+% =
+% P\left(
+% Z^{\mathrm{joint}}=1
+% \mid
+% \hat{\mathbf Y} \in\mathcal B_b,
+% \boldsymbol{\theta} \in G_g
+% \right),
+% \end{equation}
+
+% \textcolor{blue}{where $\mathcal B_b$ denotes a prespecified region of the predicted multivariate concentration space. Because $Z^{\mathrm{joint}}$ is itself binary, the same exact binomial confidence-bound procedure and robust minimum over condition strata can be applied. This quantity answers a clinically distinct question: the probability that the complete evaluated metabolic profile, rather than an individual metabolite, simultaneously satisfies its prespecified error requirements. Importantly, this probability should be estimated directly rather than obtained by multiplying the individual metabolite probabilities, since metabolite-estimation errors may be correlated.}
+
+% \textcolor{blue}{A complementary covariance-aware multivariate criterion can be constructed using the information-standardized error introduced in Section~\ref{sec:Analy&Visual:subsec:infoStand}. For}
+
+% \begin{equation}
+% D_n^2
+% =
+% \mathbf e_n^{\mathsf T}
+% \mathbf C_{\CRLB,n}^{-1}
+% \mathbf e_n,
+% \end{equation}
+
+% \textcolor{blue}{a joint success event may be defined as $D_n^2\leq D_{\mathrm{crit}}^2$ and analyzed using the same stratified probability framework. This formulation evaluates whether the joint error vector remains within a covariance-aware acceptability region rather than requiring each metabolite to satisfy an independent threshold. However, $D_{\mathrm{crit}}^2$ requires independent scientific justification. It should not automatically be assigned a chi-square cutoff because the \DL estimator is not assumed to be unbiased or to follow the classical error distribution underlying such an interpretation.}
+
+% \textcolor{blue}{Full multivariate conditioning also introduces substantial data requirements because the number of sparsely populated regions increases rapidly with dimensionality. In practice, joint analyses should therefore prioritize clinically meaningful metabolite subsets, predefined metabolic profiles, or lower-dimensional operating variables rather than exhaustive binning of the complete predicted concentration vector.}
+
+
+\input{figures/fig_snr_dependence_rizzo}
+
+\subsection{Evaluation of Additional Fitting Parameters}
+% \DL-based model fitting, when compared with predicting concentrations only, is arguably a big step towards explainable AI. First, it allows for fitted reconstructions, and, consequently, residuals that can be analyzed. Second, it provides the models methods to explicitly account for more variance in the data, like for instance lineshape parameters that directly impact the concentrations. These remaining fit parameters, therefore, need to be characterized as well. 
+The operating-envelope analysis above focuses on metabolite concentrations because these constitute the primary quantitative output of \MRS fitting. For models that predict a broader set of spectral fitting parameters, however, reliable concentration estimates alone do not establish that the remaining outputs are physically meaningful. Deep learning-based model fitting, when it predicts the full set of spectral parameters rather than concentrations alone, can provide a more complete and interpretable account of the fitting problem. Predicted lineshape parameters enable fitted spectral reconstructions and residual analysis, and can allow sources of variance that would otherwise inflate concentration errors, such as linewidth variations and frequency shifts, to be explicitly modeled rather than absorbed into the concentration estimates. This transition from concentration-only predictions is arguably a step towards explainable \AI in \MRS. 
+% Explicit prediction of these physically meaningful parameters can also improve the interpretability of the fitted model by relating concentration estimates to the spectral properties that influence them. 
+Accurately modeling these additional sources of variance may improve the reliability of the predicted concentrations, since residual unexplained variance in the spectrum 
+can then be attributed to a more complete set of sources of variability.
+% is less likely to be misattributed to metabolite quantities.
+
+% This work has so far focused very heavily on how to characterize metabolite quantification results because that is the primary objective of model fitting. However, given the importance of model fitting, at a minimum, these additional fitting parameters need to be evaluated to ensure that the model’s behavior is what one would expect. A correlation analysis of the metabolite concentrations with the other parameters should show strong correlations between the lineshape parameters and the metabolite concentrations. Lin’s $\rho_C$ and Pearson’s r will show how strong of a linear mapping is learned. Plotting the marginal distributions can help identify what parts of the parameter space are learned well and if any issues need to be addressed. These analyses are important because they will show which parameters are learned and to what extent. The more accurately other sources of variation can be modeled, the greater the reliability should be of the predicted concentrations.
+While metabolite quantification is the primary objective of model fitting and has been the focus of this work, these additional fitting parameters must also be evaluated to confirm that the model learns physically meaningful relationships. Lineshape parameters directly affect peak amplitudes and therefore concentration estimates. 
+% A model that correctly learns this dependency will exhibit structured covariance between lineshape parameters and concentrations. Pearson's $r$ is the most appropriate metric here because it characterizes the strength of the learned linear relationship between outputs. %rather than agreement between measurement methods, which is the domain of $\rho_C$. 
+Dependencies between predicted lineshape parameters and concentrations should therefore be compared with the corresponding ground-truth relationships or with relationships expected from the signal model. Pearson's $r$ can characterize linear dependencies between parameters, but correlation between predicted outputs alone does not establish that the learned relationship is physically correct, since it may also reflect covariance present in the training distribution or parameter ambiguity. Accuracy and agreement with ground truth should therefore remain the primary evaluation criteria for each predicted fitting parameter, with cross-parameter correlation providing complementary information about the learned dependency structure. 
+Plotting marginal distributions for each parameter identifies regions of the parameter space that are learned well and flags systematic failures that aggregate metrics may not expose.

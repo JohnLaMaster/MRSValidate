@@ -1,0 +1,40 @@
+% \begin{equation}\label{eqn:power snr}
+%     % % % mSNR_P = \frac{1}{\sigma_{noise}}\cdot \frac{1}{L}\sum_{l=1}^L\left(\Re(A_n[l]) x_n e^{-t[l]\cdot(d_n-g\cdot t[l])}     \right)^2
+%     % % mSNR_P = \frac{1}{\sigma_{noise}}\cdot \frac{1}{L}\sum_{l=1}^L\Re\left(\left(A_n x_n e^{-t(d_n-gt)} \right)[l]\right)^2
+%     % \begin{aligned}
+%     %     \textnormal{\textit{mSNR\textsubscript{P}}} &= \frac{1}{\sigma_{noise}}\cdot \frac{1}{L}\sum\left|y\doteq A_n x_n e^{-t(d_n-gt)} \right|^2\\
+%     %      &= \frac{1}{\sigma_{noise}}\cdot \frac{1}{L}\sum\Re(y)^2 + \Im(y)^2
+%     %  \end{aligned}
+%     \begin{aligned}
+%         % \textnormal{
+%         \textit{mSNR}&\textsubscript{\textit{P}}(n) = \\&\sqrt{\frac{1}{\sigma_{noise}^2}\cdot \frac{1}{Ns}\sum_{n=1}^{Ns}\left|y\doteq A_n x_n(t) e^{-t(d_n-gt)} \right|^2}\\
+%          % &= \sqrt{\frac{1}{\sigma_{noise}^2}\cdot \frac{1}{Ns}\sum_{n=1}^{Ns}\sqrt{\Re(y)^2 + \Im(y)^2}}
+%          &= \sqrt{\frac{1}{\sigma_{noise}^2}\cdot \frac{1}{Ns}\sum_{n=1}^{Ns}\Re(y_n)^2 + \Im(y_n)^2}
+%      \end{aligned}
+% \end{equation}
+% % % \begin{equation}\label{eqn:power snr}
+% % %     \begin{aligned}
+% % %         \textit{mSNR}_{\textit{P}}(n)
+% % %         &= \sqrt{\frac{1}{\sigma_{noise}^2}\cdot \frac{1}{Ns}\sum_{k=1}^{Ns}\left| y(t_k) \right|^2}\\
+% % %         &= \sqrt{\frac{1}{\sigma_{noise}^2}\cdot \frac{1}{Ns}\sum_{k=1}^{Ns}\left[\Re\!\left(y(t_k)\right)^2 + \Im\!\left(y(t_k)\right)^2\right]}
+% % %     \end{aligned}
+% % % \end{equation}
+% % \begin{equation}\label{eqn:power snr}
+% %     \begin{aligned}
+% %         \textit{mSNR}&\textsubscript{\textit{P}}(n) = \\&\sqrt{\frac{1}{\sigma_{noise}^2}\cdot \frac{1}{Ns}\sum_{n=1}^{Ns}\left|y\doteq A_n x_n(t) e^{-t(d_n-gt)} \right|^2}\\
+% %          &= \sqrt{\frac{1}{\sigma_{noise}^2}\cdot \frac{1}{Ns}\sum_{n=1}^{Ns}\left(\sqrt{\Re(y)^2 + \Im(y)^2}\right)^2}
+% %      \end{aligned}
+% % \end{equation}
+% \begin{equation}\label{eqn:power snr}
+\begin{subequations}\label{eqn:power snr}
+\centering
+    $y_m(t_n) = A_m\, x_m(t_n)\, e^{-t_n(d_m-g\,t_n)} + \mathcal{N}(0,\sigma_{noise})$\\
+    \begin{aligned}
+        \textit{mSNR}&\textsubscript{\textit{P}}(m) = 
+        % \\&\sqrt{\frac{1}{\sigma_{noise}^2}\cdot \frac{1}{Ns}\sum_{n=1}^{Ns}\left|y_m(t_n)\doteq A_m\, x_m(t_n)\, e^{-t_n(d_m-g\,t_n)} \right|^2}\\
+        \\&\sqrt{\frac{1}{\sigma_{noise}^2}\cdot \frac{1}{Ns}\sum_{n=1}^{Ns}\left|y_m(t_n)\right|^2}\\
+        &= \sqrt{\frac{1}{\sigma_{noise}^2}\cdot \frac{1}{Ns}\sum_{n=1}^{Ns}\Re\!\left(y_m(t_n)\right)^2 + \Im\!\left(y_m(t_n)\right)^2}
+     \end{aligned}
+\end{subequations}
+% \end{equation}
+% \todo[inline]{This needs some fresh eyes!!!}

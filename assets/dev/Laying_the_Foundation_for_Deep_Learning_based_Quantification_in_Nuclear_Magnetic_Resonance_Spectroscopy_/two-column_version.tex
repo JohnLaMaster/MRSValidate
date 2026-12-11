@@ -1,0 +1,549 @@
+%% 
+%% Copyright 2019-2024 Elsevier Ltd
+%% 
+%% Version 2.4
+%% 
+%% This file is part of the 'CAS Bundle'.
+%% --------------------------------------
+%% 
+%% It may be distributed under the conditions of the LaTeX Project Public
+%% License, either version 1.2 of this license or (at your option) any
+%% later version.  The latest version of this license is in
+%%    http://www.latex-project.org/lppl.txt
+%% and version 1.2 or later is part of all distributions of LaTeX
+%% version 1999/12/01 or later.
+%% 
+%% The list of all files belonging to the 'CAS Bundle' is
+%% given in the file `manifest.txt'.
+%% 
+%% Template article for cas-dc documentclass for 
+%% double column output.
+
+%\documentclass[a4paper,fleqn,longmktitle]{cas-dc}
+\documentclass[a4paper,fleqn]{cas-dc}
+\input{header}
+% Undefine the specific conflicting sequences
+\expandafter\let\csname not=\endcsname\undefined
+\expandafter\let\csname not<\endcsname\undefined
+\expandafter\let\csname not>\endcsname\undefined
+\let\not\undefined
+\usepackage{unicode-math}
+\setmathfont{Latin Modern Math} % Or another opentype math font
+% FIX: Overwrites \boldsymbol to use unicode-math's engine safely
+\let\boldsymbol\symbfit
+
+
+
+\usepackage{subcaption} % Required for subfigures
+% \usepackage{pgf} % Required to read the generated file
+
+
+\usepackage{ulem} % For using \sout{} to strike out text
+\usepackage[dvipsnames]{xcolor}
+% \newcommand{\mathdefault}[1]{#1}
+\usepackage{printlen} % Add this to your preamble
+% \usepackage{import}
+
+%\usepackage[authoryear,longnamesfirst]{natbib}
+%\usepackage[authoryear]{natbib}
+\usepackage[numbers]{natbib}
+% \usepackage[backend=bibtex,style=numeric]{natbib}
+\usepackage{float}
+
+\usepackage{placeins}
+
+%%%Author definitions
+\newcommand{\tone}{T\textsubscript{1}\xspace}
+\newcommand{\ttwo}{T\textsubscript{2}\xspace}
+\newcommand{\ttwostar}{T\textsubscript{2}\textsuperscript{*}\xspace}
+\newcommand{\Bnaught}{B\textsubscript{0}\xspace}
+\newcommand{\Bone}{B\textsubscript{1}\xspace}
+\def\tsc#1{\csdef{#1}{#1\xspace}}%\textnormal{\lowercase{#1}}\xspace}}
+\tsc{AI}
+\tsc{ML}
+\tsc{DL}
+\tsc{NMR}
+\tsc{MRS}
+\tsc{SVS}
+\tsc{MR}
+\tsc{MRI}
+\tsc{MRSI}
+\tsc{CRLB}
+\tsc{CRLBs}
+\tsc{NN}
+\tsc{SNR}
+\tsc{gSNR}
+\tsc{mSNR}
+\tsc{LCM}
+\tsc{ID}
+\tsc{OOD}
+\tsc{MC}
+\tsc{MAE}
+\tsc{MSE}
+\tsc{MAPE}
+\tsc{SMAPE}
+\tsc{RMSE}
+\tsc{FQN}
+\tsc{FID}
+\tsc{LL}
+\tsc{BLL}
+\tsc{NAA}
+\tsc{IQR}
+\tsc{CDF}
+% \tsc{}
+%%%
+
+\usepackage{microtype}
+% \usepackage{lmodern}
+% \usepackage{unicode-math}
+% \setmathfont{Latin Modern Math}
+\usepackage{anyfontsize}
+
+
+% % % Watermark
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{scrlayer-scrpage}
+\usepackage{tikz} % Required for true opacity control
+
+% Define appropriate accent colors
+\definecolor{watermarkcrimson}{HTML}{B22222} % Firebrick/Crimson - authoritative but distinct
+\definecolor{tumorange}{HTML}{E37222}        % Official TUM Emphasis Accent Color
+
+% 1. Declare a new layer that sits on top of all text and graphics
+\DeclareNewLayer[
+  foreground, 
+  textarea,
+  hoffset=-0.05\paperwidth,  
+  contents={%
+    \begin{minipage}{\layerwidth}
+      \centering
+      % We use TikZ to handle true alpha-channel opacity overlay
+      \begin{tikzpicture}[remember picture, overlay]
+        % Adjust opacity here (0.15 = 15% opacity, 0.10 = 10% opacity)
+        \node[opacity=0.175, rotate=45, align=center] at (current page.center) {
+          \parbox{24cm}{
+            \centering
+            \fontsize{50}{60}\selectfont\bfseries\color{watermarkcrimson}%{gray}
+            MRS WORKSHOP PREPRINT \\ DO NOT DISTRIBUTE \\ FOR REVIEW ONLY
+          }
+        };
+      \end{tikzpicture}
+    \end{minipage}
+  }
+]{watermarklayer}
+
+% 2. Automatically apply this layer to all pages
+\AddLayersToPageStyle{scrheadings}{watermarklayer}
+\AddLayersToPageStyle{plain}{watermarklayer} % Ensures it prints on chapter/title pages too
+
+
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+\shorttitle{Laying the Foundation}
+\shortauthors{J. T. LaMaster et~al.}
+
+\title[mode = title]{Laying the Foundation for the Clinical Translation of Deep Learning-based Spectral Fitting Models in Magnetic Resonance Spectroscopy}%: A Toolbox of Definitions, Metrics, and Methods}                      
+% \tnotemark[1,2]
+
+% \tnotetext[1]{This document is the results of the research
+%    project funded by the National Science Foundation.}
+
+% \tnotetext[2]{The second title footnote which is a longer text matter
+%    to fill through the whole text width and overflow into
+%    another line in the footnotes area of the first page.}
+
+
+
+
+\author[1,2]{John T. LaMaster}[%type=editor,
+                        % auid=000,bioid=1,
+                        prefix=Ing.,
+                        role=Researcher,
+                        orcid=0000-0002-2149-771X]
+\cormark[1]
+% \fnmark[1]
+\ead{john.lamaster@tum.de}
+% \ead[url]{www.jkkrishnan.in}
+\credit{Conceptualization, Investigation, Methodology, Visualization, Writing - Original Draft, Writing - Review \& Editing}
+
+\author[3]{Kay C. Igwe}[%type=editor,
+                        % auid=000,bioid=1,
+                        % prefix=,
+                        role=Researcher,
+                        orcid=0000-0002-9909-9930]
+% \fnmark[1]
+\ead{kci2104@columbia.edu}
+% \ead[url]{www.jkkrishnan.in}
+\credit{Conceptualization, Investigation, Methodology, Visualization, Writing - Original Draft, Writing - Review \& Editing}
+
+% \author[4]{Stephan Haug}[%type=editor,
+%                         % auid=000,bioid=1,
+%                         prefix=Dr.,
+%                         role=Researcher,
+%                         orcid=0000-0002-4572-9087]
+% % \fnmark[1]
+% \ead{haug@tum.de}
+% % \ead[url]{www.jkkrishnan.in}
+% \credit{Investigation, Writing - Review \& Editing}
+
+\author[4,5]{Jamie Near}[%type=editor,
+                        % auid=000,bioid=1,
+                        prefix=Dr.,
+                        role=Researcher,
+                        orcid=0000-0003-3516-936X]
+% \fnmark[1]
+\ead{jamie.near@utoronto.ca}
+% \ead[url]{www.jkkrishnan.in}
+\credit{Conceptualization, Investigation, Methodology, Writing - Review \& Editing}
+
+\author[6,7]{Mauricio Reyes}[%type=editor,
+                        % auid=000,bioid=1,
+                        prefix=Dr.,
+                        role=Researcher,
+                        orcid=0000-0002-2434-9990]
+% \fnmark[1]
+\ead{mauricio.reyes3@unibe.ch}
+% \ead[url]{www.jkkrishnan.in}
+\credit{Investigation, Writing - Review \& Editing}
+
+\author[8,9]{Roland Kreis}[%type=editor,
+                        % auid=000,bioid=1,
+                        prefix=Dr.,
+                        role=Researcher,
+                        orcid=0000-0002-8618-6875]
+% \fnmark[1]
+\ead{roland.kreis@insel.ch}
+% \ead[url]{www.jkkrishnan.in}
+\credit{Conceptualization, Investigation, Methodology, Writing - Review \& Editing}
+
+\author[10]{Rudy Rizzo}[%type=editor,
+                        % auid=000,bioid=1,
+                        prefix=Dr.,
+                        role=Researcher,
+                        orcid=0000-0003-4572-5120]
+\fnmark[1]
+\ead{rudy.rizzo@insel.ch}
+% \ead[url]{www.jkkrishnan.in}
+\credit{Conceptualization, Investigation, Methodology, Visualization, Writing - Original Draft, Writing - Review \& Editing}
+
+%\address[1]{, Street 129, 1043 NX Amsterdam, The Netherlands}
+\affiliation[1]{organization={Munich Institute of Biomedical Engineering, Technical University of Munich},
+                addressline={Boltzmannstr. 11}, 
+                city={Garching b. München},
+                citysep={}, % Uncomment if no comma needed between city and postcode
+                postcode={85748}, 
+                state={Bavaria},
+                country={Germany}}
+\affiliation[2]{organization={School of Computation, Information, and Technology, Technical University of Munich},
+                addressline={Arccis. 21}, 
+                city={Munich},
+              citysep={}, % Uncomment if no comma needed between city and postcode
+                postcode={80333}, 
+                state={Bavaria},
+                country={Germany}}
+\affiliation[3]{organization={Department of Biomedical Engineering, Columbia University},
+                addressline={S351 Engineering Terrace, MC 8904 1210 Amsterdam Avenue}, 
+                postcode={10027}, 
+%               citysep={}, % Uncomment if no comma needed between city and postcode
+                city={New York},
+                state={New York},
+                country={USA}}
+% \affiliation[4]{organization={Chair of Mathematical Statistics, Technical University of Munich},
+%                 addressline={Parkring 11-13}, 
+%                 city={Garching b. München},
+%                 citysep={}, % Uncomment if no comma needed between city and postcode
+%                 postcode={85748}, 
+%                 state={Bavaria},
+%                 country={Germany}}
+\affiliation[4]{organization={Physical Sciences, Sunnybrook Research Institute},
+                addressline={2075 Bayview Avenue, S Wing}, 
+                postcode={M4N 3M5}, 
+%               citysep={}, % Uncomment if no comma needed between city and postcode
+                city={Toronto},
+                state={Ontario},
+                country={Canada}}
+\affiliation[5]{organization={Department of Medical Biophysics, Temerty Faculty of Medicine, University of Toronto},
+                addressline={101 College Street}, 
+                postcode={M5G 1L7}, 
+%               citysep={}, % Uncomment if no comma needed between city and postcode
+                city={Toronto},
+                state={Ontario},
+                country={Canada}}
+\affiliation[6]{organization={Department of Radiation Oncology, Inselspital, Bern University Hospital, and University of Bern},
+                addressline={Freiburgstrasse 18}, 
+                postcode={3010}, 
+%               citysep={}, % Uncomment if no comma needed between city and postcode
+                city={Bern},
+                % state={New York},
+                country={Switzerland}}
+\affiliation[7]{organization={ARTORG Center for Biomedical Research, University of Bern},
+                addressline={Murtenstrasse 50}, 
+                postcode={3008}, 
+%               citysep={}, % Uncomment if no comma needed between city and postcode
+                city={Bern},
+                % state={New York},
+                country={Switzerland}}
+\affiliation[8]{organization={MR Methodology, Department for Diagnostic and Interventional Neuroradiology, University of Bern},
+                addressline={Freiburgstrasse 3}, 
+                postcode={3010}, 
+%               citysep={}, % Uncomment if no comma needed between city and postcode
+                city={Bern},
+                % state={New York},
+                country={Switzerland}}
+\affiliation[9]{organization={Translational Imaging Center (TIC), Swiss Institute for Translational and Entrepreneurial Medicine (sitem-insel)},
+                addressline={Freiburgstrasse 3}, 
+                postcode={3010}, 
+%               citysep={}, % Uncomment if no comma needed between city and postcode
+                city={Bern},
+                % state={New York},
+                country={Switzerland}}
+\affiliation[10]{organization={Department of Radiology, University of Michigan},
+                addressline={1500 E Medical Center Drive}, 
+                postcode={48109}, 
+%               citysep={}, % Uncomment if no comma needed between city and postcode
+                city={Ann Arbor},
+                state={Michigan},
+                country={USA}}
+
+
+% \author[2,3]{William {J. Hansen}}[%
+%    role=Co-ordinator,
+%    suffix=Jr,
+%    ]
+% \fnmark[2]
+% \ead{wjh@example.org}
+% \ead[URL]{https://www.university.org}
+
+% \credit{Data curation, Writing - Original draft preparation}
+
+
+
+% \author[1,3]{T. Rafeeq}
+% \cormark[2]
+% \fnmark[1,3]
+% \ead{t.rafeeq@example.in}
+% \ead[URL]{www.campus.in}
+
+% \affiliation[3]{organization={University of Intelligent Studies},
+%                 addressline={Street 15}, 
+%                 city={Jabaldesh},
+%                 postcode={825001}, 
+%                 state={Orissa}, 
+%                 country={India}}
+
+\cortext[cor1]{Corresponding author}
+\fntext[fn1]{Current Affiliation: Skope Magnetic Resonance Technologies, Zurich, Switzerland}
+% \cortext[cor2]{Principal corresponding author}
+% \fntext[fn1]{This is the first author footnote, but is common to third
+%   author as well.}
+% \fntext[fn2]{Another author footnote, this is a very long footnote and
+%   it should be a really long footnote. But this footnote is not yet
+%   sufficiently long enough to make two lines of footnote text.}
+% 
+% \nonumnote{This note has no numbers. In this work we demonstrate $a_b$
+%   the formation Y\_1 of a new type of polariton on the interface
+%   between a cuprous oxide slab and a polystyrene micro-sphere placed
+%   on the slab.
+%   }
+
+\begin{abstract}
+% % Magnetic resonance spectroscopy (MRS) is a powerful noninvasive tool used to measure metabolite concentrations in vivo, providing critical insights into various biochemical and physiological processes. The trend toward higher spatial resolutions is increasing the computational demand of processing and analyzing this data. Deep learning-based approaches are proving to be effective while substantially reducing the time and computational expense associated with this data. The complexities of deep learning and the safety critical nature of medical imaging make it very challenging to adequately characterize these approaches for clinical deployment. 
+% % % However, methods for characterizing traditional spectral fitting routines are unable to adequately characterize the results of deep learning-based MRS models. 
+% % This review aims to address these issues by clarifying relevant deep learning terminology for the nuclear magnetic resonance community, thereby bridging the gap between MR spectroscopists and machine learning and deep learning experts through clear definitions and explanations of key deep learning concepts. Additionally, it proposes and motivates a set of assumptions and recommendations designed to enhance the quality, translatability, and reproducibility of research in MRS.
+% Deep learning has emerged as a promising approach to spectral fitting in magnetic resonance spectroscopy, offering the potential for fast, automated metabolite quantification. However, the translation of these methods into clinical and research workflows has been hampered by a lack of standardized evaluation frameworks, inconsistent reporting practices, and the inherent opacity of learned models. No unified guidance currently exists that addresses the full pipeline from model development to clinical validation in the context of MRS spectral fitting specifically.
+% 
+% This work synthesizes recommendations from statistics, signal processing, and clinical metrology to provide a comprehensive, discipline-spanning framework for the characterization, evaluation, and reporting of deep learning-based spectral fitting algorithms. We address the statistical foundations of rigorous model assessment, including assumptions of linearity, synthetic data requirements, and the conditions under which parametric methods should be replaced by nonparametric alternatives, and present a structured suite of evaluation metrics covering error quantification, regression analysis, model benchmarking, and distributional similarity testing. The framework extends to model calibration, uncertainty estimation, and prediction reliability as a function of signal-to-noise ratio, including a method for computing nonparametric confidence bounds on the clinically accepted 15\% error threshold on a per-metabolite basis. A dedicated method agreement framework, encompassing Bland-Altman, Passing-Bablok, and Deming regression analyses, is presented as a structured pathway for clinical validation against established reference methods.
+% 
+%Taken together, these recommendations aim to improve reproducibility, comparability, and clinical translation of DL methods in MRS, and to provide the community with a practical, theoretically grounded roadmap for rigorous model evaluation across the full spectrum from in silico development to in vivo deployment.
+% 
+Magnetic resonance spectroscopy provides a unique window into \textit{in vivo} neurochemistry, enabling non-invasive quantification of metabolite concentrations that carry direct clinical relevance in neurological and psychiatric diseases, aging, oncology, and many other pathological conditions. However, extracting this biochemical information depends on accurate spectral fitting, which remains one of the major bottlenecks in the MRS analysis pipeline. Deep learning (DL) has emerged as a compelling alternative to traditional spectral fitting algorithms, offering the potential for substantial gains in speed, robustness, and scalability. Despite a growing body of published work, however, the field lacks a principled, unified framework for evaluating these models in a manner commensurate with the rigorous standards required for clinical translation. Inconsistent evaluation practices, inappropriate statistical assumptions, poorly characterized data pipelines, and the absence of standardized benchmarking and comparison methodologies have collectively impeded progress toward deployment in clinical settings.
+
+This work addresses that gap directly by presenting a comprehensive methodological framework, grounded in statistical theory, for the rigorous characterization, validation, and benchmarking of DL-based spectral fitting models in MRS. The framework spans the full evaluation pipeline: from data curation and synthetic data considerations for training and evaluation, through sample size analysis and out-of-distribution error characterization, to a curated suite of characterization metrics, uncertainty quantification strategies, and method comparison study designs. Where conventional parametric assumptions are unsuitable for adequately characterizing the output distributions typical of DL models, alternative methods are detailed. All proposed methodologies are motivated through statistical theory.%, and guidance on community reporting and reproducibility is provided to support adoption across the field.
+
+By establishing a rigorous and accessible foundation, this work aims to accelerate the responsible clinical translation of DL-based spectral fitting, bridging the divide between methodological innovation and real-world deployment in MRS.
+\end{abstract}
+
+% % Narrative to incorporate
+% The paper is fundamentally about a field transitioning from demonstrating that deep-learning-based spectral fitting can work to establishing when such models can be trusted. As DL fitting becomes faster, more scalable, and increasingly plausible for research and clinical use, conventional demonstrations of performance, such as high correlation or low average error, are no longer sufficient. A trustworthy model must instead be evaluated across the full conditions under which it may be deployed, including the validity and representativeness of its training and test data, statistical independence and sample size, accuracy and precision, distributional behavior, SNR dependence, pathological and out-of-distribution regimes, uncertainty, and calibration.
+
+% The framework therefore asks a sequence of increasingly consequential questions: Does the model work? Where does it fail? Does it know when it is uncertain? And is its performance sufficiently good to replace or complement an established fitting method? This progression moves evaluation from descriptive model performance toward rigorous validation. Method-comparison tools such as Bland–Altman analysis, Passing–Bablok and Deming regression, equivalence testing, and mixed-effects approaches provide the final bridge from statistical characterization to clinically meaningful questions of agreement and interchangeability.
+
+% Ultimately, the contribution is not a particular metric or statistical test, but a shared methodological foundation for evaluating DL-based MRS fitting. By providing common principles for data, statistics, uncertainty, comparison, and reporting, the framework aims to make models more comparable and reproducible while establishing the evidentiary structure needed for responsible clinical translation.
+
+% 1. The "From Model to Clinic" pathway
+% 2. "What does good validation actually mean?"
+% 3. The "clinical acceptance test"
+% 4. The "framework as infrastructure"
+
+% % Examples for visualization
+% If time is genuinely tight, I would do only these six
+% 1. Correlation ≠ agreement
+% 2. Pooled test performance ≠ performance across pathological/OOD regimes
+% 3. SNR-dependent performance
+% 4. Calibration / uncertainty
+% 5. Effective sample size from correlated MRSI data
+% 6. Clinical equivalence vs statistical significance
+
+\begin{welcome}
+    This preprint draft has been prepared for the MRS Workshop 2026. We kindly ask you not to distribute this work. The link to this work will be active for two weeks following the conclusion of this workshop.
+
+    \vspace{10pt}
+    
+    We decided to make this draft available to workshop attendees to give interested parties a better understanding of this work and its scope. We welcome any feedback you might have, which can be sent to john.lamaster@tum.de.
+\end{welcome}
+
+% \begin{graphicalabstract}
+% % \includegraphics{cas-grabs.pdf}
+% \end{graphicalabstract}
+
+% \begin{highlights}
+% % %\item Research highlights item 1
+% % % \item Research highlights item 2
+% % % \item Research highlights item 3
+% % \item Inconsistent and heterogeneous characterization and validation protocols are common for deep learning-based spectral fitting models in MR spectroscopy.
+% % \item Clinically meaningful deployment requires characterization of when model predictions fall outside the model’s validated operating range.
+% % \item Literature on DL-based spectral fitting in MRS lacks consistent standards for validation, statistical analysis, and model characterization.
+% % \item Inconsistent and heterogeneous validation protocols are common in studies of deep learning-based spectral fitting models for MR spectroscopy.
+% \item Inconsistent and heterogeneous validation protocols used in deep learning-based spectral fitting studies for MR spectroscopy are reviewed and sources of inconsistency are identified.
+% % \item 
+% % \item Current reporting practices often fail to characterize model behavior across SNR, out-of-distribution, uncertainty, and multivariate metabolite-prediction settings.
+% \item Reporting gaps that limit the interpretation of model behavior across SNR, out-of-distribution data, uncertainty, and multivariate metabolite-prediction settings are defined.
+% % \item 
+% % \item Clinically meaningful evaluation requires standardized statistical, agreement, calibration, and uncertainty analyses to define validated model operating ranges.
+% \item Detailed statistical, agreement, calibration, error, regression, and uncertainty analyses are recommended to define validated model operating ranges for clinical translation.
+% % \item 
+% \end{highlights}
+
+\begin{keywords}
+Deep Learning \sep MR Spectroscopy \sep Spectral Fitting \sep Statistics \sep Statistical Characterization \sep Methodological Validation \sep Standardization \sep Clinical Translation \sep \textit{In vivo} \sep \textit{In silico}
+\end{keywords}
+
+
+\maketitle
+
+% Original Content = 27 pages
+% Force the ToC into a single column area
+{\onecolumn 
+\tableofcontents
+\twocolumn}
+
+% % \part{One}
+% Questions: 
+% \begin{itemize}
+%     % \item Errors can be plotted against 1/mSNR, but how can the values be scaled by the SNR since lower SNR needs to scale down more than higher SNR, but that's not straight forward. 
+%     % \item How to apply regression metrics to joint set of metabolites?
+%     \item \textcolor{red}{How to modify \textit{cobeau} like the last question so it can apply to both per-metabolite and joint set?}
+% \end{itemize}
+
+% % \tableofcontents %\newpage
+\input{sections/sec1_intro}
+\input{sections/sec2_background}
+\input{sections/sec2.5_StateOfTheField}
+\input{sections/sec3_dataANDmodelASaggregate}
+\input{sections/sec4_performanceEVAL}
+\input{sections/sec5_eval_metrics}
+\input{sections/sec6_regression}
+\input{sections/sec7_interpretability}
+\input{sections/sec8_moodelComparison}
+\input{sections/sec9_reporting}
+\input{sections/sec10_conclusion}
+
+% \input{sections/comiled_figures}
+
+\section*{Data Availability}
+This work has been implemented in a python library called MRSValidate. It is available on GitHub at \url{https://github.com/JohnLaMaster/MRSValidate} and via PyPI at \url{}. Detailed library documentation is available at \url{https://readthedocs.io/MRSValidate}.
+
+\section*{Declaration of competing interest}
+The authors have no competing interests to declare.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process.}
+% During the preparation of this work the author(s) used GPT-5 models in order to []. After using this tool/service, the author(s) reviewed and edited the content as needed and take(s) full responsibility for the content of the published article.
+During the preparation of this work, the authors used GPT-5 models to support the exploration and understanding of methodological approaches drawn from interdisciplinary fields and in considering their applicability to the context of this work. The models were used for language refinement, editorial revision, and improving the clarity and presentation of the manuscript. Claude Code was used to help with the python implementation of the statistical tools and tests and in generating the plotting code from some of the figures. During and after using this tool/service, the authors reviewed, edited, and verified the content as needed and take full responsibility for the content of the published article.
+
+% \section*{Acknowledgments}
+
+
+% To print the credit authorship contribution details
+\printcredits
+
+% \clearpage
+\appendix
+% \input{appendix/app_dictionary}
+% \clearpage
+% \input{appendix/app_glossary}
+
+
+% \appendix
+% \section{My Appendix}
+% Appendix sections are coded under \verb+\appendix+.
+
+% \verb+\printcredits+ command is used after appendix sections to list 
+% author credit taxonomy contribution roles tagged using \verb+\credit+ 
+% in frontmatter.
+
+%% Loading bibliography style file
+%\bibliographystyle{model1-num-names}
+\bibliographystyle{cas-model2-names}
+
+% Loading bibliography database
+\bibliography{mybibliography}
+
+% % \bibliography{mybibliography}
+% \clearpage
+% \printbibliography
+
+
+
+\vskip3pt
+
+\bio{}
+Author biography without author photo.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+\endbio
+
+\bio{clean_up/cas-pic1}
+Author biography with author photo.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+\endbio
+
+\bio{clean_up/cas-pic1}
+Author biography with author photo.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+Author biography. Author biography. Author biography.
+\endbio
+
+
+
+\clearpage
+\appendix
+\input{appendix/app_dictionary}
+\clearpage
+\input{appendix/app_glossary}
+
+\setcounter{tocdepth}{5}
+
+
+\end{document}
+

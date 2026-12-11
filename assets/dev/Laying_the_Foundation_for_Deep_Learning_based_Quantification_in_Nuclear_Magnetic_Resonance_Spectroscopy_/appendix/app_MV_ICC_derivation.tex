@@ -1,0 +1,176 @@
+\subsubsection{Derivation of the Cross-Classified Design Effect and Effective Sample Size}
+\label{subsubsec:derivation_deff_cc}
+
+This derivation shows, step by step, how a cross-classified design effect can be obtained from a simple variance-components model. The goal is not to obtain a universal identity, but to make the assumptions and algebra transparent.
+
+\paragraph{1. Notation and model.}
+Let $y_{g,s}$ denote a pooled observation indexed by metabolite cluster $g$ and subject cluster $s$.
+In this multivariate setting, the metabolite dimension refers to the number of levels or clusters associated with a given metabolite in the fitted model, not the number of distinct metabolites in the panel.
+
+Assume a balanced cross-classified random-intercepts model,
+\begin{equation}
+y_{g,s} = \mu + a_g + b_s + \varepsilon_{g,s},
+\label{eq:cc_model}
+\end{equation}
+where
+\begin{align}
+a_g &\sim \mathcal{N}(0,\tau_g^2), \\
+b_s &\sim \mathcal{N}(0,\tau_s^2), \\
+\varepsilon_{g,s} &\sim \mathcal{N}(0,\sigma^2),
+\end{align}
+and the three components are mutually independent.
+
+Here, $a_g$ captures metabolite-level clustering, $b_s$ captures subject-level clustering, and $\varepsilon_{g,s}$ is the residual term. This is the crossed random effects structure described by Raudenbush \cite{Raudenbush1993}.
+
+\paragraph{2. Marginal variance of a single observation.}
+Because the three terms in \eqref{eq:cc_model} are independent,
+\begin{equation}
+\operatorname{Var}(y_{g,s}) = \tau_g^2 + \tau_s^2 + \sigma^2.
+\label{eq:single_var}
+\end{equation}
+Define the total marginal variance as
+\begin{equation}
+\sigma_y^2 = \tau_g^2 + \tau_s^2 + \sigma^2.
+\label{eq:total_var}
+\end{equation}
+
+\paragraph{3. Mean over a balanced crossed layout.}
+Let $\bar y$ be the mean over all $K \times N$ cells,
+where $K$ is the number of metabolite clusters and $N$ is the number of subject clusters or repeated spectra contributing to the pooled analysis:
+\begin{equation}
+\bar y = \frac{1}{KN}\sum_{g=1}^{K}\sum_{s=1}^{N} y_{g,s}.
+\end{equation}
+Substituting \eqref{eq:cc_model} into the mean gives
+\begin{equation}
+\bar y
+= \mu
++ \frac{1}{K}\sum_{g=1}^{K} a_g
++ \frac{1}{N}\sum_{s=1}^{N} b_s
++ \frac{1}{KN}\sum_{g=1}^{K}\sum_{s=1}^{N}\varepsilon_{g,s}.
+\label{eq:mean_expand}
+\end{equation}
+
+\paragraph{4. Variance of the mean under the cross-classified model.}
+Using independence and the variance of an average,
+\begin{align}
+\operatorname{Var}(\bar y)
+&=
+\operatorname{Var}\!\left(\frac{1}{K}\sum_{g=1}^{K} a_g\right)
++
+\operatorname{Var}\!\left(\frac{1}{N}\sum_{s=1}^{N} b_s\right)
++
+\operatorname{Var}\!\left(\frac{1}{KN}\sum_{g=1}^{K}\sum_{s=1}^{N}\varepsilon_{g,s}\right) \\
+&=
+\frac{\tau_g^2}{K}
++
+\frac{\tau_s^2}{N}
++
+\frac{\sigma^2}{KN}.
+\label{eq:var_mean}
+\end{align}
+This step is exact for the balanced model in \eqref{eq:cc_model}.
+
+\paragraph{5. Reference variance under simple random sampling.}
+If the same total number of observations, $KN$, were independent and identically distributed with marginal variance $\sigma_y^2$, then the variance of the sample mean would be
+\begin{equation}
+\operatorname{Var}_{\mathrm{SRS}}(\bar y)
+=
+\frac{\sigma_y^2}{KN}
+=
+\frac{\tau_g^2+\tau_s^2+\sigma^2}{KN}.
+\label{eq:var_srs}
+\end{equation}
+
+\paragraph{6. Design effect.}
+Following the usual Kish-style definition, the design effect is the ratio of the actual variance to the simple random sampling variance \cite{Kish1965,Gabler1999,Gabler2006},
+\begin{equation}
+\mathrm{deff}_{CC}
+=
+\frac{\operatorname{Var}(\bar y)}{\operatorname{Var}_{\mathrm{SRS}}(\bar y)}.
+\label{eq:deff_def}
+\end{equation}
+Substituting \eqref{eq:var_mean} and \eqref{eq:var_srs} into \eqref{eq:deff_def} gives
+\begin{align}
+\mathrm{deff}_{CC}
+&=
+\frac{\tau_g^2/K + \tau_s^2/N + \sigma^2/(KN)}
+     {(\tau_g^2+\tau_s^2+\sigma^2)/(KN)} \\
+&=
+\frac{N\tau_g^2 + K\tau_s^2 + \sigma^2}
+     {\tau_g^2+\tau_s^2+\sigma^2}.
+\label{eq:deff_step1}
+\end{align}
+Now define the two variance proportions
+\begin{equation}
+\rho_g = \frac{\tau_g^2}{\tau_g^2+\tau_s^2+\sigma^2},
+\qquad
+\rho_s = \frac{\tau_s^2}{\tau_g^2+\tau_s^2+\sigma^2}.
+\label{eq:icc_defs}
+\end{equation}
+Using \eqref{eq:icc_defs} in \eqref{eq:deff_step1} yields
+\begin{align}
+\mathrm{deff}_{CC}
+&=
+1 + (K-1)\rho_g + (N-1)\rho_s.
+\label{eq:deff_cc_exact}
+\end{align}
+
+This is the balanced crossed-design result. It is additive because each random-intercept dimension contributes its own variance inflation term.
+
+\paragraph{7. Unbalanced data and working approximation.}
+For unbalanced data, the exact algebra above no longer holds with a single $K$ and a single $N$. A practical approximation is obtained by replacing the cluster counts with their averages,
+\begin{equation}
+\mathrm{deff}_{CC}
+\approx
+1 + (\bar K - 1)\rho_g + (\bar N - 1)\rho_s,
+\label{eq:deff_cc_approx}
+\end{equation}
+where $\bar K$ is the mean number of metabolite clusters per spectrum and $\bar N$ is the mean number of spectra per subject.
+
+\paragraph{8. Effective sample size.}
+If the total number of pooled observations is $M$, then the effective sample size is
+\begin{equation}
+N_{\mathrm{eff}} = \frac{M}{\mathrm{deff}_{CC}}.
+\label{eq:neff_general}
+\end{equation}
+If the pooled dataset contains $K S \bar N$ observations, where $S$ is the number of subjects, then
+\begin{equation}
+N_{\mathrm{eff}} = \frac{K S \bar N}{\mathrm{deff}_{CC}}.
+\label{eq:neff_specific}
+\end{equation}
+
+\paragraph{9. Interpretation.}
+Equation \eqref{eq:deff_cc_exact} is exact for the balanced crossed random-intercepts model in \eqref{eq:cc_model}. Equation \eqref{eq:deff_cc_approx} is a working approximation for unbalanced data. The approximation is useful because it preserves the intuition of Kish-style design effects while making the role of the metabolite and subject clustering dimensions explicit.
+
+\bibliographystyle{plainnat}
+\begin{thebibliography}{9}
+
+\bibitem{Kish1965}
+Kish, L. (1965).
+\newblock \emph{Survey Sampling}.
+\newblock John Wiley \& Sons, New York.
+
+\bibitem{Raudenbush1993}
+Raudenbush, S. W. (1993).
+\newblock A crossed random effects model for unbalanced data with applications in cross-sectional and longitudinal research.
+\newblock \emph{Journal of Educational and Behavioral Statistics}, 18(4), 321--349.
+\newblock doi:10.3102/10769986018004321
+
+\bibitem{Gabler1999}
+Gabler, S., H{\"a}der, S., and Lahiri, P. (1999).
+\newblock A model based justification of Kish's formula for design effects for weighting and clustering.
+\newblock \emph{Survey Methodology}, 25(1), 105--106.
+
+\bibitem{Gabler2006}
+Gabler, S., H{\"a}der, S., and Lynn, P. (2006).
+\newblock Design effects for multiple design samples.
+\newblock \emph{Survey Methodology}, 32(1), 115--120.
+
+\bibitem{ChenRust2017}
+Chen, S. and Rust, K. (2017).
+\newblock An extension of Kish's formula for design effects to two- and three-stage designs with stratification.
+\newblock \emph{Journal of Survey Statistics and Methodology}, 5(2), 111--130.
+\newblock doi:10.1093/jssam/smw036
+
+\end{thebibliography}
+

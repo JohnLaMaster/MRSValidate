@@ -1,0 +1,170 @@
+\section{Deep Learning Definitions}\label{app:dl}
+Interdisciplinary fields must contend with terminology barriers between their constituent disciplines. Deep learning researchers working in spectroscopy and spectroscopists working with deep learning are well aware of these differences: some terms carry different meanings across fields while others simply do not exist in one of them. This work addresses researchers in both fields who have varying levels of familiarity with the other; the following definitions are intended to minimize terminological confusion.
+
+\begin{description}
+\item[A priori]
+Refers to knowledge or constraints that are known or assumed before training begins and that are not updated by the data. In the context of deep learning for MRS, \textit{a priori} information includes physical relationships (e.g., the known lineshape model or the equation for zero-order phase correction) that are embedded directly in the model architecture or loss function rather than learned from data. This is in contrast with \textit{prior} (see below), which specifically denotes a probability distribution over model parameters in a Bayesian formulation.
+
+\item[Ablation, data]
+Data ablation refers to the deliberate, randomized omission of features when constructing a synthetic training dataset. The motivation is to expose the network to examples in which a given feature is absent, supplementing its learned representation and preventing it from learning undesirable correlations or becoming dependent on any feature always being present.
+
+\item[Ablation, study]
+A systematic experimental procedure common in deep learning in which a baseline architecture is progressively modified to isolate the contribution of each proposed component to observed performance improvements. Components are removed one at a time (or in combination) to determine which are necessary and which are redundant.
+
+\item[Activation function]
+A nonlinear scalar function applied ele\-ment-wise to the output of a linear operation (weighted sum or convolution) within a neural network layer. Without activation functions, stacked linear operations would collapse to a single linear transformation regardless of depth. The most widely used activation function is the rectified linear unit (ReLU)~\cite{Nair2010}:
+\begin{equation}
+    \sigma(x) = \max(0,\, x),
+\end{equation}
+which zeros out negative values. Other common choices include Leaky ReLU, ELU, GELU, Sigmoid, and Softmax, each offering different gradient and saturation properties. The output of the activation function is passed to the subsequent layer or as the final output.
+
+\item[Augmentation, data]
+The process of applying label-preserv\-ing transformations to training samples to artificially increase the effective size and diversity of the training set, thereby improving generalization~\cite{Shorten2019}. For images, common aug\-mentations include affine transformations, color and contrast manipulations, and histogram normalization. For MRS, relevant augmentations include zero- and first-order phase offsets, frequency shifts, eddy current distortions, baseline variations, residual water signals, macromolecular contributions, and noise scaling.
+
+\item[Baseline (model)]
+A model whose performance serves as a reference point for evaluating the proposed work. Baselines may be simple heuristics, conventional non-DL methods (e.g., LCModel, AMARES), or prior \DL architectures. Meaningful performance comparisons require that baselines be evaluated under identical conditions.
+
+\item[Batch size]
+The number of training samples processed in a single forward-backward pass before the model weights are updated. Larger batch sizes produce more stable gradient estimates but require more memory and may converge to sharper, less generalizable minima~\cite{Keskar2017}. Smaller batches introduce noise that can act as implicit regularization.
+
+\item[Bias]
+The term carries two related but distinct meanings. In a neural network layer, bias $b$ is a learnable scalar parameter added to the weighted sum of inputs before the activation function:
+\begin{equation}
+    f(\mathbf{x}) = \sigma\!\left(\sum_{i=1}^{n} x_i W_i + b\right),
+\end{equation}
+allowing the activation to shift independently of the input magnitude. Refer to \autoref{app:stats} for the statistical definition.
+
+\item[Class balance]
+The condition in which all categories or subgroups of interest are equally represented in a dataset. Curating a class-balanced dataset prevents the model from developing a prior bias toward more frequently occurring classes during training.
+
+\item[Class imbalance]
+The condition in which categories or subgroups are unequally represented in a dataset, causing the model to be implicitly biased toward the majority class. Class imbalance can be addressed through oversampling of minority classes, undersampling of majority classes, or loss function weighting.
+
+\item[Data, simulated]
+Data generated by a computational forward model based on known physical principles, with parameters drawn from a defined distribution. In MRS, simulated data are produced using quantum mechanical density matrix simulations that propagate the spin system through the pulse sequence, yielding theoretically exact metabolite basis functions to which noise, lineshape distortions, and other spectral components and artifacts are then applied. Because the generative process is fully specified, ground truth labels are exact and available in unlimited quantities.
+
+\item[Data, synthetic]
+Data generated by any computational means to supplement or replace experimentally acquired data, encompassing both physics-based simulation and purely statistical generative models such as GANs, VAEs, and diffusion models. Simulated data (see above) is a strict subset of synthetic data. The broader term also includes data generated by learned or empirical models. The two terms are sometimes used interchangeably in the MRS literature, though the distinction is meaningful when the fidelity of the generative process is relevant.
+
+\item[Distribution]
+In the context of training and evaluation, a distribution refers to the full set of statistical characteristics of a dataset, including feature ranges, noise levels, class frequencies, and acquisition conditions, rather than the data samples themselves. Two datasets drawn from the same distribution are expected to be statistically interchangeable for the purposes of model training and evaluation.
+
+\item[DL quantification]
+A class of DL models trained exclusively to predict metabolite concentrations, bypassing the estimation of intermediate spectral modeling parameters such as linewidth, phase, and spectral baselines. This approach is unique to deep learning and has no direct analog in conventional spectral fitting.
+
+\item[DL spectral modeling]
+A class of DL models that predict the full set of spectral modeling parameters analogous to those estimated by conventional spectral fitting algorithms, including metabolite concentrations, lineshape parameters, phase offsets, baseline components, and other nuisance terms. These models most closely mirror traditional approaches such as LCModel or Osprey and enable direct parameter-level comparisons.
+
+\item[Domain adaptation]
+A transfer learning strategy that adapts a model trained on a source domain to perform well on a target domain with a different but related distribution, typically with limited or no labeled target data~\cite{Wang2018}. In MRS, relevant domain shifts include changes in scanner vendor, field strength, pulse sequence, echo time, and tissue type.
+
+\item[Domain shift]
+The statistical discrepancy between the distribution of training data (source domain) and the distribution of data encountered at inference time (target domain)~\cite{Wang2018}. Sometimes these are referred to as training and deployment distributions, respectively. Domain shift is the primary cause of performance degradation when models trained on synthetic or scanner-specific data are applied in new clinical environments. Quantifying and mitigating domain shift is a central challenge in the clinical translation of DL-based MRS methods.
+
+\item[Dropout]
+A regularization technique in which, during each training step, individual neurons or structured groups of neurons are randomly set to a constant, generally zero but sometimes $\alpha$, with the dropout rate of probability $p$~\cite{Srivastava2014}. Na\"{i}ve (unstructured) dropout zeroes individual elements of the activation tensor. Structured dropout zeroes out correlated units such as entire channels or spatial locations. At inference, dropout is typically disabled and weights are scaled by $(1-p)$. When dropout is retained at inference time and applied across multiple forward passes, the resulting ensemble of stochastic predictions approximates Bayesian posterior sampling (Monte Carlo dropout)~\cite{Gal2016}.
+
+\item[Embedding / feature representation]
+A dense, continuous vector representation of an input computed by the intermediate layers of a neural network. The embedding encodes the learned abstract structure of the input in a lower-dimensional space that is more useful for the target task than the raw input. In spectral fitting architectures, the embedding produced by the encoder captures spectral features relevant to the estimation of fitting parameters, or other parameters of interest.
+
+% \item[Encoder / decoder]
+% Architectural components common in sequence-to-sequence and reconstruction tasks. The \textit{encoder} maps the input to a compact latent representation (embedding); the \textit{decoder} maps the latent representation back to the output space~\cite{Goodfellow2016}. In MRS, the encoder processes the input spectrum and the decoder either reconstructs the spectrum (for autoencoders) or generates the fitting parameters (for spectral fitting models).
+
+\item[Error]
+The scalar or vector deviation of a predicted value $\hat{y}$ from the corresponding ground truth $y$: $e = \hat{y} - y$. Signed error distinguishes over-estimation from under-estimation. Various aggregate scalar metrics (RMSE, MAPE, etc.) summarize the error distribution across a mini-batch or dataset.
+
+\item[Forward model]
+A mathematical description of the physical process that maps model parameters to the observable data. In MRS, the forward model maps metabolite concentrations, lineshape parameters, phase, and baseline coefficients to a reconstructed spectrum. Forward models are used to generate simulated training data and, in physics-constrained architectures, to enforce consistency between network predictions and the measured signal during training or inference.
+
+\item[Generalizability]
+The capacity of a trained model to produce accurate predictions on data that was not seen during training. A model is said to generalize well if its performance on held-out data approaches its performance on its training data. Generalizability exists on a spectrum relative to the degree of distributional shift: a model is generally expected to perform best on in-distribution data, somewhat worse on mildly out-of-distribution data, and worst on strongly out-of-distribution data. The more a model generalizes, the more out-of-distribution data it can accurately predict, which creates a design tension: models should generalize to data that is slightly to moderately out-of-distribution but are not expected to extrapolate reliably to strongly out-of-distribution inputs. The boundaries between mild, moderate, and strong distribution shift cannot be universally defined and must be characterized empirically~\cite{Liu2021}.
+
+\item[Ground truth]
+The target output against which network predictions are compared during loss computations. In supervised learning for MRS spectral fitting, the ground truth consists of the known simulation parameters (concentrations, lineshape terms, phase offsets, etc.) used to simulate the synthetic training spectra. The quality and accuracy of the ground truth directly bounds the performance of any supervised model trained on it.
+
+\item[Hold-out set]
+A subset of the dataset that is partitioned before any model training or hyperparameter optimization and reserved exclusively for final performance evaluation. Unlike the validation set, which may influence model selection or early stopping, the hold-out set must not influence any training decision. Exposure of the hold-out set during development constitutes data leakage and invalidates the performance estimates. This is commonly referred to as the \textit{test set}.
+
+\item[In-distribution (ID) data]
+Data that is statistically consistent with the training distribution, having been generated by the same acquisition protocol, simulation pipeline, or experimental conditions. Models are expected to perform best on in-distribution data because the feature space should be well covered by training examples~\cite{Hendrycks2017}.
+
+\item[Inverse problem]
+The problem of inferring the parameters of a generative model from observed data, i.e., recovering the cause from the effect. In MRS, the forward problem maps metabolite parameters to a spectrum. The inverse problem recovers the parameters from the measured spectrum. Inverse problems are often ill-posed in the Hadamard sense: a solution may not exist, may not be unique, or may not depend continuously on the data~\cite{Bertero1998}. Deep learning methods for spectral fitting are fundamentally inverse problem solvers and inherit this ill-posedness, which motivates the use of regularization and uncertainty quantification.
+
+\item[Labels / annotations]
+Synonymous terms for the target values associated with each input sample in a supervised learning dataset. For image classification, labels denote the object class. For regression tasks such as spectral fitting, labels are the ground truth parameter values the network is trained to predict. Labels are distinct from the input data itself: the input spectra are not labels, but the simulation parameters used to simulate them are.
+
+\item[Last-layer]
+The final layer of a deep learning architecture, typically a linear (fully connected) layer that maps the learned feature representation to the output parameter space. The term became prominent with Bayesian last-layer (BLL) networks~\cite{Lazaro-Gredilla2010, Snoek2015}, in which the backbone is trained as a standard point-estimate model while only the last layer is treated as Bayesian, i.e., its weights are represented by learned mean and variance parameters and sampled at inference to produce a predictive distribution. This formulation substantially reduces the computational cost of full Bayesian inference.
+
+\item[Loss]
+A scalar value computed from the network predictions and the ground truth labels that quantifies the model's error for a given batch of data. During training, the gradient of the loss with respect to all learnable parameters is computed via backpropagation and used to update those parameters by gradient descent. A lower loss indicates better agreement between predictions and ground truth for the chosen metric.
+
+\item[Loss function]
+The function used to compute the loss value. The two most widely used loss functions are the mean absolute error (\MAE, $L1$ loss) and the mean squared error (\MSE, $L2$ loss). The latter penalizes large deviations more severely than the former due to the quadratic term. The only strict mathematical requirement of a loss function is differentiability with respect to the network outputs, which is necessary for gradient-based optimization. Task-specific or physics-informed loss functions are an active area of development in applied deep learning~\cite{Goodfellow2016}. In practice, loss functions are always minimized. Functions that need to be maximized (like the log-likelihood) are made negative (negative log-likelihood (NLL)) and then minimized.
+
+\item[Model vs.\ network]
+Although often used interchangeably, the\-se terms carry a useful distinction. A \textit{network} refers specifically to the parameterized estimator defined by the architecture, i.e., the computational graph whose weights are optimized during training. The \textit{model} is the broader system that encompasses the network alongside any auxiliary components such as physics-based forward models, pre- and post-processing transformations, or uncertainty estimation modules. For example, in a deep spectral fitting system that predicts parameters and reconstructs the fit, the network predicts the parameters while the model additionally includes the spectral reconstruction step.
+
+\item[Out-of-distribution (\OOD) data]
+Data that differs from the training distribution in one or more statistical or physical properties~\cite{Hendrycks2017}. In MRS, \OOD scenarios include different pulse sequences (e.g., STEAM vs.\ PRESS), echo times, field strengths, vendor-specific implementations, SNR ranges, pathological tissue types, and cohort-specific distributions not represented during training. \OOD data is expected to degrade model performance, but the degree of degradation depends on the magnitude of the distributional shift. 
+
+\item[Parameter estimation step]
+The final computational stage in which the encoded feature representation is mapped to the output parameter values. In most \DL architectures this consists of one or more linear (fully connected) layers. A multi-layer stack is referred to as a multi-layer perceptron (MLP) head. Depending on the framing, this term may refer narrowly to the last linear layer alone or more broadly to the entire MLP head.
+
+\item[Posterior]
+The posterior probability distribution is the probability distribution over the model parameters $\theta$, given the observed data $\mathcal{D}$, obtained by applying Bayes' theorem~\cite{MacKay2003}:
+\begin{equation}
+    p(\theta \mid \mathcal{D}) = \frac{p(\mathcal{D} \mid \theta)\, p(\theta)}{p(\mathcal{D})},
+\end{equation}
+where $p(\mathcal{D} \mid \theta)$ is the likelihood, $p(\theta)$ is the prior, and $p(\mathcal{D})$ is the marginal likelihood (model evidence). The posterior summarizes all information about the parameters after observing the data. Predictions can then be obtained by marginalizing over $\boldsymbol{\theta}$ with respect to the posterior, yielding the posterior predictive distribution. 
+
+\item[Prior]
+The prior probability distribution $P(\theta)$ encodes beliefs about the model parameters before any data are observed. During training, the prior is updated by the likelihood of the observed data to yield the posterior (see above). The prior can encode domain knowledge, for example by penalizing implausible parameter values, and act as a regularizer in the maximum a posteriori (MAP) estimate~\cite{MacKay2003}. In contrast with the term \textit{a priori} (see above), which refers more broadly to any knowledge or constraint incorporated into the model architecture before training, not necessarily in the form of a probability distribution.
+
+\item[Quantification model]
+An umbrella category for deep learning models that estimate metabolite concentrations, comprising two primary subgroups: (1)~metabolite-only models that predict concentrations directly without estimating intermediate spectral fitting parameters, and (2)~deep spectral fitting models that estimate the full parameter set analogous to conventional fitting algorithms.
+
+\item[Self-supervised learning]
+A training paradigm in which pse\-udo-labels are derived from the data itself, without manual annotation~\cite{Jing2021}. In one formulation, a preliminary module processes the input and generates a label that supervises the remainder of the network. In contrastive learning, two augmented views of the same sample are labeled "similar" while views from different samples are labeled "dissimilar". The network learns representations that reflect this structure without any externally provided labels.
+
+\item[Stationarity]
+The property of a stochastic process or model whose statistical attributes (mean, variance, autocorrelation) remain constant across its domain. A stationary process is predictable and stable in the sense that its behavior does not depend on absolute position within the domain.
+
+\item[Stationarity, global]
+A process or model whose statistical properties are uniform across the entire domain, meaning that the model has homoscedastic marginal variance (not residuals) and the same statistical description holds across its entire parameter space.
+
+\item[Stationarity, local]
+A process or model whose statistical properties are consistent only within localized regions of the domain, allowing the overall process to be non-stationary while remaining approximately stationary within subregions.
+
+\item[Supervised learning]
+The standard training paradigm in whi\-ch each input sample is paired with a ground truth lab\-el, and the loss is computed as a function of the discrepancy between the network predictions and those labels~\cite{Goodfellow2016}. The network parameters are updated to minimize this loss over the training set via gradient descent.
+
+\item[Training / validation / test split]
+The partition of a data\-set into three non-overlapping subsets, also referred to as \textit{data splits}. The \textit{training set} is used to optimize model parameters by gradient descent. The \textit{validation set} is used to monitor generalization during training, tune hyperparameters, and select among model variants. It cannot be used to compute the final reported performance. The \textit{test set} (hold-out set) is used exclusively for final performance evaluation and must not influence any training or development decisions.
+
+\item[Uncertainty]
+A quantification of the confidence associated with a model's prediction. Uncertainty is commonly represented as a predictive variance, a credible interval, or an entropy value. The term is sometimes used interchangeably with variance, which is appropriate under Gaussian predictive distributions but may be misleading for multimodal or heavy-tailed distributions.
+
+\item[Uncertainty, aleatoric]
+Uncertainty arising from irreducible stochasticity in the data-generating process, such as measurement noise or intrinsic sample variability~\cite{Kendall2017}. Because it is a property of the data rather than the model, aleatoric uncertainty cannot be reduced by collecting additional training samples. In MRS, noise level and spectral artifacts are primary sources of aleatoric uncertainty.
+
+\item[Uncertainty, epistemic]
+Uncertainty arising from incomplete knowledge of the model parameters, which can in principle be reduced by providing either more or more diverse training data~\cite{Kendall2017}. In practice, epistemic uncertainty is elevated for out-of-distribution inputs where the model lacks relevant training examples. This is in contrast with aleatoric uncertainty, which is irreducible.
+
+\item[Uncertainty calibration]
+A model's uncertainty estimates are said to be calibrated if the predicted confidence levels match the empirical frequencies of correctness, meaning that the predictions' assigned confidence $p$ are correct approximately $p\times 100\%$ of the time~\cite{Guo2017}. Calibration is typically assessed using reliability diagrams and summarized by the expected calibration error (ECE). A model can be accurate but poorly calibrated (overconfident or underconfident). Calibration post-processing methods, such as temperature scaling, can reduce miscalibration without changing the model's point predictions.
+
+\item[Uncertainty validation]
+The process of empirically verifying that the model's uncertainty estimates are informative and meaningful for the task at hand. Common validation strategies include confirming that high-confidence predictions have lower error (sparsification curves), that uncertainty increases for out-of-distribution inputs, and that predictive intervals achieve their nominal coverage~\cite{Kendall2017}.
+
+\item[Unsupervised learning]
+A training paradigm in which no internal or external labels have any meaningful impact on network training. The loss is computed directly between the model outputs and the inputs, or a transformation of them~\cite{Goodfellow2016}. The model learns to capture intrinsic structure in the data, such as a compressed low-dimensional representations via autoencoders or a generative model of the data distribution.
+
+\item[Vanilla]
+An adjective describing the basic, unmodified form of an architecture or training procedure, used as a reference baseline against which proposed modifications are compared. For example, a vanilla transformer refers to the original encoder-decoder architecture of Vaswani et al.~\cite{Vaswani2017} without any task-specific adaptations.
+
+\item[Variance]
+Characterizes the spread of a distribution. In the context of deep learning predictions, variance is a common proxy for uncertainty, though it fully characterizes uncertainty only under Gaussian assumptions. Refer to \autoref{app:stats} for the statistical definition.
+
+\end{description}
