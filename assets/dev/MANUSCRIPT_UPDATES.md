@@ -1580,7 +1580,7 @@ Context: 1.25. Exploratory simulation 2026-12-11 (robust branch, Theil–Sen
 with the median-of-residuals intercept, $c \sim \mathcal U(1, 12)$, normal
 differences, 300 datasets per cell; pointwise coverage of nominal 95 %
 limits at $c$ = 1.5 / 6.5 / 11.5; script
-`scratchpad/scale/sim3.py`, not yet in the repository):
+`assets/dev/explore_ba_scale_model.py 300 300` and `… 100 300`, seed 12):
 
 | True SD(c) | n | linear | log-linear | adaptive |
 |---|---|---|---|---|
