@@ -555,7 +555,7 @@ continuous reference, +0.049 for five levels; true slope 1, n = 150), after
 the CI paragraph. The new paragraph also says that the paired bootstrap
 alternative does not repair this, since it is centred on the same estimate.
 
-##### 1.23a.1 [ ] Remove the caveat from the `eqn:pb_intercept` paragraph
+##### 1.23a.1 [x] Remove the caveat from the `eqn:pb_intercept` paragraph
 **Where:** end of the paragraph after `eqn:pb_intercept` (~l. 4285).
 **Find:**
 ```latex
@@ -566,18 +566,22 @@ and $\hat{\beta}_1$ is the slope estimate from Eqn.~\ref{eqn:pb_slope}. Because 
 and $\hat{\beta}_1$ is the slope estimate from Eqn.~\ref{eqn:pb_slope}.
 ```
 
-##### 1.23a.2 [ ] Add the caveat as its own paragraph after the CI paragraph
-**Where:** end of the paragraph "Confidence intervals follow Passing and
-Bablok…" (~l. 4287), before "The reference values of interest are".
+##### 1.23a.2 [x] Add the caveat as its own paragraph after the CI paragraph
+Done (paragraph "The shift by $K$ is designed for errors in both methods. …"
+after the CI paragraph).
+
+##### 1.23a.3 [ ] Say that the bootstrap interval does not fix the bias (optional)
+The CI paragraph offers the paired bootstrap as an alternative; it is
+centred on the same biased estimate, so it under-covers too (reasoned, not
+simulated; the 85–90 % figure is for the rank-based interval only).
+**Where:** the new paragraph after the CI paragraph (~l. 4288).
 **Find:**
 ```latex
-A paired bootstrap interval (Section~\ref{sec:perf:subsec:bootstrap}) is a distribution-free alternative when the rank-based approximation is in doubt, for example for small $N$.
+and because the confidence interval is centered on the biased estimate, the interval under-covers. In Appendix~\ref{supp:sim:cusum_lambda}, the slope was overestimated by 0.018 for a continuous reference and by 0.049 for a reference with five distinct levels (true slope 1), and nominal 95\,\% intervals covered
 ```
 **Replace with:**
 ```latex
-A paired bootstrap interval (Section~\ref{sec:perf:subsec:bootstrap}) is a distribution-free alternative when the rank-based approximation is in doubt, for example for small $N$.
-
-The shift by $K$ is designed for errors in both methods. When the reference is exact, as in the \textit{in silico} regime, it biases the slope upward, and because both the rank-based and the bootstrap intervals are centered on the biased estimate, they under-cover. In Appendix~\ref{supp:sim:cusum_lambda}, the slope was overestimated by 0.018 for a continuous reference and by 0.049 for a reference with five distinct levels (true slope 1), and nominal 95\,\% rank-based intervals covered the true slope in 85--90\,\% of datasets, against 95\,\% for the Theil--Sen interval. Passing--Bablok regression is therefore retained in this regime only for comparability, and Theil--Sen regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:theil-sen}) is the primary estimator.
+and because both the rank-based and the bootstrap intervals are centered on the biased estimate, they under-cover. In Appendix~\ref{supp:sim:cusum_lambda}, the slope was overestimated by 0.018 for a continuous reference and by 0.049 for a reference with five distinct levels (true slope 1), and nominal 95\,\% rank-based intervals covered
 ```
 
 ### 1.24 [ ] Cluster-robust correction: quote the simulated rejection rates (optional)
