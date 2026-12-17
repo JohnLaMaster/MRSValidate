@@ -514,7 +514,7 @@ A $\lambda$ misspecified towards $1$, the value that corresponds to perpendicula
 ```
 Needs 2.12 (appendix included) or the reference compiles as "??".
 
-### 1.22 [ ] ECWAS: quote the simulated type-I error (optional)
+### 1.22 [x] ECWAS: quote the simulated type-I error (optional)
 Supported by Appendix `supp:sim:ecwas_type1` (full run 2026-11-06). The
 earlier notes' 7.4 % / 4.6 % did not reproduce; use these values.
 **Where:** "Critical values for the composite statistics" paragraph (~l. 2242).
@@ -584,7 +584,7 @@ and because the confidence interval is centered on the biased estimate, the inte
 and because both the rank-based and the bootstrap intervals are centered on the biased estimate, they under-cover. In Appendix~\ref{supp:sim:cusum_lambda}, the slope was overestimated by 0.018 for a continuous reference and by 0.049 for a reference with five distinct levels (true slope 1), and nominal 95\,\% rank-based intervals covered
 ```
 
-### 1.24 [ ] Cluster-robust correction: quote the simulated rejection rates (optional)
+### 1.24 [x] Cluster-robust correction: quote the simulated rejection rates (optional)
 Full run 2026-11-06 (Appendix `supp:sim:cluster_robust`, R = 10 000). The
 2.7 paragraph is still inside a `\todo[inline]{…}` in the draft (l. 4499);
 remove the `\todo[inline]{` wrapper and its closing `}` when applying it.
@@ -1008,7 +1008,7 @@ with the sample's own mean and SD, which is exactly the misuse the draft warns
 against. It should either drop KS from the suite or require the parameters to
 be supplied (decision pending).
 
-### 2.12 [ ] Include the simulation appendix
+### 2.12 [x] Include the simulation appendix
 The appendix is drafted, compiled and filled from the full runs:
 `assets/publication/simulations/supplement_simulations.tex` (no preamble;
 `\section` + 4 `\subsection`s, labels `supp:sim`, `supp:sim:ecwas_type1`,
@@ -1380,8 +1380,8 @@ The appendix becomes visible only with 2.12.
 No number quoted in the draft; the appendix keeps them as commented stubs.
 
 #### 5.3.3 [x] Step 1: which B numbers to quote
-1.21 and 1.23 applied. 1.22 and 1.24 stay optional; skipping them needs no
-further support (the qualitative wording is backed by the appendix).
+1.21, 1.22, 1.23 and 1.24 applied; all four cite the appendix
+(included via 2.12).
 
 #### 5.3.4 [x] Step 4: citations for the A items (a)–(d), (k)
 `Rousseeuw1993` (l. 1243, 3842), `Bland1999` and the Hájek reference
