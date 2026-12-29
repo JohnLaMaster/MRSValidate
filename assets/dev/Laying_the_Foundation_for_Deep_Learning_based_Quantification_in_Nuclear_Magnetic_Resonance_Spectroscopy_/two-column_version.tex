@@ -133,10 +133,13 @@
   }
 ]{watermarklayer}
 
-% 2. Automatically apply this layer to all pages
-\AddLayersToPageStyle{scrheadings}{watermarklayer}
-\AddLayersToPageStyle{plain}{watermarklayer} % Ensures it prints on chapter/title pages too
+% % 2. Automatically apply this layer to all pages
+% \AddLayersToPageStyle{scrheadings}{watermarklayer}
+% \AddLayersToPageStyle{plain}{watermarklayer} % Ensures it prints on chapter/title pages too
 
+
+
+\usepackage{stfloats}
 
 
 \begin{document}
@@ -388,35 +391,35 @@ By establishing a rigorous and accessible foundation, this work aims to accelera
 % 5. Effective sample size from correlated MRSI data
 % 6. Clinical equivalence vs statistical significance
 
-\begin{welcome}
-    This preprint draft has been prepared for the MRS Workshop 2026. We kindly ask you not to distribute this work. The link to this work will be active for two weeks following the conclusion of this workshop.
+% \begin{welcome}
+%     This preprint draft has been prepared for the MRS Workshop 2026. We kindly ask you not to distribute this work. The link to this work will be active for two weeks following the conclusion of this workshop.
 
-    \vspace{10pt}
+%     \vspace{10pt}
     
-    We decided to make this draft available to workshop attendees to give interested parties a better understanding of this work and its scope. We welcome any feedback you might have, which can be sent to john.lamaster@tum.de.
-\end{welcome}
+%     We decided to make this draft available to workshop attendees to give interested parties a better understanding of this work and its scope. We welcome any feedback you might have, which can be sent to john.lamaster@tum.de.
+% \end{welcome}
 
-% \begin{graphicalabstract}
-% % \includegraphics{cas-grabs.pdf}
-% \end{graphicalabstract}
+\begin{graphicalabstract}
+% \includegraphics{cas-grabs.pdf}
+\end{graphicalabstract}
 
-% \begin{highlights}
-% % %\item Research highlights item 1
-% % % \item Research highlights item 2
-% % % \item Research highlights item 3
-% % \item Inconsistent and heterogeneous characterization and validation protocols are common for deep learning-based spectral fitting models in MR spectroscopy.
-% % \item Clinically meaningful deployment requires characterization of when model predictions fall outside the model’s validated operating range.
-% % \item Literature on DL-based spectral fitting in MRS lacks consistent standards for validation, statistical analysis, and model characterization.
-% % \item Inconsistent and heterogeneous validation protocols are common in studies of deep learning-based spectral fitting models for MR spectroscopy.
-% \item Inconsistent and heterogeneous validation protocols used in deep learning-based spectral fitting studies for MR spectroscopy are reviewed and sources of inconsistency are identified.
-% % \item 
-% % \item Current reporting practices often fail to characterize model behavior across SNR, out-of-distribution, uncertainty, and multivariate metabolite-prediction settings.
-% \item Reporting gaps that limit the interpretation of model behavior across SNR, out-of-distribution data, uncertainty, and multivariate metabolite-prediction settings are defined.
-% % \item 
-% % \item Clinically meaningful evaluation requires standardized statistical, agreement, calibration, and uncertainty analyses to define validated model operating ranges.
-% \item Detailed statistical, agreement, calibration, error, regression, and uncertainty analyses are recommended to define validated model operating ranges for clinical translation.
-% % \item 
-% \end{highlights}
+\begin{highlights}
+% %\item Research highlights item 1
+% % \item Research highlights item 2
+% % \item Research highlights item 3
+% \item Inconsistent and heterogeneous characterization and validation protocols are common for deep learning-based spectral fitting models in MR spectroscopy.
+% \item Clinically meaningful deployment requires characterization of when model predictions fall outside the model’s validated operating range.
+% \item Literature on DL-based spectral fitting in MRS lacks consistent standards for validation, statistical analysis, and model characterization.
+% \item Inconsistent and heterogeneous validation protocols are common in studies of deep learning-based spectral fitting models for MR spectroscopy.
+\item Inconsistent and heterogeneous validation protocols used in deep learning-based spectral fitting studies for MR spectroscopy are reviewed and sources of inconsistency are identified.
+% \item 
+% \item Current reporting practices often fail to characterize model behavior across SNR, out-of-distribution, uncertainty, and multivariate metabolite-prediction settings.
+\item Reporting gaps that limit the interpretation of model behavior across SNR, out-of-distribution data, uncertainty, and multivariate metabolite-prediction settings are defined.
+% \item 
+% \item Clinically meaningful evaluation requires standardized statistical, agreement, calibration, and uncertainty analyses to define validated model operating ranges.
+\item Detailed statistical, agreement, calibration, error, regression, and uncertainty analyses are recommended to define validated model operating ranges for clinical translation.
+% \item 
+\end{highlights}
 
 \begin{keywords}
 Deep Learning \sep MR Spectroscopy \sep Spectral Fitting \sep Statistics \sep Statistical Characterization \sep Methodological Validation \sep Standardization \sep Clinical Translation \sep \textit{In vivo} \sep \textit{In silico}
@@ -455,7 +458,8 @@ Deep Learning \sep MR Spectroscopy \sep Spectral Fitting \sep Statistics \sep St
 % \input{sections/comiled_figures}
 
 \section*{Data Availability}
-This work has been implemented in a python library called MRSValidate. It is available on GitHub at \url{https://github.com/JohnLaMaster/MRSValidate} and via PyPI at \url{}. Detailed library documentation is available at \url{https://readthedocs.io/MRSValidate}.
+This work has been implemented in a python library called MRSValidate. It is available on GitHub at \url{https://github.com/JohnLaMaster/MRSValidate} and via PyPI at \url{}. %Detailed library documentation is available at \url{https://readthedocs.io/MRSValidate}.
+Detailed library documentation is available at \url{https://mrsvalidate.readthedocs.io}. The scripts that generate the toy examples shown in the figures and the simulation studies in Appendix~\ref{supp:sim}, together with their numerical outputs, are in the same repository under \texttt{assets/publication/}. All reported values were produced with release \texttt{vX.Y.Z}, archived at \url{https://doi.org/10.5281/zenodo.XXXXXXX}.
 
 \section*{Declaration of competing interest}
 The authors have no competing interests to declare.
@@ -541,6 +545,8 @@ Author biography. Author biography. Author biography.
 \input{appendix/app_dictionary}
 \clearpage
 \input{appendix/app_glossary}
+\clearpage
+\input{appendix/app_simulations}
 
 \setcounter{tocdepth}{5}
 

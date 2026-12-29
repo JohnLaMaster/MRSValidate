@@ -61,13 +61,23 @@ Given the assumed heteroscedastic error structure described in Section~\ref{sec:
 \noindent where $\hat{\beta}(c)$ is the estimated bias function and $\hat{\sigma}_d(c)$ is the estimated standard deviation of differences, each modeled by regression on $c$. The factor 1.96 corresponds to the central 95\% limits under the assumption of conditional normality of the differences. This formulation also follows the regression-based extension of the BA method and its connection to tolerance intervals described by Francq and Govaerts~\cite{Francq2016}. %and Sotgia et al.~\cite{Sotgia2008}.
 In practice, the functional form of $\hat{\beta}(c)$ and $\hat{\sigma}_d(c)$ is determined empirically. A linear model in $c$ is used as the default, with residual diagnostics used to assess adequacy. Confidence bands on both functions are reported, providing a complete characterization of uncertainty in the estimated limits across the concentration ranges.
 
-\todo[inline]{For the parametric estimators, $\hat{\beta}(c)$ is obtained by ordinary least squares regression of $d_n$ on $c_n$, and $\hat{\sigma}_d(c)$ by least squares regression of the absolute residuals $|d_n - \hat{\beta}(c_n)|$ on $c_n$, multiplied by $\sqrt{\pi/2}$ so that it estimates a standard deviation under conditional normality~\cite{Bland1999}. For the robust estimators (Section~\ref{...robust...}), both regressions use the Theil--Sen estimator, and the absolute-residual model is multiplied by $1.4826$, since the median absolute residual of a normal variable is $0.6745\,\sigma$.}
+\todo[inline]{%For the parametric estimators, $\hat{\beta}(c)$ is obtained by ordinary least squares regression of $d_n$ on $c_n$, and $\hat{\sigma}_d(c)$ by least squares regression of the absolute residuals $|d_n - \hat{\beta}(c_n)|$ on $c_n$, multiplied by $\sqrt{\pi/2}$ so that it estimates a standard deviation under conditional normality~\cite{Bland1999}. For the robust estimators (Section~\ref{sec:Reg:subsec:comparison:subsubsec:ba:robust}), both regressions use the Theil--Sen estimator, and the absolute-residual model is multiplied by $1.4826$, since the median absolute residual of a normal variable is $0.6745\,\sigma$.}
+For the parametric estimators, $\hat{\beta}(c)$ is obtained by ordinary least squares regression of $d_n$ on $c_n$, and the scale by least squares regression of $\log\lvert r_n\rvert$, with $r_n = d_n - \hat{\beta}(c_n)$, on $c_n$, so that $\hat{\sigma}_d(c) = 1.887\,\exp(\hat{\gamma}_0 + \hat{\gamma}_1 c)$. The constant $\exp\{(\gamma_E + \log 2)/2\} \approx 1.887$ corrects for the mean of $\log\lvert Z\rvert$ under conditional normality~\cite{Harvey1976}. For the robust estimators (Section~\ref{sec:Reg:subsec:comparison:subsubsec:ba:robust}), both regressions use the Theil--Sen estimator and $\hat{\sigma}_d(c) = 1.4826\,\exp(\hat{\gamma}_0 + \hat{\gamma}_1 c)$, since the median of $\log\lvert Z\rvert$ is $\log 0.6745$. Modeling the logarithm of the absolute residuals makes the error around the scale model identically distributed across $c$, the setting in which both estimators are consistent, and keeps $\hat{\sigma}_d(c)$ positive. Residuals equal to zero are excluded from the scale fit.}
 
-\subsubsection{Robust Estimation of Bias.}
-Consistent with the nonparametric framework applied throughout this work (Sections~\ref{sec:Eval:subsec:error:subsubsection:centroids} and~\ref{sec:Eval:subsec:error:subsubsection:dispersion}), the bias is estimated using the median difference $\widetilde{d}$ in place of the mean difference $\overline{d}$, especially when the distribution of $d_n$ is non-normal or exhibits heavy tails. The dispersion of differences is correspondingly estimated using the nonparametric standard deviation $\widetilde{\sigma}_d$ defined in Section~\ref{sec:Eval:subsec:error:subsubsection:dispersion}, and the IQR of the differences is reported as a supplementary robust characterization of spread. Where results are reported under both parametric and nonparametric estimators, notable discrepancies between them are diagnostic of outlier influence on the parametric estimates, and the robust results are treated as primary.
+\subsubsection{Robust Estimation of Bias}
+\label{sec:Reg:subsec:comparison:subsubsec:ba:robust}
+Consistent with the nonparametric framework applied throughout this work (Sections~\ref{sec:Eval:subsec:error:subsubsection:centroids} and~\ref{sec:Eval:subsec:error:subsubsection:dispersion}), the bias is estimated using the median difference $\widetilde{d}$ in place of the mean difference $\overline{d}$, especially when the distribution of $d_n$ is non-normal or exhibits heavy tails. %The dispersion of differences is correspondingly estimated using the nonparametric standard deviation $\widetilde{\sigma}_d$ defined in Section~\ref{sec:Eval:subsec:error:subsubsection:dispersion}, and the IQR of the differences is reported as a supplementary robust characterization of spread. For the limits of agreement, $\widetilde{\sigma}_d$ is multiplied by the normal-consistency constant $1/\Phi^{-1}(0.75) \approx 1.4826$, so that $\widetilde{d} \pm 1.96 \times 1.4826\,\widetilde{\sigma}_d$ covers 95\,\% of differences under normality. Without this constant the coverage is approximately 81\,\%. Where no distributional form is assumed, the limits may instead be taken as the empirical 2.5\,\% and 97.5\,\% quantiles of $d_n$. 
+The dispersion of differences is correspondingly estimated using the normal-consistent median absolute deviation:
+\begin{equation}\label{eqn:median absolute deviation}
+    \widetilde{s}_d = 1.4826\,\mathrm{med}\,\lvert d_n - \widetilde{d}\rvert
+\end{equation}%
+where the constant $1/\Phi^{-1}(0.75) \approx 1.4826$ makes $\widetilde{s}_d$ a consistent estimator of the standard deviation under normality~\cite{Rousseeuw1993}, so that the robust limits of agreement $\widetilde{d} \pm 1.96\,\widetilde{s}_d$ cover 95\,\% of differences; without this constant the coverage is approximately 81\,\%. Where no distributional form is assumed, the limits may instead be taken as the empirical 2.5\,\% and 97.5\,\% quantiles of $d_n$. The IQR of the differences is reported as a supplementary robust characterization of spread. 
+Where results are reported under both parametric and nonparametric estimators, notable discrepancies between them are diagnostic of outlier influence on the parametric estimates, and the robust results are treated as primary.
 
 \subsubsection{Confidence Intervals and Clinical Acceptability}
-Confidence intervals are reported on both the estimated bias and the limits of agreement at each concentration, reflecting the uncertainty arising from finite sample size~\cite{Lu2016}. The precision of these intervals is a direct function of sample size. See Section~\ref{sec:Reg:subsec:comparison:subsubsec:samplesize} for sample size considerations.
+% Confidence intervals are reported on both the estimated bias and the limits of agreement at each concentration, reflecting the uncertainty arising from finite sample size~\cite{Lu2016}. 
+Confidence intervals are reported on both the estimated bias and the limits of agreement at each concentration, reflecting the uncertainty arising from finite sample size~\cite{Lu2016}. They are obtained from a paired bootstrap of the $(x_n, y_n)$ pairs, in which the complete analysis (bias and scale models) is refitted to each resample and pointwise percentile bands are taken over a grid of $c$ (Section~\ref{sec:perf:subsec:bootstrap}). For the parametric constant-variance limits only, the analytical intervals of Bland and Altman~\cite{Bland1999} may be used instead: $\bar{d} \pm t_{N-1,\,0.975}\,s_d/\sqrt{N}$ for the bias and $\mathrm{LoA} \pm t_{N-1,\,0.975}\,s_d\sqrt{1/N + 1.96^2/(2(N-1))}$ for each limit. 
+The precision of these intervals is a direct function of sample size. See Section~\ref{sec:Reg:subsec:comparison:subsubsec:samplesize} for sample size considerations.
 
 The BA analysis is descriptive by design: it characterizes the magnitude and concentration-dependence of disagreement but does not itself determine whether that disagreement is clinically acceptable~\cite{Silveira2024}. Acceptable limits of agreement must therefore be specified \textit{a priori}, grounded in clinical or biological criteria for each metabolite. For example, the known inter-subject biological variability of the metabolite, or the minimum concentration difference that would alter a clinical decision. Results are reported as the estimated limits of agreement with their confidence bands alongside the pre-specified acceptable limits, enabling a direct assessment of whether the \DL model meets the required standard. The BA analysis is complementary to $\rho_C$ (Section~\ref{sec:Eval:subsec:RegMetrics:subsubsec:Lin's rho}): where $\rho_C$ provides a single scalar summary of accuracy and precision, the BA plot provides a distributional and concentration-dependent characterization of the structure of disagreement that a scalar
 summary cannot illuminate.
@@ -87,11 +97,18 @@ The structural null hypotheses are stated in terms of the true, unobservable val
 the observed measurements have the same expectations as their structural counterparts. Therefore, their sample means provide unbiased estimates of the corresponding structural means, 
 and the structural hypotheses can be evaluated through their functional counterparts using standard regression.
 
-\textcolor{black}{\textbf{Test~1 (Accuracy)}} assesses the equivalence of structural means by regressing the pairwise differences $y_i - x_i$ on the mean-centered reference values $x_i - \bar{x}$. Centering ensures that the regression intercept $\alpha$ corresponds directly to the mean difference $\bar{y} - \bar{x}$, so that $H_{0,1}: \alpha = 0$ is equivalent to the structural null $\text{E}[X] = \text{E}[Y]$. The slope $\beta$ in this regression characterizes the concentration-dependence of the bias and is not itself the subject of the null hypothesis, but a non-zero slope is indicative of proportional bias that, if present, should be noted before proceeding to the subsequent tests.
+\textcolor{black}{\textbf{Test~1 (Accuracy)}} assesses the equivalence of structural means by regressing the pairwise differences $x_i - y_i$ on the mean-centered reference values $y_i - \bar{y}$. Centering ensures that the regression intercept $\alpha$ corresponds directly to the mean difference $\bar{x} - \bar{y}$, so that $H_{0,1}: \alpha = 0$ is equivalent to the structural null $\text{E}[X] = \text{E}[Y]$. The slope $\beta$ in this regression characterizes the concentration-dependence of the bias and is not itself the subject of the null hypothesis, but a non-zero slope is indicative of proportional bias that, if present, should be noted before proceeding to the subsequent tests.
 
-\textcolor{black}{\textbf{Test~2 (Precision)}} assesses the equivalence of structural error variances via the test of Shukla~\cite{Shukla1973}, which demonstrated that, under the specified structural measurement-error model, the slope of the regression of $y_i - x_i$ on $x_i + y_i$ is exactly zero if and only if the ratio of error variances $\lambda = \text{V}[\delta] / \text{V}[\epsilon] = 1$. The null hypothesis $H_{0,2}: \rho(x - y,\, x + y) = 0$ is therefore a test of equal measurement precision between the two methods. Notably, the axes of this regression are identical to those of the standard Bland--Altman plot, which implies that the original BA method, under optimal conditions, evaluates precision rather than full equivalence, and does so without the inferential support that Test~2 provides. In the presence of a non-zero bias established by Test~1, a translation correction is applied before evaluating the Test~2 null, as described in Silveira et al.~\cite{Silveira2024}.
+\textcolor{black}{\textbf{Test~2 (Precision)}} assesses the equivalence of structural error variances via the test of Shukla~\cite{Shukla1973}, which demonstrated that, under the specified structural measurement-error model, the slope of the regression of $x_i - y_i$ on $x_i + y_i$ is exactly zero if and only if the ratio of error variances $\lambda = \text{V}[\delta] / \text{V}[\epsilon] = 1$. 
+This equivalence requires that the two methods share a unit slope. Under proportional bias, $\mathrm{Cov}(x - y,\, x + y)$ also contains the term $(\beta^2 - 1)\,\mathrm{V}[\xi]$, so Test~2 is interpretable as a test of precision only in the absence of proportional bias. 
+The null hypothesis $H_{0,2}: \rho(x - y,\, x + y) = 0$ is therefore a test of equal measurement precision between the two methods. Notably, the axes of this regression are identical to those of the standard Bland--Altman plot, which implies that the original BA method, under optimal conditions, evaluates precision rather than full equivalence, and does so without the inferential support that Test~2 provides. In the presence of a non-zero bias established by Test~1, a translation correction is applied before evaluating the Test~2 null, as described in Silveira et al.~\cite{Silveira2024}. 
+% Because the Test~2 slope is unaffected by a constant shift of either method, a non-zero bias established by Test~1 does not alter the Test~2 null. The translation correction of Silveira et al.~\cite{Silveira2024} affects only the intercept and is therefore relevant to Test~3.
 
-\textcolor{black}{\textbf{Test~3 (Agreement)}} assesses concordance with the structural bisector line using Deming regression \cite{Linnet1998}, which accounts for measurement error in both variables by incorporating the error variance ratio $\lambda$ estimated in Test~2. The null hypothesis $H_{0,3}: \alpha = 0,\, \beta = 1$ requires the regression line to coincide with the identity, confirming that the two methods produce equal measurements for the same subject. Because the intercept and slope are estimated jointly, a Bonferroni correction is applied, reducing the effective significance level to $2.5\%$ per parameter to preserve the overall type~I error rate. As with Test~2, a translation correction for residual bias is applied when Test~1 is not satisfied. Section~\ref{sec:Reg:subsec:comparison:subsubsec:regression} describes the corresponding regression methods and their differing requirements for the \textit{in silico} and \textit{in vivo} comparison regimes.
+% \textcolor{black}{\textbf{Test~3 (Agreement)}} assesses concordance with the structural bisector line using Deming regression \cite{Linnet1998}, which accounts for measurement error in both variables by incorporating the error variance ratio $\lambda$ estimated in Test~2. 
+\todo[inline]{needs transitions between topics.} \textcolor{black}{\textbf{Test~3 (Agreement)}} assesses concordance with the structural bisector line using Deming regression \cite{Linnet1998}, which accounts for measurement error in both variables through the error variance ratio $\lambda$ (Eqn.~\ref{eqn:deming_lambda}). Because $\lambda$ cannot be estimated from single paired measurements, it is supplied from independent precision estimates of the two methods. Test~2 only tests whether $\lambda = 1$. In the \textit{in silico} regime the reference is exact, so $\lambda = 0$ and Deming regression reduces to ordinary least-squares regression of $x_i$ on $y_i$.
+The null hypothesis $H_{0,3}: \alpha = 0,\, \beta = 1$ requires the regression line to coincide with the identity, confirming that the two methods produce equal measurements for the same subject. Because the intercept and slope are estimated jointly, a Bonferroni correction is applied, reducing the effective significance level to $2.5\%$ per parameter to preserve the overall type~I error rate. 
+Analytical intervals for the Deming intercept and slope are obtained from jackknife standard errors~\cite{Linnet1993}, $\widehat{\mathrm{SE}} = \sqrt{\tfrac{N-1}{N}\sum_{j}(\hat{\theta}_{(j)} - \bar{\theta}_{(\cdot)})^2}$, where $\hat{\theta}_{(j)}$ is the estimate with observation $j$ omitted, and the Bonferroni-adjusted quantile $t_{N-2,\,1-\alpha/4}$. 
+A translation correction for residual bias is applied when Test~1 is not satisfied. Section~\ref{sec:Reg:subsec:comparison:subsubsec:regression} describes the corresponding regression methods and their differing requirements for the \textit{in silico} and \textit{in vivo} comparison regimes.
 
 Both analytical $p$-values and bootstrap confidence bands are reported for each test. Discordance between the two approaches can arise when a non-zero bias shifts regression lines outside the bootstrap confidence band. 
 % In these cases, the graphical bootstrap result is treated as primary, consistent with the recommendation of Silveira et al.~\cite{Silveira2024}. 
@@ -103,28 +120,117 @@ The Silveira et al.\ protocol is applied on a per-metabolite basis. A more nuanc
 
 
 
+% % ------------------------------------------------------------
+% \subsection{Regression-Based Comparisons}
+% \label{sec:Reg:subsec:comparison:subsubsec:regression}
+% % Regression-based comparisons evaluate whether the relationship between \DL model outputs and the reference values are consistent with the identity line, testing jointly for constant bias (a non-zero intercept) and proportional bias (a slope different from unity). Separate regression analyses are performed for each metabolite and each test set stratum defined in Section~\ref{sec:Reg:subsec:comparison:subsubsec:stratification}.
+% Regression-based comparisons evaluate whether the relationship between \DL model outputs and the reference values is consistent with the identity line, testing jointly for constant bias (a non-zero intercept) and proportional bias (a slope different from unity). In both regimes, the \DL model output $x_i$ is treated as the response variable. In the \textit{in silico} regime, the ground truth concentration $y_i$ is the error-free predictor. In the \textit{in vivo} regime, the conventional fitting algorithm output serves as the predictor, with neither variable treated as error-free. The consequences of this distinction for the choice of regression estimator are detailed below. %This should be considered when performing Silveira's third test in Section~\ref{subsubsec:silveira}. 
+% This distinction must also be accounted for when adapting Silveira's third test in Section~\ref{subsubsec:silveira}. 
+% Separate regression analyses are performed for each metabolite and each test set stratum defined in Section~\ref{sec:Reg:subsec:comparison:subsubsec:stratification}. %Model-level regression analyses operating over the joint metabolite set are described in Section~\ref{sec:Reg:subsec:comparison:subsubsec:model-level}.
+
+
+% \subsubsection{Passing-Bablok Regression}
+% Passing-Bablok regression~\cite{Passing1983,Bablok1984} is a nonparametric, rank-based estimator that 
+% % makes no distributional assumptions on the measurement errors of either method and is robust to outliers. These properties are well-matched to the requirements of \DL model characterization, in which residuals are frequently non-normal (Section~\ref{sec:eval:subsec:errorMetrics}) and pathological or artifact-corrupted spectra may cause strongly skewed predictions at concentration extremes. 
+% does not require normally distributed measurement errors and is robust to outliers, making it well-matched to the nonparametric framework adopted throughout this work. It nevertheless assumes a linear relationship between the two methods and continuously distributed measurements.
+% %The null hypotheses of interest are $\beta_0 = 0$ (no constant bias) and $\beta_1 = 1$ (no proportional bias), evaluated via confidence intervals on the Passing-Bablok intercept and slope estimates respectively. 
+% The estimator begins by computing all $M = N(N-1)/2$ pairwise slopes over ordered pairs
+% $(i,j)$ with $i < j$:
+% \input{equations/eqn_passing_bablok_slopes}%
+% \noindent where $y_i$ and $x_i$ are the reference and \DL model values for the $i$-th observation, $y_j \neq y_i$ is required, and pairs with equal reference values are discarded. The slope estimate is then the shifted median of the sorted values,~$S_{ij}$:
+% \input{equations/eqn_passing_bablok_slope}%
+% \noindent where $S_{(m)}$ denotes the $m$-th order statistic of the sorted slope set, $\lfloor \cdot \rfloor$ is the floor operator, and $K$ is the number of pairwise slopes satisfying $S_{ij} < -1$. The shift by $K$ is what distinguishes the Passing-Bablok estimator from a naive median-of-slopes: it ensures consistency when the true slope is negative by correcting for the asymmetric distribution of slopes about $-1$. The intercept is estimated as the median of the per-observation intercept residuals:
+% \input{equations/eqn_passing_bablok_intercept}%
+% \noindent where $\widetilde{\mu}(\cdot)$ denotes the median operator as defined in Section~\ref{sec:Eval:subsec:error:subsubsection:centroids}, and $\hat{\beta}_1$ is the slope estimate from Eqn.~\ref{eqn:pb_slope}.
+
+% % The null hypotheses of interest are 
+% % \todo[inline]{need to pick one and be consistent: constant bias or fixed bias? -- Ther terms are distinct and they are now both in the glossary}
+% The reference values of interest are 
+% $\beta_0 = 0$ (no constant bias) and $\beta_1 = 1$ (no proportional bias), 
+% % evaluated via confidence intervals on the Passing-Bablok intercept and slope estimates respectively. 
+% with confidence intervals used to characterize whether the estimated intercept and slope are compatible with these values. 
+% The \textit{cumulative sum} linearity test should be reported alongside the regression results \cite{Passing1983,Bilic-Zulle2011}. A detected departure from linearity indicates a concentration-dependent relationship between the two methods that cannot be adequately characterized by a single slope and intercept, in which case the regression-based limits of agreement in Section~\ref{sec:Reg:subsec:comparison:subsubsec:ba} provide the primary characterization. Confidence intervals are constructed at the $95\%$ level and reported alongside point estimates for all parameters.
+
+% \subsubsection{Deming Regression}
+% When both methods carry non-negligible measurement error, as in the \textit{in vivo} regime, Passing-Bablok regression remains valid but Deming regression~\cite{Riu1997} provides a fully parametric alternative that incorporates the ratio of measurement error variances %$\lambda = \sigma^2_x / \sigma^2_y$ 
+% as a weighting term. %, improving estimation efficiency when $\lambda$ can be estimated reliably. 
+% In the \textit{in silico} regime, the reference is exact by construction and carries negligible error, so the error-in-variables framework is not applicable and 
+% %Passing-Bablok regression is the sole regression estimator used in that setting. 
+% Deming regression is therefore not required in that setting, and Passing-Bablok regression is retained as the primary robust estimator. 
+% The Deming estimator is obtained by minimizing a weighted sum of squared orthogonal residuals over both the model parameters and the latent true predictor values $\{\xi_i\}$:
+% \input{equations/eqn_deming_objective}%
+% \noindent where $y_i$ and $x_i$ are the observed values for the reference and \DL model respectively, $\xi_i$ are the unknown true values of the predictor, $\beta_0$ and $\beta_1$ are the intercept and slope, and $\sigma_y^2$ and $\sigma_x^2$ are the measurement error variances of the reference and \DL model, respectively. When $\lambda = \sigma_y^2 / \sigma_x^2 = 1$, Eqn.~\ref{eqn:deming_objective} reduces to ordinary orthogonal regression and as $\lambda \to 0$, it converges to ordinary least squares (OLS). The minimization of Eqn.~\ref{eqn:deming_objective} yields the closed-form slope estimate:
+% \input{equations/eqn_deming_slope}%
+% \noindent with the corresponding intercept:
+% \input{equations/eqn_deming_intercept}%
+% \noindent where $\bar{y}$ and $\bar{x}$ are the sample means of the reference and \DL model outputs, and $S_{xx}$, $S_{yy}$, and $S_{xy}$ are the corrected sample variances and covariance:
+% \input{equations/eqn_deming_variances}%
+% \noindent where $N$ is the number of paired observations. The positive root in Eqn.~\ref{eqn:deming_slope} is taken throughout. 
+% % The negative root is rejected on physical grounds since metabolite concentrations are non-negative. 
+% % Note that Bessel's correction is retained in Eqn.~\ref{eqn:deming_variances} because $S_{xx}$, $S_{yy}$, and $S_{xy}$ are estimates from two independently observed samples, in contrast to the formulation of $\rho_C$ (Section~\ref{subsubsec:Lin's rho}), where Bessel's correction cancels and is therefore omitted. 
+
+% As stated before, the error variance ratio is defined as:
+% \input{equations/eqn_deming_lambda}%
+% \noindent where $\sigma_y^2$ and $\sigma_x^2$ are the per-method measurement error variances. 
+% % 
+% % As stated before, the error variance ratio is defined as $\lambda = \nicefrac{\sigma_y^2}{\sigma_x^2}$ where $\sigma_y^2$ and $\sigma_x^2$ are the per-method measurement error variances.
+% % 
+% % 
+% % 
+% % % For conventional fitting algorithms, per-spectr\-um per-metabolite uncertainty estimates are available from the \CRLB, which provides a lower bound on the estimation variance and can be used to construct a metabolite-specific estimate of $\lambda$. For \DL models, however, these uncertainty estimates are not natively available unless the model is explicitly probabilistic. Where a probabilistic \DL model is evaluated, the predicted variance from the uncertainty-aware output may serve as a candidate estimate for $\sigma^2_x$. In this case, $NLPD$ (Section~\ref{subsubsec:NLPD}) provides a complementary calibration assessment of those uncertainty estimates. For non-probabilistic or uncertainty-unaware \DL models, Deming regression cannot be applied without additional assumptions on $\lambda$, and Passing-Bablok regression is the preferred estimator. 
+% % The error variance ratio 
+% This ratio should be estimated from independent information about the measurement precision of both methods. For conventional fitting algorithms, a \CRLB-derived variance may provide a model-based precision proxy only under the assumptions discussed in Section~\ref{sec:Laying:subsec:Reliability} and should not be interpreted as directly observed measurement-error variance. For probabilistic \DL models, a calibrated predictive variance may provide a candidate estimate of the measurement-error variance associated with the \DL output, \(\sigma_x^2\). The validity of this use depends on the calibration of the predicted uncertainty, which should be established independently, for example using the analyses described in Section~\ref{sec:Eval:subsec:RegMetrics:subsubsec:NLPD}. Where the measurement-error variances vary substantially across spectra or concentration, a weighted Deming formulation that incorporates observation-specific precision estimates is preferable to a single constant error variance ratio. When sufficiently reliable estimates of the measurement-error variances are unavailable, Passing-Bablok regression remains the preferred robust comparison.
+
+% % \todo[inline]{Pick up tomorrow: Fix the switched x- and y- variables. }
+% % \url{https://analyticalsciencejournals.onlinelibrary.wiley.com/doi/10.1002/cem.3613#:~:text=The%20latter%20procedure%20is%20known,in%20classification%20analysis%20%5B34%5D}.
+
+
 % ------------------------------------------------------------
 \subsection{Regression-Based Comparisons}
 \label{sec:Reg:subsec:comparison:subsubsec:regression}
 % Regression-based comparisons evaluate whether the relationship between \DL model outputs and the reference values are consistent with the identity line, testing jointly for constant bias (a non-zero intercept) and proportional bias (a slope different from unity). Separate regression analyses are performed for each metabolite and each test set stratum defined in Section~\ref{sec:Reg:subsec:comparison:subsubsec:stratification}.
-Regression-based comparisons evaluate whether the relationship between \DL model outputs and the reference values is consistent with the identity line, testing jointly for constant bias (a non-zero intercept) and proportional bias (a slope different from unity). In both regimes, the \DL model output $x_i$ is treated as the response variable. In the \textit{in silico} regime, the ground truth concentration $y_i$ is the error-free predictor. In the \textit{in vivo} regime, the conventional fitting algorithm output serves as the predictor, with neither variable treated as error-free. The consequences of this distinction for the choice of regression estimator are detailed below. %This should be considered when performing Silveira's third test in Section~\ref{subsubsec:silveira}. 
+Regression-based comparisons evaluate whether the relationship between \DL model outputs and the reference values is consistent with the identity line, testing jointly for constant bias (a non-zero intercept) and proportional bias (a slope different from unity). In both regimes, the \DL model output $x_i$ is treated as the response variable. In the \textit{in silico} regime, the ground truth concentration $y_i$ is the error-free predictor. In the \textit{in vivo} regime, the conventional fitting algorithm output serves as the predictor, with neither variable treated as error-free. %This distinction determines the regression estimator: in the \textit{in silico} regime, Theil--Sen regression is the primary robust estimator, with Passing--Bablok regression reported alongside it for comparability with the method-comparison literature, but in the \textit{in vivo} regime, Deming regression is used. %This should be considered when performing Silveira's third test in Section~\ref{subsubsec:silveira}. 
+This distinction determines the regression estimator. In the \textit{in silico} regime, Theil--Sen regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:theil-sen}) is the primary robust estimator because it treats the reference as error-free, with Passing--Bablok regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:passing-bablok}) reported alongside it for comparability with the method-comparison literature. In the \textit{in vivo} regime, Deming regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:deming}) is used because it accounts for error in both methods through the error variance ratio $\lambda$. 
 This distinction must also be accounted for when adapting Silveira's third test in Section~\ref{subsubsec:silveira}. 
-Separate regression analyses are performed for each metabolite and each test set stratum defined in Section~\ref{sec:Reg:subsec:comparison:subsubsec:stratification}. %Model-level regression analyses operating over the joint metabolite set are described in Section~\ref{sec:Reg:subsec:comparison:subsubsec:model-level}.
+Separate regression analyses are performed for each metabolite and each test set stratum defined in Section~\ref{sec:Reg:subsec:comparison:subsubsec:stratification}. %Model-level regression analyses operating over the joint metabolite set are described in Section~\ref{sec:Reg:subsec:comparison:subsubsec:model-level}. 
 
 
 \subsubsection{Passing-Bablok Regression}
-Passing-Bablok regression~\cite{Passing1983,Bablok1984} is a nonparametric, rank-based estimator that 
+\label{sec:Reg:subsec:comparison:subsubsec:passing-bablok}
+Passing--Bablok regression~\cite{Passing1983, Bablok1984} is one of the most widely used robust regression methods in method-comparison studies. It 
 % makes no distributional assumptions on the measurement errors of either method and is robust to outliers. These properties are well-matched to the requirements of \DL model characterization, in which residuals are frequently non-normal (Section~\ref{sec:eval:subsec:errorMetrics}) and pathological or artifact-corrupted spectra may cause strongly skewed predictions at concentration extremes. 
-does not require normally distributed measurement errors and is robust to outliers, making it well-matched to the nonparametric framework adopted throughout this work. It nevertheless assumes a linear relationship between the two methods and continuously distributed measurements.
+does not require normally distributed measurement errors and is robust to outliers, making it well-matched to the nonparametric framework adopted throughout this work. Its method-comparison formulation assumes that both methods have measurement error, with \(\sigma_x^2/\sigma_y^2 \approx \beta_1^2\) (equivalently, \(\lambda \approx \beta_1^{-2}\)), and that the error distributions are comparable after scaling. A positive linear relationship between the methods and continuously distributed measurements are also assumed.
 %The null hypotheses of interest are $\beta_0 = 0$ (no constant bias) and $\beta_1 = 1$ (no proportional bias), evaluated via confidence intervals on the Passing-Bablok intercept and slope estimates respectively. 
-The estimator begins by computing all $M = N(N-1)/2$ pairwise slopes over ordered pairs
-$(i,j)$ with $i < j$:
-\input{equations/eqn_passing_bablok_slopes}%
-\noindent where $y_i$ and $x_i$ are the reference and \DL model values for the $i$-th observation, $y_j \neq y_i$ is required, and pairs with equal reference values are discarded. The slope estimate is then the shifted median of the sorted values,~$S_{ij}$:
-\input{equations/eqn_passing_bablok_slope}%
-\noindent where $S_{(m)}$ denotes the $m$-th order statistic of the sorted slope set, $\lfloor \cdot \rfloor$ is the floor operator, and $K$ is the number of pairwise slopes satisfying $S_{ij} < -1$. The shift by $K$ is what distinguishes the Passing-Bablok estimator from a naive median-of-slopes: it ensures consistency when the true slope is negative by correcting for the asymmetric distribution of slopes about $-1$. The intercept is estimated as the median of the per-observation intercept residuals:
-\input{equations/eqn_passing_bablok_intercept}%
-\noindent where $\widetilde{\mu}(\cdot)$ denotes the median operator as defined in Section~\ref{sec:Eval:subsec:error:subsubsection:centroids}, and $\hat{\beta}_1$ is the slope estimate from Eqn.~\ref{eqn:pb_slope}.
+The estimator considers all $N(N-1)/2$ pairs of observations $(i,j)$ with $i < j$, defining their pairwise slopes as:
+\begin{equation}\label{eqn:pb_slopes}
+    S_{ij} = \frac{x_j - x_i}{y_j - y_i}, \qquad i < j
+\end{equation}%
+% \noindent where $y_i$ and $x_i$ are the reference and \DL model values for the $i$-th observation. Pairs with $y_i=y_j$ and $x_i=x_j$ are discarded. When $y_i=y_j$ but $x_i\neq x_j$, the undefined quotient is assigned $S_{ij}=+\infty$ or $-\infty$ according to the sign of $x_j-x_i$. Slopes equal to $-1$ are also discarded. The slope estimate is then the shifted median of the retained, sorted slopes, $S_{ij}$:
+\noindent where $y_i$ and $x_i$ are the reference and \DL model values for the $i$-th observation. Pairs with $y_i = y_j$ and $x_i = x_j$ are discarded. Pairs with $y_i = y_j$ and $x_i \neq x_j$ are assigned $S_{ij} = +\infty$ or $-\infty$ according to the sign of $x_j - x_i$. And slopes with $S_{ij} = -1$ are discarded. With $N_S$ the number of retained slopes and $K$ the number satisfying $S_{ij} < -1$, the slope estimate is the shifted median:
+\begin{equation}\label{eqn:pb_slope}
+    \hat{\beta}_1 =
+    \begin{cases}
+        S_{\left((N_S+1)/2 + K\right)}, & N_S \text{ odd},\\[2pt]
+        \tfrac{1}{2}\left(S_{(N_S/2 + K)} + S_{(N_S/2 + K + 1)}\right), & N_S \text{ even},
+    \end{cases}
+\end{equation}%
+% \noindent where $S_{(m)}$ denotes the $m$-th order statistic of the sorted set of $N_S$ retained slopes, and $K$ is the number of retained slopes satisfying $S_{ij} < -1$. 
+\noindent where $S_{(m)}$ denotes the $m$-th order statistic of the sorted set of $N_S$ retained slopes. The shift by $K$ corresponds to taking the median in the angular ordering of pairwise lines over $(-45^\circ,135^\circ]$, providing symmetry with respect to interchange of the two methods when both carry measurement error. %For even $N_S$, the arithmetic mean of the central slopes is an approximation to the exactly symmetric angular median. The method assumes a positive linear relationship. The intercept 
+For even $N_S$, the arithmetic mean of the central slopes is an approximation to the exactly symmetric angular median. The intercept 
+is estimated as the median of the per-observation intercept residuals:
+\begin{equation}\label{eqn:pb_intercept}
+    \hat{\beta}_0 = \widetilde{\mu}\!\left(x_i - \hat{\beta}_1\, y_i\right)
+\end{equation}%
+\noindent where $\widetilde{\mu}(\cdot)$ denotes the median operator as defined in Section~\ref{sec:Eval:subsec:error:subsubsection:centroids}, and $\hat{\beta}_1$ is the slope estimate from Eqn.~\ref{eqn:pb_slope}. %Because the shift by $K$ is designed for errors in both methods, it can increase the estimated slope relative to the unshifted median when the reference is exact, potentially introducing a slight upward bias. Because the confidence interval is centered on the biased estimate, it also under-covers: in simulation, nominal 95\,\% intervals covered the true slope in 85--90\,\% of datasets, against 95\,\% for the Theil--Sen interval (Appendix~\ref{supp:sim:cusum_lambda}). Accordingly, in the \textit{in silico} regime, Passing--Bablok regression is retained for comparability, while Theil--Sen regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:theil-sen}) is the primary estimator.
+
+Confidence intervals follow Passing and Bablok~\cite{Passing1983}. With $C_{\gamma} = z_{1-\gamma/2}\sqrt{N(N-1)(2N+5)/18}$, $M_1 = \textnormal{round}\!\left((N_S - C_{\gamma})/2\right)$ and $M_2 = N_S - M_1 + 1$, the $100(1-\gamma)\%$ interval for the slope is $\left[S_{(M_1+K)},\, S_{(M_2+K)}\right]$, and the interval for the intercept is $\left[\widetilde{\mu}(x_i - \hat{\beta}_{1,U}\, y_i),\, \widetilde{\mu}(x_i - \hat{\beta}_{1,L}\, y_i)\right]$, where $\hat{\beta}_{1,L}$ and $\hat{\beta}_{1,U}$ are the lower and upper slope limits. A paired bootstrap interval (Section~\ref{sec:perf:subsec:bootstrap}) is a distribution-free alternative when the rank-based approximation is in doubt, for example for small $N$.
+
+
+The shift by $K$ is designed for errors in both methods. When the reference is exact, as in the \textit{in silico} regime, it biases the slope upward, and because %the confidence interval is centered on the biased estimate, the interval under-covers. 
+both the rank-based and the bootstrap intervals are centered on the biased estimate, they under-cover. In Appendix~\ref{supp:sim:cusum_lambda}, the slope was overestimated by 0.018 for a continuous reference and by 0.049 for a reference with five distinct levels (true slope 1), and nominal 95\,\% rank-based intervals covered the true slope in 85--90\,\% of datasets, against 95\,\% for the Theil--Sen interval. Passing--Bablok regression is therefore retained in this regime only for comparability, and Theil--Sen regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:theil-sen}) is the primary estimator.
+
+
+
 
 % The null hypotheses of interest are 
 % \todo[inline]{need to pick one and be consistent: constant bias or fixed bias? -- Ther terms are distinct and they are now both in the glossary}
@@ -132,28 +238,111 @@ The reference values of interest are
 $\beta_0 = 0$ (no constant bias) and $\beta_1 = 1$ (no proportional bias), 
 % evaluated via confidence intervals on the Passing-Bablok intercept and slope estimates respectively. 
 with confidence intervals used to characterize whether the estimated intercept and slope are compatible with these values. 
-The \textit{cumulative sum} linearity test should be reported alongside the regression results \cite{Passing1983,Bilic-Zulle2011}. A detected departure from linearity indicates a concentration-dependent relationship between the two methods that cannot be adequately characterized by a single slope and intercept, in which case the regression-based limits of agreement in Section~\ref{sec:Reg:subsec:comparison:subsubsec:ba} provide the primary characterization. Confidence intervals are constructed at the $95\%$ level and reported alongside point estimates for all parameters.
+The \textit{cumulative sum} linearity test should be reported alongside the regression results \cite{Passing1983, Bilic-Zulle2011}. The test classifies each observation by the sign of its residual $e_i = x_i - (\hat{\beta}_0 + \hat{\beta}_1 y_i)$ and assigns the score $r_i = \sqrt{n_-/n_+}$ if $e_i > 0$, $r_i = -\sqrt{n_+/n_-}$ if $e_i < 0$, and $r_i = 0$ otherwise, where $n_+$ and $n_-$ are the numbers of positive and negative residuals, so that $\sum_i r_i = 0$. The scores are ordered by the position of each observation along the fitted line, and the test statistic is $H = \max_k \bigl|\sum_{i \le k} r_{(i)}\bigr| / \sqrt{n_+ + n_- + 1}$. Because the line is estimated from the same data, the null distribution of $H$ is not the Kolmogorov distribution~\cite{Durbin1973}, and the classical critical value of $1.36$ at $\alpha = 0.05$~\cite{Passing1983} is strongly conservative. Critical values are therefore obtained by a wild bootstrap under the fitted linear model~\cite{Stute1998}: each residual is multiplied by a random sign along a direction set by the error variance ratio $\lambda$ (Eqn.~\ref{eqn:deming_lambda}) and added back to its fitted position, the line is re-estimated with the same estimator, and $H$ is recomputed. The $p$-value follows Eqn.~\ref{eqn:permutation_pval} with the bootstrap replicates in place of permutations.
+
+The bootstrap is calibrated only when this direction matches the error structure of the data. In the \textit{in silico} regime the reference is exact, $\lambda = 0$, and residuals are flipped vertically. In the \textit{in vivo} regime, $\lambda$ cannot be estimated from single paired measurements and is supplied, as for Deming regression, from independent precision estimates of the two methods. %Overestimating $\lambda$ makes the test conservative and underestimating it makes the test liberal. 
+A $\lambda$ misspecified towards $1$, the value that corresponds to perpendicular flips, makes the test liberal, and one misspecified away from $1$ makes it conservative (Appendix~\ref{supp:sim:cusum_lambda}). When $\lambda$ is known only approximately, the test is repeated at $\lambda/2$, $\lambda$, and $2\lambda$, and the largest $p$-value is reported.
+
+A detected departure from linearity indicates a concentration-dependent relationship between the two methods that cannot be adequately characterized by a single slope and intercept, in which case the regression-based limits of agreement in Section~\ref{sec:Reg:subsec:comparison:subsubsec:ba} provide the primary characterization. Confidence intervals are constructed at the $95\%$ level and reported alongside point estimates for all parameters.
+
+
+\subsubsection{Theil--Sen Regression}
+\label{sec:Reg:subsec:comparison:subsubsec:theil-sen}
+In the \textit{in silico} regime, the ground-truth reference is exact, so the two-method measurement-error assumption of Passing--Bablok regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:passing-bablok}) does not hold. The Theil--Sen estimator~\cite{Theil1950, Theil1950b, Theil1950c, Sen1968} instead treats $y_i$ as an error-free predictor of the \DL model output $x_i$. It is a robust counterpart of ordinary least squares (OLS) regression of $x$ on $y$, to which Deming regression reduces as $\lambda \to 0$ (Section~\ref{sec:Reg:subsec:comparison:subsubsec:deming}).
+
+The estimator uses the pairwise slopes in Eqn.~\ref{eqn:pb_slopes}, computed only for pairs with $y_i \neq y_j$. Repeated ground-truth concentrations are thus excluded from slope formation. Unlike Passing--Bablok regression, slopes equal to $-1$ are retained when defined, and no shift by $K$ is applied. With $N_S$ denoting the number of valid slopes for this estimator, the slope is their median:
+\begin{equation}\label{eqn:ts_slope}
+    \hat{\beta}_1 =
+    \begin{cases}
+        S_{\left((N_S+1)/2\right)}, & N_S \text{ odd},\\[2pt]
+        \tfrac{1}{2}\left(S_{(N_S/2)} + S_{(N_S/2+1)}\right), & N_S \text{ even}.
+    \end{cases}
+\end{equation}%
+\noindent The intercept is calculated as in Eqn.~\ref{eqn:pb_intercept}, using the Theil--Sen slope from Eqn.~\ref{eqn:ts_slope}.
+
+A rank-based confidence interval for the slope can be obtained using the normal approximation to Kendall's statistic~\cite{Sen1968}. With $t_g$ denoting the number of observations in the $g$-th group of tied reference values, the tie-adjusted variance is
+\begin{equation}\label{eqn:ts_ci_variance}
+    \begin{aligned}
+        V = \frac{1}{18}\biggl[&N(N-1)(2N+5)\\
+        &-\sum_g t_g(t_g-1)(2t_g+5)\biggr].
+    \end{aligned}
+\end{equation}%
+\noindent For a two-sided confidence level $1-\gamma$, define $C_\gamma=z_{1-\gamma/2}\sqrt{V}$, where $z_{1-\gamma/2}$ is the corresponding standard normal quantile. The confidence limits are determined by
+\begin{equation}\label{eqn:ts_ci}
+    \begin{gathered}
+        M_1 = \textnormal{round}\!\left(\frac{N_S-C_\gamma}{2}\right),\quad
+        M_2=N_S-M_1+1,\\[2pt]
+        \mathrm{CI}_{1-\gamma}(\beta_1) =
+        [S_{(M_1)},S_{(M_2)}].
+    \end{gathered}
+\end{equation}%
+\noindent %This approximation assumes independent observations and continuously distributed \DL outputs; ties in the latter require additional variance adjustments.
+This approximation assumes independent observations and continuously distributed \DL outputs, so that ties among the pairwise slopes are negligible. Because the interval inverts Kendall's test between $y_i$ and $x_i-\beta_1 y_i$, ties in the \DL outputs themselves require no variance adjustment, only ties in the reference enter $V$. Although the variance expression accounts for tied reference concentrations, extensive ties may compromise the nominal coverage of the normal-approximation interval. In this setting, paired-bootstrap confidence intervals, obtained by jointly resampling the $(y_i,x_i)$ observations, provide a complementary assessment, provided that each resample contains sufficient distinct reference concentrations to estimate the slope. The intercept limits can be constructed from the slope bounds using the median-residual procedure analogous to Passing--Bablok regression. The reference values $\beta_0=0$ and $\beta_1=1$, the accompanying Passing--Bablok CUSUM assessment of linearity, and the $95\%$ reporting level follow the convention specified in Section~\ref{sec:Reg:subsec:comparison:subsubsec:passing-bablok}.
 
 \subsubsection{Deming Regression}
-When both methods carry non-negligible measurement error, as in the \textit{in vivo} regime, Passing-Bablok regression remains valid but Deming regression~\cite{Riu1997} provides a fully parametric alternative that incorporates the ratio of measurement error variances %$\lambda = \sigma^2_x / \sigma^2_y$ 
+\label{sec:Reg:subsec:comparison:subsubsec:deming}
+Deming regression~\cite{Riu1997} is used in the \textit{in vivo} regime, where both methods carry non-negligible measurement error, and incorporates the ratio of measurement error variances %$\lambda = \sigma^2_x / \sigma^2_y$ 
 as a weighting term. %, improving estimation efficiency when $\lambda$ can be estimated reliably. 
-In the \textit{in silico} regime, the reference is exact by construction and carries negligible error, so the error-in-variables framework is not applicable and 
+In the \textit{in silico} regime, the reference is exact by construction, so Deming regression reduces to ordinary least squares regression of $x$ on $y$ as $\lambda \to 0$, and 
 %Passing-Bablok regression is the sole regression estimator used in that setting. 
-Deming regression is therefore not required in that setting, and Passing-Bablok regression is retained as the primary robust estimator. 
-The Deming estimator is obtained by minimizing a weighted sum of squared orthogonal residuals over both the model parameters and the latent true predictor values $\{\xi_i\}$:
-\input{equations/eqn_deming_objective}%
-\noindent where $y_i$ and $x_i$ are the observed values for the reference and \DL model respectively, $\xi_i$ are the unknown true values of the predictor, $\beta_0$ and $\beta_1$ are the intercept and slope, and $\sigma_y^2$ and $\sigma_x^2$ are the measurement error variances of the reference and \DL model, respectively. When $\lambda = \sigma_x^2 / \sigma_y^2 = 1$, Eqn.~\ref{eqn:deming_objective} reduces to ordinary orthogonal regression and as $\lambda \to 0$, it converges to ordinary least squares (OLS). The minimization of Eqn.~\ref{eqn:deming_objective} yields the closed-form slope estimate:
-\input{equations/eqn_deming_slope}%
+Theil--Sen regression (Section~\ref{sec:Reg:subsec:comparison:subsubsec:theil-sen}) is used as its robust counterpart. 
+% The Deming estimator is obtained by minimizing a weighted sum of squared orthogonal residuals over both the model parameters and the latent true predictor values $\{\xi_i\}$:Sddog66!
+
+The Deming estimator is obtained by minimizing a weighted sum of squared residuals in both variables over the model parameters and the latent true predictor values $\{\xi_i\}$:
+\begin{equation}\label{eqn:deming_objective}
+    \underset{\beta_0,\,\beta_1,\,\{\xi_i\}}{\mathrm{min}}
+    \sum_{i=1}^{N}
+    \left[
+        \frac{\left(y_i - \xi_i\right)^2}{\sigma_y^2}
+        +
+        \frac{\left(x_i - \beta_0 - \beta_1\,\xi_i\right)^2}{\sigma_x^2}
+    \right]
+\end{equation}%
+\noindent where $y_i$ and $x_i$ are the observed values for the reference and \DL model respectively, $\xi_i$ are the unknown true values of the predictor, $\beta_0$ and $\beta_1$ are the intercept and slope, and $\sigma_y^2$ and $\sigma_x^2$ are the measurement error variances of the reference and \DL model, respectively. When $\lambda = \sigma_y^2 / \sigma_x^2 = 1$, Eqn.~\ref{eqn:deming_objective} reduces to ordinary orthogonal regression and as $\lambda \to 0$, it converges to ordinary least squares (OLS). The minimization of Eqn.~\ref{eqn:deming_objective} yields the closed-form slope estimate:
+% \begin{equation}\label{eqn:deming_slope}
+%     \hat{\beta}_1 =
+%     \frac{
+%         S_{yy} - \lambda\, S_{xx}
+%         + \sqrt{\left(S_{yy} - \lambda\, S_{xx}\right)^2
+%                 + 4\,\lambda\, S_{xy}^{\,2}}
+%     }{
+%         2\, S_{xy}
+%     }
+% \end{equation}
+\begin{equation}\label{eqn:deming_slope}
+    \hat{\beta}_1 =
+    \frac{
+        \lambda\, S_{xx} - S_{yy}
+        + \sqrt{\left(\lambda\, S_{xx} - S_{yy}\right)^2
+                + 4\,\lambda\, S_{xy}^{\,2}}
+    }{
+        2\,\lambda\, S_{xy}
+    }
+\end{equation}
+%
 \noindent with the corresponding intercept:
-\input{equations/eqn_deming_intercept}%
+\begin{equation}\label{eqn:deming_intercept}
+    \hat{\beta}_0 = \bar{x} - \hat{\beta}_1\,\bar{y}
+\end{equation}%
 \noindent where $\bar{y}$ and $\bar{x}$ are the sample means of the reference and \DL model outputs, and $S_{xx}$, $S_{yy}$, and $S_{xy}$ are the corrected sample variances and covariance:
-\input{equations/eqn_deming_variances}%
+\begin{equation}\label{eqn:deming_variances}
+    \begin{aligned}
+        S_{xx} &= \frac{1}{N-1}\sum_{i=1}^{N}\left(x_i - \bar{x}\right)^2,
+        \qquad \\
+        S_{yy} &= \frac{1}{N-1}\sum_{i=1}^{N}\left(y_i - \bar{y}\right)^2,
+        \qquad \\
+        S_{xy} &= \frac{1}{N-1}\sum_{i=1}^{N}\left(y_i - \bar{y}\right)\!\left(x_i - \bar{x}\right)
+    \end{aligned}
+\end{equation}
+%
 \noindent where $N$ is the number of paired observations. The positive root in Eqn.~\ref{eqn:deming_slope} is taken throughout. 
 % The negative root is rejected on physical grounds since metabolite concentrations are non-negative. 
 % Note that Bessel's correction is retained in Eqn.~\ref{eqn:deming_variances} because $S_{xx}$, $S_{yy}$, and $S_{xy}$ are estimates from two independently observed samples, in contrast to the formulation of $\rho_C$ (Section~\ref{subsubsec:Lin's rho}), where Bessel's correction cancels and is therefore omitted. 
 
 As stated before, the error variance ratio is defined as:
-\input{equations/eqn_deming_lambda}%
+\begin{equation}\label{eqn:deming_lambda}
+    \lambda = \frac{\sigma_y^2}{\sigma_x^2}
+\end{equation}%
 \noindent where $\sigma_y^2$ and $\sigma_x^2$ are the per-method measurement error variances. 
 % 
 % As stated before, the error variance ratio is defined as $\lambda = \nicefrac{\sigma_y^2}{\sigma_x^2}$ where $\sigma_y^2$ and $\sigma_x^2$ are the per-method measurement error variances.
@@ -162,10 +351,10 @@ As stated before, the error variance ratio is defined as:
 % 
 % % For conventional fitting algorithms, per-spectr\-um per-metabolite uncertainty estimates are available from the \CRLB, which provides a lower bound on the estimation variance and can be used to construct a metabolite-specific estimate of $\lambda$. For \DL models, however, these uncertainty estimates are not natively available unless the model is explicitly probabilistic. Where a probabilistic \DL model is evaluated, the predicted variance from the uncertainty-aware output may serve as a candidate estimate for $\sigma^2_x$. In this case, $NLPD$ (Section~\ref{subsubsec:NLPD}) provides a complementary calibration assessment of those uncertainty estimates. For non-probabilistic or uncertainty-unaware \DL models, Deming regression cannot be applied without additional assumptions on $\lambda$, and Passing-Bablok regression is the preferred estimator. 
 % The error variance ratio 
-This ratio should be estimated from independent information about the measurement precision of both methods. For conventional fitting algorithms, a \CRLB-derived variance may provide a model-based precision proxy only under the assumptions discussed in Section~\ref{sec:Laying:subsec:Reliability} and should not be interpreted as directly observed measurement-error variance. For probabilistic \DL models, a calibrated predictive variance may provide a candidate estimate of the measurement-error variance associated with the \DL output, \(\sigma_x^2\). The validity of this use depends on the calibration of the predicted uncertainty, which should be established independently, for example using the analyses described in Section~\ref{sec:Eval:subsec:RegMetrics:subsubsec:NLPD}. Where the measurement-error variances vary substantially across spectra or concentration, a weighted Deming formulation that incorporates observation-specific precision estimates is preferable to a single constant error variance ratio. When sufficiently reliable estimates of the measurement-error variances are unavailable, Passing-Bablok regression remains the preferred robust comparison.
+This ratio should be estimated from independent information about the measurement precision of both methods. For conventional fitting algorithms, a \CRLB-derived variance may provide a model-based precision proxy only under the assumptions discussed in Section~\ref{sec:Laying:subsec:Reliability} and should not be interpreted as directly observed measurement-error variance. For probabilistic \DL models, a calibrated predictive variance may provide a candidate estimate of the measurement-error variance associated with the \DL output, \(\sigma_x^2\). The validity of this use depends on the calibration of the predicted uncertainty, which should be established independently, for example using the analyses described in Section~\ref{sec:Eval:subsec:RegMetrics:subsubsec:NLPD}. Where the measurement-error variances vary substantially across spectra or concentration, a weighted Deming formulation that incorporates observation-specific precision estimates is preferable to a single constant error variance ratio. %When sufficiently reliable estimates of the measurement-error variances are unavailable, Passing--Bablok regression remains the preferred robust comparison, provided the two methods can reasonably be assumed to have measurement errors of similar magnitude near the identity line.
 
-% \todo[inline]{Pick up tomorrow: Fix the switched x- and y- variables. }
-% \url{https://analyticalsciencejournals.onlinelibrary.wiley.com/doi/10.1002/cem.3613#:~:text=The%20latter%20procedure%20is%20known,in%20classification%20analysis%20%5B34%5D}.
+When sufficiently reliable estimates of the measurement-error variances are unavailable, Passing--Bablok regression provides a robust alternative, provided that the measurement errors of the two methods can be assumed to follow comparable distributions, with relative variances consistent with the proportional relationship between methods. This approach is particularly relevant when non-normal error distributions or outlying observations limit the suitability of conventional Deming regression. However, substantial differences in measurement precision between the \DL model and the conventional fitting algorithm may violate these assumptions, and the resulting regression estimates should therefore be interpreted with caution.
+
 
 % ------------------------------------------------------------
 \subsection{Model-Level Multivariate Method Comparisons}
@@ -232,7 +421,7 @@ The three-test inferential protocol of Silveira et al.~\cite{Silveira2024} intro
 In the pooled dataset, index $i$ denotes metabolite and index $n$ denotes the spectrum, so that each observation $x_{i,n} - y_{i,n}$ is a scalar difference for metabolite $i$ from spectrum $n$. When differences from all metabolites are pooled, each spectrum contributes $K$ observations, one per metabolite, that are correlated by the shared spectral noise and by peak overlap between metabolites in the same fit. This intra-spectrum cross-metabolite correlation is not modeled explicitly, because doing so would require identifying the full $K \times K$ cross-metabolite error covariance matrix, which is not identifiable from single measurements without extensive replication. %Instead, all fixed-effect standard errors are computed using cluster-robust sandwich estimators clustered on the spectrum index $n$, allowing arbitrary correlation among the $K$ residuals from the same spectrum without requiring its structure to be specified~\cite{Liang1986}. The random effects on metabolite $i$ account for inter-metabolite heterogeneity in mean bias and proportional bias, while the cluster-robust standard errors account for within-spectrum dependence across metabolites. Together, these two corrections address the two distinct sources of non-independence in the pooled dataset.
 
 Instead, 
-all fixed-effect standard errors are computed using cluster-robust sandwich estimators~\cite{Liang1986,MacKinnon1985}, clustered on the spectrum index $n$. The sandwich estimator takes the form: 
+all fixed-effect standard errors are computed using cluster-robust sandwich estimators~\cite{Liang1986, MacKinnon1985}, clustered on the spectrum index $n$. The sandwich estimator takes the form: 
 \begin{subequations}\label{eqn:cluster robust}
 \begin{align}
     \hat{V} &= (\mathbf{X}^\top \mathbf{X})^{-1} \hat{B} (\mathbf{X}^\top \mathbf{X})^{-1}\textnormal{, where}\label{eqn:sandwich estimator}\\[1pt]
@@ -245,36 +434,48 @@ The estimator requires independence across clustering units. In the \textit{in s
 In order for the estimator to be reliable, a sufficient number of clusters is required. %The estimator requires a sufficient number of clusters to be reliable. 
 % The standard rule of thumb of at least 30 independent clusters~\cite{Cameron2008} is satisfied in both regimes given the sample sizes described in Section~\ref{sec:Reg:subsec:comparison:subsubsec:samplesize}. 
 % % Implementation uses the \texttt{sandwich} and \texttt{lmtest} packages in R~\cite{Zeileis2006}.
-The adequacy of cluster-robust inference should therefore be assessed using the number of independent clusters, which corresponds to the number of independent spectra in the \textit{in silico} regime but may be closer to the number of subjects in the \textit{in vivo} regime~\cite{Cameron2008}. Calculating effective sample sizes is discussed in detail in Section~\ref{sec:Reg:subsec:comparison:subsubsec:samplesize}.
+The adequacy of cluster-robust inference should therefore be assessed using the number of independent clusters, which corresponds to the number of independent spectra in the \textit{in silico} regime but may be closer to the number of subjects in the \textit{in vivo} regime~\cite{Cameron2008}. 
+\todo[inline]{With few clusters, $\hat{V}$ is biased downwards and normal reference distributions over-reject. With 10 clusters, a nominal 5\,\% test of a regression coefficient rejects a true null hypothesis in 12--17\,\% of datasets (Appendix~\ref{supp:sim:cluster_robust}). A small-sample correction is therefore applied according to the number of independent clusters $G$. For $G < 50$, the bias-reduced estimator (CR2) of Bell and McCaffrey~\cite{Bell2002} is used, in which each $\hat{e}_n$ in Eqn.~\ref{eqn:sandwich mean} is replaced by $(\mathbf{I} - \mathbf{H}_{nn})^{-1/2}\hat{e}_n$ with $\mathbf{H}_{nn} = \mathbf{X}_n(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}_n^\top$, and $t$-statistics are referred to a $t$ distribution with Satterthwaite-type degrees of freedom~\cite{Imbens2016}. For $G \geq 50$, the simpler CR1 scaling $\tfrac{G}{G-1}\tfrac{N-1}{N-p}$, where $p$ is the number of columns of $\mathbf{X}$, with a $t_{G-1}$ reference is used~\cite{Cameron2015}.} Calculating effective sample sizes is discussed in detail in Section~\ref{sec:Reg:subsec:comparison:subsubsec:samplesize}.
 
 \textbf{Test~1 (Model-Level Accuracy).} The mixed-effects accuracy regression is:
 \input{equations/eqn_me_test1}%
-\noindent where $u_i \sim \mathcal{N}(0, \tau^2_\alpha)$ is a metabolite-level random intercept, $\bar{y}_i$ is the mean reference value for metabolite $i$, and $\nu_{i,n}$ is the residual. The fixed-effect intercept $\alpha$ estimates the model-level mean bias, averaged over the metabolite distribution, and the null $H_{0,1}: \alpha = 0$ is the model-level accuracy test. The fixed slope $\beta$ characterizes how mean bias 
+\noindent where $u_i \sim \mathcal{N}(0, \tau_\alpha^2)$ is a metabolite-level random intercept, $\bar{y}_i$ is the mean reference value for metabolite $i$, and $\nu_{i,n}$ is the residual. The fixed-effect intercept $\alpha$ estimates the model-level mean bias, averaged over the metabolite distribution, and the null $H_{0,1}: \alpha = 0$ is the model-level accuracy test. The fixed slope $\beta$ characterizes how mean bias 
 % scales with \mSNR at the model level, 
 changes across the reference measurement range at the model level, 
-and a non-zero $\beta$ is indicative of proportional bias that is consistent across the metabolite profile. The random intercept variance $\tau^2_\alpha$ quantifies inter-metabolite heterogeneity in constant bias. A model may satisfy $H_{0,1}$ globally while exhibiting large $\tau^2_\alpha$ if positive biases in some metabolites cancel negative biases in others. Both $\alpha$ and $\tau^2_\alpha$ should therefore be reported.
+and a non-zero $\beta$ is indicative of proportional bias that is consistent across the metabolite profile. The random intercept variance $\tau_\alpha^2$ quantifies inter-metabolite heterogeneity in constant bias. A model may satisfy $H_{0,1}$ globally while exhibiting large $\tau_\alpha^2$ if positive biases in some metabolites cancel negative biases in others. Both $\alpha$ and $\tau_\alpha^2$ should therefore be reported.
 
 \textbf{Test~2 (Model-Level Precision).} The mixed-effects precision regression is:
 \input{equations/eqn_me_test2}%
-\noindent where $u_i \sim \mathcal{N}(0, \tau^2_\alpha)$ and $v_i \sim \mathcal{N}(0, \tau^2_\beta)$ are metabolite-level random intercept and slope deviations respectively, and $\theta_{i,n}$ is the residual. By the Shukla result~\cite{Shukla1973} underlying Test~2, the fixed slope $\beta$ is zero if and only if the model-level error variance ratio $\lambda = 1$, and the null $H_{0,2}: \beta = 0$ is the model-level precision test. The random slope variance $\tau^2_\beta$ quantifies inter-metabolite heterogeneity in the precision ratio. 
-% A model may exhibit equal average precision across the metabolite set while being more precise than the reference for high-SNR metabolites and less precise for low-SNR metabolites, a failure mode that $\tau^2_\beta$ directly captures. 
-A model may exhibit equal average precision across the metabolite set while still showing substantial metabolite-to-metabolite variation in relative precision, a form of heterogeneity captured by $\tau^2_\beta$. 
-As in the per-metabolite case, a translation correction for residual mean bias is applied when Test~1 is not satisfied prior to evaluating the Test~2 null.
+\noindent where $u_i \sim \mathcal{N}(0, \tau_\alpha^2)$ and $v_i \sim \mathcal{N}(0, \tau_\beta^2)$ are metabolite-level random intercept and slope deviations respectively, and $\theta_{i,n}$ is the residual. 
+% By the Shukla result~\cite{Shukla1973} underlying Test~2, the fixed slope $\beta$ is zero if and only if the model-level error variance ratio $\lambda = 1$, and the null $H_{0,2}: \beta = 0$ is the model-level precision test. 
+By the Shukla result~\cite{Shukla1973} underlying Test~2, and provided that, as in the per-metabolite case, the two methods share a unit slope for every metabolite, the fixed slope $\beta$ is zero if and only if the model-level error variance ratio $\lambda = 1$, and the null $H_{0,2}: \beta = 0$ is the model-level precision test. Proportional bias in a metabolite shifts that metabolite's slope away from zero even when the two methods are equally precise (Section~\ref{subsubsec:silveira}). 
+% The random slope variance $\tau_\beta^2$ quantifies inter-metabolite heterogeneity in the precision ratio.
+The random slope variance $\tau_\beta^2$ quantifies inter-metabolite heterogeneity in the precision ratio, together with any inter-metabolite heterogeneity in proportional bias. The random intercept variance $\tau_\alpha^2$ is reported alongside it. 
+% A model may exhibit equal average precision across the metabolite set while being more precise than the reference for high-SNR metabolites and less precise for low-SNR metabolites, a failure mode that $\tau_\beta^2$ directly captures. 
+A model may exhibit equal average precision across the metabolite set while still showing substantial metabolite-to-metabolite variation in relative precision, a form of heterogeneity captured by $\tau_\beta^2$. 
+% As in the per-metabolite case, a translation correction for residual mean bias is applied when Test~1 is not satisfied prior to evaluating the Test~2 null.
+% Because the Test~2 slope is unaffected by a constant shift of either method, a non-zero bias established by Test~1 does not alter the Test~2 null. 
+Because the Test~2 slope is unaffected by a constant shift of either method, a constant bias established by Test~1 does not alter the Test~2 null, but proportional bias does, as noted above. The
+translation correction of Silveira et al.~\cite{Silveira2024} affects only the intercept and is therefore relevant to Test~3. 
 
 \textbf{Test~3 (Model-Level Agreement).} The mixed-effects Deming regression is:
 \input{equations/eqn_me_test3}%
-\noindent where $u_i \sim \mathcal{N}(0,\tau^2_\alpha)$ and $v_i \sim \mathcal{N}(0,\tau^2_\beta)$ are metabolite-level random effects, and $\delta_{i,n}$ and $\epsilon_{i,n}$ are the per-method error terms. 
+\noindent where $u_i \sim \mathcal{N}(0,\tau_\alpha^2)$ and $v_i \sim \mathcal{N}(0,\tau_\beta^2)$ are metabolite-level random effects, and $\delta_{i,n}$ and $\epsilon_{i,n}$ are the per-method error terms. 
 % The combined residual $(x_{i,n} - y_{i,n}) - (\beta + v_i)\,\delta_{i,n}$ is heteroscedastic with respect to $v_i$, which is a known feature of mixed-effects Deming regression and is the primary reason that bootstrap confidence intervals are preferred over analytical ones for this test at the model level. 
 The combined residual $\epsilon_{i,n} - (\beta + v_i)\,\delta_{i,n}$ is heteroscedastic with respect to $v_i$, which complicates analytical inference and supports the use of bootstrap confidence intervals over analytical intervals for this test at the model level. 
-The joint null $H_{0,3}: \alpha = 0$ and $\beta = 1$ is evaluated with a Bonferroni correction at an effective significance level of $2.5\%$ per parameter, consistent with the per-metabolite implementation. The error variance ratio $\lambda_{i,n} = \sigma^2_{\mathrm{DL},i,n} / \sigma^2_{\mathrm{ref},i,n}$ is 
+The joint null $H_{0,3}: \alpha = 0$ and $\beta = 1$ is evaluated with a Bonferroni correction at an effective significance level of $2.5\%$ per parameter, consistent with the per-metabolite implementation. The error variance ratio $\lambda_{i,n} = \sigma^2_{\mathrm{ref},i,n} / \sigma^2_{\mathrm{DL},i,n}$ is 
 % specified per observation using the \CRLB-derived estimates described in Section~\ref{subsubsec:efficiency_index}. 
 specified per observation using method-specific precision estimates appropriate to the two measurements being compared. For the \DL output, $\sigma_{\mathrm{DL},i,n}^2$ should be obtained from calibrated predictive uncertainty or empirical repeated-measurement variability rather than from the oracle \CRLB reference. 
 In the \textit{in vivo} regime, this requires a probabilistic or uncertainty-aware \DL model. For non-probabilistic \DL models, 
 % Test~3 should conducted using the mixed-effects extension of Passing-Bablok regression in place of the Deming formulation. %, consistent with the per-metabolite treatment in Section~\todo{cross-ref to PB section}.
 % In this case, the regression equation, null hypotheses, Bonferroni correction, and bootstrap confidence intervals are identical to those of the Deming formulation. The sole structural difference is that the Passing-Bablok estimator does not incorporate $\lambda_{i,n}$ as a per-observation weight. Instead, the rank-based slope estimate is applied to the intra-metabolite residuals after the metabolite-level random effects have been removed, absorbing both per-method error terms into a single composite residual $\eta_{i,n}$ without requiring their ratio to be specified. The practical cost relative to Deming regression is reduced estimation efficiency when $\lambda_{i,n}$ differs appreciably from unity, which is unavoidable when $\sigma^2_{\mathrm{DL},i,n}$ is not available.
-the proposed mixed-effects Passing-Bablok extension can provide an alternative that does not require specification of $\lambda_{i,n}$. Its inferential properties should, however, be established for that formulation rather than assumed to be identical to those of the mixed-effects Deming model.
+the proposed mixed-effects Passing-Bablok extension can provide an alternative that does not require specification of $\lambda_{i,n}$. Its inferential properties should, however, be established for that formulation rather than assumed to be identical to those of the mixed-effects Deming model. 
 
-The random effect variances $\tau^2_\alpha$ and $\tau^2_\beta$ from Test~3 provide the most complete characterization of inter-metabolite heterogeneity available within this framework. A model that passes the joint fixed-effect null but exhibits large $\tau^2_\beta$ achieves average bisector agreement while producing proportional relationships with the reference that vary systematically across the metabolite profile. This constitutes a clinically meaningful failure mode distinct from global model failure, and should be reported separately regardless of the outcome of the joint null test.
+Because Eqn.~\ref{eqn:me_test3} combines an errors-in-variables regression with random effects, it is estimated in two stages. First, for each metabolite $i$, the intercept $\hat{\alpha}_i$ and slope $\hat{\beta}_i$ of $x_{i,n}$ on the latent reference value, together with their standard errors, are estimated by York regression~\cite{York2004}. This generalizes Deming regression to observation-specific error variances $\sigma_{\mathrm{ref},i,n}^2$ and $\sigma_{\mathrm{DL},i,n}^2$ and reduces to it when these are constant. Second, the metabolite-level estimates are combined in a random-effects model, separately for the intercepts and the slopes, with $\tau_\alpha^2$ and $\tau_\beta^2$ estimated by restricted maximum likelihood~\cite{Viechtbauer2005}. Consistent with the metabolite-balanced aggregation used throughout this work (Section~\ref{sec:Eval:subsec:multivariate:subsubsec:error}), the fixed effects $\alpha$ and $\beta$ are the equal-weight means of the metabolite-level estimates, so that metabolites estimated with higher precision, such as prominent singlets, do not dominate the model-level comparison. Confidence intervals for $\alpha$, $\beta$, $\tau_\alpha^2$ and $\tau_\beta^2$ are obtained by a cluster bootstrap that resamples whole spectra (or subjects \textit{in vivo}) with replacement and repeats both stages for each resample, which preserves the intra-spectrum correlation between metabolites.
+
+The fixed effects $\alpha$ and $\beta$ summarize agreement over the evaluated metabolite panel, which is fixed by the basis set rather than sampled from a population of metabolites. Inference is therefore conditional on that panel: the bootstrap and sandwich estimators account for sampling variability across spectra (or subjects), while $\tau_\alpha^2$ and $\tau_\beta^2$ are reported as descriptive measures of inter-metabolite heterogeneity.
+
+The random effect variances $\tau_\alpha^2$ and $\tau_\beta^2$ from Test~3 provide the most complete characterization of inter-metabolite heterogeneity available within this framework. A model that passes the joint fixed-effect null but exhibits large $\tau_\beta^2$ achieves average bisector agreement while producing proportional relationships with the reference that vary systematically across the metabolite profile. This constitutes a clinically meaningful failure mode distinct from global model failure, and should be reported separately regardless of the outcome of the joint null test.
 
 
 
