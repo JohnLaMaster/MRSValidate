@@ -6,9 +6,12 @@ needs because of work on this repository: errors found while implementing the
 equations, places where the library now makes a choice the manuscript leaves
 open, and library additions that need new text.
 
-- Locations use equation labels and section titles. Line numbers refer to
-  `assets/dev/Laying_the_Foundations_compiled.tex` as of 2026-10-10 and will
-  drift as the Overleaf version changes.
+- Locations use equation labels and section titles. Line numbers in older
+  items refer to earlier drafts and drift as the Overleaf version changes.
+  The current reference draft is the flattened 2026-12-22 Overleaf export,
+  `assets/dev/Laying_the_Foundation…/flattened_12_22_2026.tex/two-column_version.tex`
+  (re-flatten with `latexdiff --flatten` after adding `X.eps_tex.tex` symlinks). All open
+  **Find** strings were re-checked against it on 2026-12-22.
 - Notation follows the manuscript: $x$ = DL model output, $y$ = reference.
 - Status: **[ ]** open, **[x]** done in the manuscript, **[?]** waiting on a
   decision (see [Open decisions](#open-decisions)).
@@ -570,7 +573,7 @@ and $\hat{\beta}_1$ is the slope estimate from Eqn.~\ref{eqn:pb_slope}.
 Done (paragraph "The shift by $K$ is designed for errors in both methods. …"
 after the CI paragraph).
 
-##### 1.23a.3 [ ] Say that the bootstrap interval does not fix the bias (optional)
+##### 1.23a.3 [x] Say that the bootstrap interval does not fix the bias (optional)
 The CI paragraph offers the paired bootstrap as an alternative; it is
 centred on the same biased estimate, so it under-covers too (reasoned, not
 simulated; the 85–90 % figure is for the rank-based interval only).
@@ -1062,12 +1065,394 @@ over `images/05_same_data_different_method_comparison_questions.png`
 ```
 **Replace with:**
 ```latex
-    \caption{One paired \textit{in silico} dataset ($n = 150$, exact reference) answers four different method-comparison questions. \textbf{(A) Association:} the methods are strongly associated ($r = 0.988$, $\rho_C = 0.939$), but the points lie above the identity line. \textbf{(B) Bland--Altman disagreement} against the reference, with robust regression-based bias and limits of agreement (median bias, normal-consistent MAD) and 95\,\% bootstrap confidence bands. The bias increases from about 0.4 to 1.6~mM across the concentration range, and the limits of agreement lie outside the pre-specified acceptable limits of $\pm 1$~mM. \textbf{(C) Constant and proportional bias:} because the reference is exact, Theil--Sen regression is used; it gives a slope of 1.106 [1.075, 1.135] and an intercept of 0.317 [0.113, 0.471]~mM (95\,\% CIs), indicating both proportional and constant bias, and the bootstrap-calibrated CUSUM test does not indicate a departure from linearity ($p = 0.93$). \textbf{(D) Fit for the intended use:} Silveira Tests~1--3 (bootstrap intervals; Test~3 at the Bonferroni-adjusted 97.5\,\% level after translation correction) reject equal accuracy, equal precision and agreement with the identity line, and the limits of agreement fall outside the acceptable limits. A strong association (A) therefore does not imply that the methods are interchangeable (D).}
+    \caption{One paired \textit{in silico} dataset ($n = 150$, exact reference) answers four different method-comparison questions. \textbf{(A) Association:} the methods are strongly associated ($r = 0.988$, $\rho_C = 0.939$), but the points lie above the identity line. \textbf{(B) Bland--Altman disagreement} against the reference, with robust regression-based bias and limits of agreement (median bias, normal-consistent MAD) and 95\,\% bootstrap confidence bands. The bias increases from about 0.4 to 1.6~mM across the concentration range, and the limits of agreement lie outside the pre-specified acceptable limits of $\pm 1$~mM. \textbf{(C) Constant and proportional bias:} Because the reference is exact, Theil--Sen regression is used. It gives a slope of 1.106 [1.075, 1.135] and an intercept of 0.317 [0.113, 0.471]~mM (95\,\% CIs), indicating both proportional and constant bias, and the bootstrap-calibrated CUSUM test does not indicate a departure from linearity ($p = 0.93$). \textbf{(D) Fit for the intended use:} Silveira Tests~1--3 (bootstrap intervals, with Test~3 at the Bonferroni-adjusted 97.5\,\% level after translation correction) reject equal accuracy, equal precision and agreement with the identity line, and the limits of agreement fall outside the acceptable limits. A strong association (A) therefore does not imply that the methods are interchangeable (D).}
 ```
 Numbers come from
 `assets/publication/examples/toy_outputs/analysis/figure05_*.csv`
 (Theil–Sen: `ts_*` columns; bias curve: `figure05_ba_curves.csv`, 0.40 →
 1.55 mM); update them if the toy data are regenerated.
+
+### 3.2 Figure map and in-text citations for the toy figures and the two simulation figures
+Status 2026-12-29, checked against the 2026-12-22 flattened draft. The toy
+figures are in the draft, but only `fig:neff` is cited in the text.
+The toy script numbers its figures 1–8. The manuscript numbers figures in the
+order in which their captions appear in the source, so the two numberings
+differ. Use the labels, not the numbers, when applying these edits.
+
+| Toy script | `\label` | Manuscript figure now | After 3.10–3.11 | Section | Status |
+|---|---|---|---|---|---|
+| 1 | `fig:correlation neq agreement` | 4 | 4 | Lin's $\rho_C$ | in draft, not cited (3.4) |
+| 2 | `fig:neff` | 2 | 2 | Effective Sample Size Calculations | cited, caption needs cleanup (3.8) |
+| 3 | `fig:info standardized` (new) | – | 13 | Information-Standardized Failure Mode Analysis, Visualization | not in draft, awaits simulation data (3.9) |
+| 4 | `fig:operating envelope` (new) | – | 14 | Nonparametric Confidence Bounds for Stratified Error Thresholds | not in draft, awaits simulation data (3.10) |
+| 5 | `fig:method comparison` | 19 | 21 | Method Comparison Studies | in draft, not cited, image and caption outdated (3.1, 3.7) |
+| 6 | `fig:recal neq correct individ preds`, panel (b) of `fig:recalibration` | 9 | 9 | Model Recalibration | in draft, not cited, caption placeholder (3.6) |
+| 7 | `fig:rmse hides bias var` | 3 | 3 | Errors, RMSE paragraph | in draft, not cited (3.3.1) |
+| 8 | `fig:marginals ignore covariance` | 5 | 5 | Extension to Multivariate Analyses | in draft, not cited (3.5) |
+
+The "after" column assumes that the Rizzo SNR figure is moved to its own
+subsection (3.11) and that both new figures are added. Every figure from the
+SNR figure onward then moves back by two. Cross-references use `\ref`, so no
+text changes are needed for the renumbering.
+
+All new text follows the manuscript's conventions: American spelling, no
+semicolons, `\SNR`, `\CRLB` and `\DL` macros, and `Figure~\ref{}` for
+citations.
+
+### 3.3 [ ] Toy 7: equal RMSE, different failure mechanisms (`fig:rmse hides bias var`)
+
+#### 3.3.1 [ ] Toy 7: cite the RMSE figure in the RMSE paragraph
+**Where:** "Errors", paragraph "Root Mean Squared Error", before "For these reasons, $RMSE$ should not be used as the sole evaluation metric." (~l. 1407)
+**Find:**
+```latex
+Furthermore, $RMSE$ alone does not characterize asymmetry, tail behavior, or other distributional structure in non-Gaussian error distributions.
+```
+**Replace with:**
+```latex
+Furthermore, $RMSE$ alone does not characterize asymmetry, tail behavior, or other distributional structure in non-Gaussian error distributions. It also does not distinguish between the sources of error. Because the mean squared error decomposes into the squared bias and the error variance, $MSE = \textnormal{Bias}^2 + \sigma^2$, estimators that fail through different mechanisms can yield nearly identical $RMSE$ values (Figure~\ref{fig:rmse hides bias var}). A systematic offset may be correctable through recalibration, whereas random dispersion can only be reduced, for example, by increasing the \SNR or by signal averaging.
+```
+
+#### 3.3.2 [ ] Toy 7: clean up the caption
+**Where:** `\label{fig:rmse hides bias var}` (~l. 1644). Removes the "Caption ::" prefix. The remedy sentences moved to the text in 3.3.1.
+**Find:**
+```latex
+    \caption{Caption :: Similar total error can arise from different failure mechanisms. The histograms show 1200 repeated estimates of a true concentration of 5 mM (dashed line). In (a) accurate and precise is defined by negligible bias (0.003 mM), small variance (0.030 mM${}^2$) and RMSE of 0.17 mM. 
+    In (b), bias-dominated performance is defined by estimates that are tightly clustered yet systematically offset (bias of 0.74 mM, variance of 0.031 mM${}^2$, and RMSE of 0.76 mM). In (c), variance-dominated, performance estimates are centered on the true concentration but widely spread (bias -0.02 mM, variance 0.60 mM${}^2$, RMSE 0.77 mM). (b) and (c) nearly identical RMSE but fail for different reasons, lead to different conclusions downstream, and therefore require different remedies. A systematic offset may be correctable by calibration. Random spread can only be reduced, for example by raising the SNR or averaging. Reporting RMSE alone hides this difference, so bias and variance (MSE = bias${}^2$ + variance) should be reported separately.}
+```
+**Replace with:**
+```latex
+    \caption{Similar total error can arise from different failure mechanisms. Each histogram shows 1200 repeated estimates of a true concentration of 5~mM (dashed line). (a) Accurate and precise: negligible bias (0.003~mM), small variance (0.030~mM$^2$), and an $RMSE$ of 0.17~mM. (b) Bias-dominated: the estimates are tightly clustered but systematically offset (bias 0.74~mM, variance 0.031~mM$^2$, $RMSE$ 0.76~mM). (c) Variance-dominated: the estimates are centered on the true value but widely dispersed (bias $-0.02$~mM, variance 0.60~mM$^2$, $RMSE$ 0.77~mM). Panels (b) and (c) have nearly identical $RMSE$ but fail for different reasons and require different remedies. Reporting the bias and variance separately, rather than $RMSE$ alone, preserves this distinction.}
+```
+Numbers checked against `toy_outputs/analysis/figure07_metrics.csv`.
+
+### 3.4 [ ] Toy 1: high correlation with poor agreement (`fig:correlation neq agreement`)
+
+#### 3.4.1 [ ] Cite the figure in the Lin's $\rho_C$ subsection
+**Where:** "Lin's Concordance Correlation Coefficient", first paragraph (~l. 1854)
+**Find:**
+```latex
+This is distinct from correlation: two methods can be highly correlated yet systematically disagree due to differences in mean or scale.
+```
+**Replace with:**
+```latex
+This is distinct from correlation: two methods can be highly correlated yet systematically disagree due to differences in mean or scale. Figure~\ref{fig:correlation neq agreement} illustrates this distinction for three estimators with identical random error. A constant offset leaves Pearson's $r$ unchanged, and a proportional bias even increases it slightly, whereas $\rho_C$ decreases in both cases because it penalizes departures from the line of perfect agreement.
+```
+
+#### 3.4.2 [ ] Cite the figure in the Pearson's $r$ subsection (optional)
+**Where:** "Pearson's Correlation Coefficient", end of the second paragraph (~l. 1679)
+**Find:**
+```latex
+In such settings, strong overall correlation does not necessarily imply consistent performance throughout the parameter space, as poor predictions in some regions may be masked by better performance elsewhere.
+```
+**Replace with:**
+```latex
+In such settings, strong overall correlation does not necessarily imply consistent performance throughout the parameter space, as poor predictions in some regions may be masked by better performance elsewhere. More fundamentally, $r$ is invariant to changes in the location and scale of either variable, so a high correlation is compatible with substantial constant or proportional bias (Figure~\ref{fig:correlation neq agreement}).
+```
+
+#### 3.4.3 [ ] Clean up the caption
+**Where:** `\label{fig:correlation neq agreement}` (~l. 2130). The draft has two versions of the caption run together. This keeps the detailed one.
+**Find:**
+```latex
+    \caption{Caption :: High association can coexist with poor agreement. (\subref{fig:correlation - accurate}) shows high association in a data from a model with high accuracy. (\subref{fig:correlation - constant bias}-\subref{fig:correlation - proportional bias}) show that even a high distributional association does not translate to high agreement. 
+    High association can coexist with poor agreement. Simulated predictions are plotted against ground-truth concentrations ($n = 140$) for three estimators that share the same random error. The dashed line is identity ($y = x$) and the solid line is the fitted regression. Accurate: the points lie on the identity line ($r = 0.995$, $RMSE = 0.30$ mM, Lin's $\rho_C = 0.995$). Constant bias: every prediction is shifted by about $+2$ mM. The Pearson correlation is unchanged ($r = 0.995$), but $RMSE$ rises to $2.02$ mM and $\rho_C$ falls to $0.81$. Proportional bias: predictions scale as about $1.34×$ the truth, so the error grows with concentration. Correlation is the highest of the three ($r = 0.997$), yet agreement is the worst ($RMSE = 2.66$ mM, $\rho_C = 0.77$). Pearson $r$ measures how well the points fit any straight line, not agreement with the identity line. A high correlation therefore does not show that an estimator is accurate.}
+```
+**Replace with:**
+```latex
+    \caption{High association can coexist with poor agreement. Simulated predictions are plotted against ground-truth concentrations ($n = 140$) for three estimators that share the same random error. The dashed line is the identity ($y = x$), and the solid line is the fitted regression. (\subref{fig:correlation - accurate}) Accurate: the points lie on the identity line ($r = 0.995$, $RMSE = 0.30$~mM, $\rho_C = 0.995$). (\subref{fig:correlation - constant bias}) Constant bias: every prediction is shifted by approximately $+2$~mM. Pearson's $r$ is unchanged ($r = 0.995$), but $RMSE$ increases to 2.02~mM and $\rho_C$ decreases to 0.81. (\subref{fig:correlation - proportional bias}) Proportional bias: the predictions scale as approximately 1.34 times the ground truth, so the error increases with concentration. The correlation is the highest of the three ($r = 0.997$), yet the agreement is the poorest ($RMSE = 2.66$~mM, $\rho_C = 0.77$). Pearson's $r$ measures how closely the points follow any straight line rather than the identity line. A high correlation therefore does not establish accuracy.}
+```
+Numbers checked against `toy_outputs/analysis/figure01_metrics.csv`.
+
+### 3.5 [ ] Toy 8: correct marginals, wrong joint structure (`fig:marginals ignore covariance`)
+
+#### 3.5.1 [ ] Cite the figure where the multivariate analyses are motivated
+**Where:** "Extension to Multivariate Analyses", first paragraph (~l. 2349)
+**Find:**
+```latex
+The metrics defined above are most informative on a per-metabolite basis. Nevertheless, extending these analyses to the joint metabolite set provides complementary, model-level information that makes it easier to compare multiple methods.
+```
+**Replace with:**
+```latex
+The metrics defined above are most informative on a per-metabolite basis. Nevertheless, extending these analyses to the joint metabolite set provides complementary, model-level information that makes it easier to compare multiple methods. Distributional comparisons performed separately for each metabolite, such as the two-sample tests of Section~\ref{sec:Eval:subsec:DistSim}, evaluate only the marginal distributions and are therefore insensitive to errors in the dependence between metabolites. Figure~\ref{fig:marginals ignore covariance} illustrates a case in which the predicted marginal distributions of two metabolites are identical to the ground truth, but the correlation between them is lost entirely. Applications that rely on relationships between metabolites, such as metabolite ratios or multivariate classification, therefore require analyses of the joint metabolite set.
+```
+The wording says "distributional comparisons" on purpose. In this example the B values are reassigned between samples, so per-metabolite *agreement* metrics for B ($r$, $\rho_C$) would detect the error. Only checks of each marginal distribution miss it. The old caption's "checking each metabolite separately would miss the error entirely" overstated this, and 3.5.2 corrects it.
+
+#### 3.5.2 [ ] Clean up the caption and match the panel letters
+**Where:** `\label{fig:marginals ignore covariance}` (~l. 2672). The subfigures are lettered (a)–(d), but the caption refers to "Top" and "Bottom".
+**Find:**
+```latex
+    \caption{Caption:: Correct marginal distributions can hide an incorrect multivariate structure. Concentrations of two correlated metabolites, A and B, were simulated (n = 600). The predictions keep the exact values of each metabolite, but the B values are randomly reshuffled relative to the A values. Top: the predicted distributions of A and B each match the truth exactly. Bottom left: the ground truth shows a strong positive dependence between A and B (correlation 0.69), summarized by the tilted covariance ellipse. Bottom right: in the predictions the dependence is gone (correlation 0.01) and the ellipse is nearly circular. Checking each metabolite separately would miss the error entirely. Applications that depend on relationships between metabolites need multivariate checks, such as comparing covariance or correlation matrices or using a joint-distribution distance. Ellipses show the 95\% bivariate-normal coverage region implied by the sample covariance}% \hl{(${\Chi^2}_2$ χ²₂ quantile).}}
+```
+**Replace with:**
+```latex
+    \caption{Correct marginal distributions can conceal an incorrect multivariate structure. Concentrations of two correlated metabolites, A and B, were simulated ($n = 600$). The predictions retain the exact values of each metabolite, but the values of B are randomly reassigned relative to those of A. (a, b) The predicted marginal distributions of A and B match the ground truth exactly. (c) The ground truth exhibits a strong positive dependence between A and B ($r = 0.69$), summarized by the tilted covariance ellipse. (d) In the predictions, this dependence is absent ($r = 0.01$), and the ellipse is nearly circular. Comparing the distribution of each metabolite separately would not detect this error. Ellipses show the 95\% bivariate-normal coverage region implied by the sample covariance.}
+```
+Numbers checked against `toy_outputs/analysis/figure08_metrics.csv`.
+
+### 3.6 [ ] Toy 6: matching marginals, wrong pairing (panel (b) of `fig:recalibration`)
+
+#### 3.6.1 [ ] Cite both panels in the point-estimate recalibration paragraph
+**Where:** "Model Recalibration", paragraph "Point-Estimate Recalibration" (~l. 2926)
+**Find:**
+```latex
+While such methods enforce a statistical property on the aggregate distribution, they do so without regard for the correspondence between individual predicted values and their ground truths. That effectively redistributes predictions without improving their local accuracy.
+```
+**Replace with:**
+```latex
+While such methods enforce a statistical property on the aggregate distribution, they do so without regard for the correspondence between individual predicted values and their ground truths. That effectively redistributes predictions without improving their local accuracy. Figure~\ref{fig:recalibration} illustrates this failure mode. Naive recalibration of lactate predictions restores a uniform marginal distribution and a nearly ideal reliability diagram, yet individual estimates remain far from the identity line (Figure~\ref{fig:Rizzo recal}). Figure~\ref{fig:recal neq correct individ preds} shows the limiting case, in which the predictions are a random permutation of the ground-truth values. The two marginal distributions are then identical, and no comparison of marginal distributions can detect a difference, although the correspondence between individual predictions and their ground truths is lost entirely ($r = -0.05$, $RMSE = 3.59$~mM).
+```
+
+#### 3.6.2 [ ] Replace the placeholder subcaptions
+**Where:** inside `\begin{figure*}` with `\label{fig:recalibration}` (~l. 2938–2945)
+**Find:**
+```latex
+        \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo_03.png}
+        \caption{Caption}
+        \label{fig:Rizzo recal}        
+    \end{subfigure}\\
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=0.95\linewidth,keepaspectratio]{images/06_matching_marginals_do_not_imply_samplewise_accuracy.png}
+        \caption{Caption}
+        \label{fig:recal neq correct individ preds}
+```
+**Replace with:**
+```latex
+        \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo_03.png}
+        \caption{Naive recalibration of lactate predictions}
+        \label{fig:Rizzo recal}        
+    \end{subfigure}\\
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=0.95\linewidth,keepaspectratio]{images/06_matching_marginals_do_not_imply_samplewise_accuracy.png}
+        \caption{Identical marginal distributions with incorrect sample-wise pairing}
+        \label{fig:recal neq correct individ preds}
+```
+
+#### 3.6.3 [ ] Replace the main caption so that it covers both panels
+**Where:** `\label{fig:recalibration}` (~l. 2947)
+**Find:**
+```latex
+    \caption{shows an example of pitfalls for naive recalibration for lactate. On the left, the original model results are reported where lactate’s predictions are gaussianly skewed to the mean value (y-axis) in correspondence to a uniformly distributed testing set (x-axis). The analysis of its calibration confirms the findings, reporting low concentrations that tend to be overestimated (system is overconfident for confidence < 0.4) and high concentrations that tend to be underestimated (system underconfident for confidence > 0.6). On the right, naively recalibrating leads to a perfect reliability diagram with the predictions that statistically display as uniformly distributed, in agreement with the statics of the ground truth. Unfortunately though,  estimates of individual values are far off from the 1:1 relationship between estimate vs. ground truth and are instead distributed across the labeled concentration range to yield a correct uniform distribution of predicted values. Figure \subref{fig:Rizzo recal} is reproduced from citation \cite{Rizzo2023}.}
+```
+**Replace with:**
+```latex
+    \caption{Matching marginal distributions do not imply accurate individual predictions. (\subref{fig:Rizzo recal}) Naive recalibration of lactate predictions from a neural network. Before recalibration (left), the predictions regress toward the mean of a uniformly distributed test set, and the reliability diagram indicates miscalibration. After naive recalibration (right), the predicted values are uniformly distributed, in agreement with the ground truth, and the reliability diagram is nearly ideal. However, individual estimates deviate substantially from the identity line because the predictions have been redistributed across the concentration range rather than corrected. Reproduced from Rizzo et al.~\cite{Rizzo2023}. (\subref{fig:recal neq correct individ preds}) Limiting case of the same failure mode ($n = 140$). The predictions are a random permutation of the ground-truth values, so the two histograms (left) are identical, yet the predictions bear no relationship to the ground truth (right, $r = -0.05$, $\rho_C = -0.05$, $RMSE = 3.59$~mM). Agreement with the ground-truth distribution must therefore be evaluated together with sample-wise agreement.}
+```
+Two things to check before applying. (1) **Which Rizzo paper is it?** The recalibration text cites `Rizzo2022` (MICCAI) for naive corrections, but the old caption cites `Rizzo2023` (MRM). Use whichever paper `Rizzo_03.png` comes from. (2) **Direction of the miscalibration.** The old caption called the model *overconfident* below 0.4 and *underconfident* above 0.6. The calibration paragraph (~l. 2913) says the reverse for Asp and Lac. The new caption leaves the direction out. If you want it back, take it from the source paper. Toy numbers checked against `toy_outputs/analysis/figure06_metrics.csv`.
+
+### 3.7 [ ] Toy 5: method comparison (`fig:method comparison`)
+Apply after 3.1 (new image and caption). The text below matches the 3.1.2 caption.
+
+#### 3.7.1 [ ] Cite the figure in the opening paragraph of "Method Comparison Studies"
+**Where:** first paragraph of "Method Comparison Studies" (~l. 4275)
+**Find:**
+```latex
+Method comparisons characterize the \textit{structure} of disagreement on a per-metabolite basis, decomposing it into systematic bias, proportional bias, and residual variability as a function of concentration.
+```
+**Replace with:**
+```latex
+Method comparisons characterize the \textit{structure} of disagreement on a per-metabolite basis, decomposing it into systematic bias, proportional bias, and residual variability as a function of concentration. These components address distinct questions, and evidence for one does not imply evidence for another. Figure~\ref{fig:method comparison} illustrates this with a single paired dataset in which the two methods are strongly associated, yet both constant and proportional bias are present and the limits of agreement exceed the prespecified acceptable limits.
+```
+
+#### 3.7.2 [ ] Cite panel B in "Confidence Intervals and Clinical Acceptability" (optional)
+**Where:** "Confidence Intervals and Clinical Acceptability", third paragraph (~l. 4355)
+**Find:**
+```latex
+Results are reported as the estimated limits of agreement with their confidence bands alongside the pre-specified acceptable limits, enabling a direct assessment of whether the \DL model meets the required standard.
+```
+**Replace with:**
+```latex
+Results are reported as the estimated limits of agreement with their confidence bands alongside the pre-specified acceptable limits, enabling a direct assessment of whether the \DL model meets the required standard (Figure~\ref{fig:method comparison}B).
+```
+
+#### 3.7.3 [ ] Cite panel C at the end of "Theil--Sen Regression" (optional)
+**Where:** last sentence of "Theil--Sen Regression" (~l. 4847)
+**Find:**
+```latex
+The reference values $\beta_0=0$ and $\beta_1=1$, the accompanying Passing--Bablok CUSUM assessment of linearity, and the $95\%$ reporting level follow the convention specified in Section~\ref{sec:Reg:subsec:comparison:subsubsec:passing-bablok}.
+```
+**Replace with:**
+```latex
+The reference values $\beta_0=0$ and $\beta_1=1$, the accompanying Passing--Bablok CUSUM assessment of linearity, and the $95\%$ reporting level follow the convention specified in Section~\ref{sec:Reg:subsec:comparison:subsubsec:passing-bablok}. Figure~\ref{fig:method comparison}C shows an \textit{in silico} example in which the confidence intervals for both the slope and the intercept exclude their reference values, indicating proportional and constant bias, while the CUSUM test does not indicate a departure from linearity.
+```
+
+#### 3.7.4 [ ] Cite panel D in "Equivalence Testing" (optional)
+**Where:** "Equivalence Testing", end of the first paragraph (~l. 4660)
+**Find:**
+```latex
+The three tests, together with their structural and functional null hypotheses and their corresponding regression formulations, are summarized in Table~\ref{tab:Silveira_table}.
+```
+**Replace with:**
+```latex
+The three tests, together with their structural and functional null hypotheses and their corresponding regression formulations, are summarized in Table~\ref{tab:Silveira_table}. Figure~\ref{fig:method comparison}D illustrates the protocol for a candidate method that is strongly associated with the reference but does not satisfy any of the three conditions.
+```
+
+#### 3.8 [ ] Toy 2: clean up the effective-sample-size caption (`fig:neff`)
+**Where:** `\label{fig:neff}` (~l. 963). The figure is already cited ("Effective Sample Size Calculations"). The draft has two caption versions run together.
+**Find:**
+```latex
+    \caption{Caption :: Visualization of independent versus correlated sampling strategies and their effect on the effective sample size. \subref{fig:independent samples} shows the distribution of 100 i.i.d. samples. \subref{fig:correlated samples} shows the distribution of  samples from 10 subjects with 10 repeats each. The correlations in the repeated measurements drops the effective sample size from 100 to 10.5.
+    \newline
+    The same nominal sample size can contain very different amounts of independent information. Both designs give 100 observations. Left: 100 independent subjects, each measured once, give 100 independent units and an effective sample size of 100. Right: 10 subjects each measured 10 times. Repeat measurements of the same subject are much more alike than measurements of different subjects (ICC = 0.94), giving a design effect of 9.5 and an effective sample size of about 10.5. Treating the clustered observations as independent overstates the information in the data. Standard errors come out too small, confidence intervals too narrow and p-values too optimistic. Validation studies should report the number of independent units (subjects or phantoms), not the number of spectra, and should analyze the data in a way that accounts for clustering.}
+```
+**Replace with:**
+```latex
+    \caption{The same nominal sample size can contain substantially different amounts of independent information. Both designs contain 100 observations. (\subref{fig:independent samples}) One hundred independent subjects, each measured once, provide 100 independent units and an effective sample size of 100. (\subref{fig:correlated samples}) Ten subjects, each measured 10 times. Repeated measurements of the same subject are much more similar than measurements of different subjects ($\rho = 0.94$), which yields a design effect of 9.5 and an effective sample size of approximately 10.5. Treating the clustered observations as independent overstates the information in the data and produces standard errors that are too small, confidence intervals that are too narrow, and $p$-values that are too optimistic. Validation studies should therefore report the number of independent units, such as subjects or phantoms, in addition to the number of spectra, and should account for clustering in the analysis.}
+```
+Numbers checked against `toy_outputs/analysis/figure02_metrics.csv`. $\rho$ is the ICC symbol from `eqn:icc`.
+
+### 3.9 [ ] Toy 3 (new): information-standardized characterization (`fig:info standardized`)
+Waiting on the simulation data. The brief is `HANDOVER_validation_figures.md`
+in the MRS-Sim repository. The figure needs four panels:
+(a) $\hat{\sigma}_{\DL,m,j}$ and $\sigma_{\CRLB,m,j}$ against spectral mSNR,
+(b) $R_{m,j}$ against spectral and power mSNR, (c) standardized bias, and
+(d) a heatmap of the median $|e|/\sigma_{\CRLB}$ over SNR × linewidth.
+Panels (a)–(c) need the repeated-noise configurations. Panel (d) can be built
+from single spectra. The text and caption describe only what each display
+makes visible, not results. The results sentence goes where the
+`%` comments mark it once the figure exists.
+
+If the estimator is Osprey rather than a DL model, three changes are needed:
+- Replace `\DL` in the subscripts with a neutral symbol (e.g.
+  $\hat{\sigma}_{m,j}$).
+- Add this sentence to the caption: "The framework is illustrated with a
+  conventional model-fitting estimator (Osprey~\cite{Oeltzschner2020}),
+  and the same analysis applies unchanged to a \DL estimator."
+- Add the `Oeltzschner2020` entry from section 4.
+
+#### 3.9.1 [ ] Insert the figure environment
+**Where:** "Visualization" (information-standardized analysis), after the first paragraph (~l. 3500)
+**Find:**
+```latex
+This approach preserves parameter-dependent changes in bias, precision, and information-standardized performance while maintaining interpretable graphical representations.
+```
+**Replace with:**
+```latex
+This approach preserves parameter-dependent changes in bias, precision, and information-standardized performance while maintaining interpretable graphical representations.
+
+\begin{figure*}
+    \centering
+    \includegraphics[width=0.95\linewidth,keepaspectratio]{images/03_information_standardized_characterization.png}
+    \caption{Information-standardized characterization of \textbf{[metabolite]} over the uniformly sampled synthetic characterization domain. (a) Empirical standard deviation of the estimates, $\hat{\sigma}_{\DL,m,j}$, and the oracle precision reference, $\sigma_{\CRLB,m,j}$, as functions of the metabolite spectral \SNR. Lines show the median and shaded regions the interquartile range across parameter configurations. (b) Variability ratio $R_{m,j}$ as a function of the spectral and power-based \SNR. Values close to one indicate that the empirical variability follows the information available in the spectrum, whereas values well above one indicate excess variability introduced by the estimator. (c) Signed bias standardized by the oracle reference, $\widehat{\textnormal{Bias}}_{m,j}/\sigma_{\CRLB,m,j}$. (d) Median absolute error standardized by the oracle reference as a function of \SNR and linewidth, with the remaining simulation parameters marginalized over their sampled ranges.}
+    % [Add one sentence describing the observed behavior once the data exist, e.g., the SNR range in which R departs from one.]
+    \label{fig:info standardized}
+\end{figure*}
+```
+
+#### 3.9.2 [ ] Cite panels (a)–(c) after the marginal-response paragraph
+**Where:** "Visualization", third paragraph (~l. 3504)
+**Find:**
+```latex
+Displaying the conditional spread is particularly important because a stable marginal mean may otherwise conceal localized regions of poor performance caused by interactions with other simulation parameters.
+```
+**Replace with:**
+```latex
+Displaying the conditional spread is particularly important because a stable marginal mean may otherwise conceal localized regions of poor performance caused by interactions with other simulation parameters. Figure~\ref{fig:info standardized}(a)--(c) illustrates these marginal response curves for a single metabolite as functions of the metabolite spectral \SNR. Displaying $\hat{\sigma}_{\DL,m,j}$ together with $\sigma_{\CRLB,m,j}$ allows a parallel increase in both quantities, which reflects a reduction in the available information, to be distinguished from a disproportionate increase in the empirical variability, which appears as an increase in $R_{m,j}$.
+% [Optional, once the data exist: one sentence on where the observed transition occurs.]
+```
+
+#### 3.9.3 [ ] Cite panel (d) in the response-surface paragraph
+**Where:** "Visualization", paragraph on two-dimensional response surfaces (~l. 3510)
+**Find:**
+```latex
+Particularly informative combinations are expected to include \SNR with metabolite concentration, linewidth, frequency offset, and other factors that plausibly modify spectral identifiability. Both spectral \SNR and power-based \SNR should initially be considered in these analyses.
+```
+**Replace with:**
+```latex
+Particularly informative combinations are expected to include \SNR with metabolite concentration, linewidth, frequency offset, and other factors that plausibly modify spectral identifiability. Both spectral \SNR and power-based \SNR should initially be considered in these analyses. Figure~\ref{fig:info standardized}(d) shows such a response surface for \SNR and linewidth, a combination for which a joint effect is expected because line broadening increases the spectral overlap between neighboring resonances.
+```
+
+### 3.10 [ ] Toy 4 (new): operating envelopes (`fig:operating envelope`)
+Waiting on the simulation data. Two panels:
+- (a) $\hat{p}_{m,b,s}$ and $L_{m,b,s}$ per predicted-concentration bin for
+  four tolerances, with $\gamma$ and the envelopes shaded.
+- (b) for one tolerance: $L_{m,b,s,g}$ per information stratum, the robust
+  minimum, and the concentration-stratified bound for comparison.
+
+The added sentences state only properties that hold by construction:
+- Tighter tolerances give nested, narrower envelopes. This holds because
+  success at a smaller $\tau$ implies success at a larger $\tau$.
+- The robust bound is generally lower, because it uses the least favorable
+  stratum, fewer samples and $\alpha/G$.
+
+#### 3.10.1 [ ] Insert the figure environment
+**Where:** start of "Robust Operating-Envelope Bounds Across Information Conditions" (~l. 3602)
+**Find:**
+```latex
+\label{sec:Reg:subsec:pred_intervals:subsubsec:robust op env}
+```
+**Replace with:**
+```latex
+\label{sec:Reg:subsec:pred_intervals:subsubsec:robust op env}
+\begin{figure*}
+    \centering
+    \includegraphics[width=0.95\linewidth,keepaspectratio]{images/04_operating_envelopes.png}
+    \caption{Concentration-stratified and robust operating envelopes for \textbf{[metabolite]} on an independent synthetic evaluation set. (a) Empirical error-attainment probabilities $\hat{p}_{m,b,s}$ (markers) and one-sided 95\,\% Clopper--Pearson lower confidence bounds $L_{m,b,s}$ (bars) in each predicted-concentration stratum for absolute percent error tolerances of 5, 10, 15, and 20\,\%. The horizontal line marks the required reliability $\gamma = \textbf{[value]}$, and the shaded regions indicate the resulting operating envelopes $\mathcal{O}_{m,s,\gamma}$. (b) Stratum-specific lower bounds $L_{m,b,s,g}$ for the \textbf{[10]}\,\% tolerance in each of the $G = \textbf{[value]}$ oracle information strata (thin lines), the robust bound $L^{\mathrm{rob}}_{m,b,s}$ with $\alpha_g = \alpha/G$ (thick line), and the concentration-stratified bound from (a) (dashed line). Strata with too few evaluation samples are reported as insufficient evidence (hatched). The concentration and information strata were fixed before the evaluation set was analyzed.}
+    % [Add one sentence describing the observed difference between the two envelopes once the data exist.]
+    \label{fig:operating envelope}
+\end{figure*}
+```
+
+#### 3.10.2 [ ] Cite panel (a) after the concentration-stratified envelope
+**Where:** "Predicted-Concentration-Stratified Error Attainment", after the definition of $\mathcal O_{m,s,\gamma}$ (~l. 3591)
+**Find:**
+```latex
+A clinician can therefore use the model output itself to identify the corresponding concentration stratum and interpret both the observed error-attainment probability and its conservative lower confidence bound.
+```
+**Replace with:**
+```latex
+A clinician can therefore use the model output itself to identify the corresponding concentration stratum and interpret both the observed error-attainment probability and its conservative lower confidence bound. Figure~\ref{fig:operating envelope}(a) shows such a reliability profile. Because every prediction that satisfies a tighter tolerance also satisfies a looser one, the envelopes are nested and become narrower as the tolerance decreases. For each tolerance, the envelope is determined by the strata in which the lower confidence bound, rather than the point estimate, reaches $\gamma$.
+```
+
+#### 3.10.3 [ ] Cite panel (b) after the robust envelope
+**Where:** "Robust Operating-Envelope Bounds Across Information Conditions", after the definition of $\mathcal{O}^{\mathrm{rob}}_{m,s,\gamma}$ (~l. 3680)
+**Find:**
+```latex
+Predicted concentrations within this envelope satisfy the required lower reliability bound across all characterized oracle information strata rather than only on average over the synthetic characterization distribution.
+```
+**Replace with:**
+```latex
+Predicted concentrations within this envelope satisfy the required lower reliability bound across all characterized oracle information strata rather than only on average over the synthetic characterization distribution. Figure~\ref{fig:operating envelope}(b) contrasts the two bounds for a single tolerance. The robust envelope is generally narrower than the concentration-stratified envelope because it is determined by the least favorable information stratum, which contains fewer samples and is evaluated at the adjusted level $\alpha/G$. Concentration strata that satisfy the concentration-stratified criterion but not the robust criterion are those in which acceptable average reliability depends on the relative frequency of the more favorable information conditions.
+```
+
+### 3.11 [ ] Move the Rizzo SNR figure to the subsection that cites it (`fig:SNR dependence`)
+This figure is cited in "Dependence of Prediction Quality on SNR" (~l. 3116),
+but its environment sits at the end of the operating-envelope subsection. It
+would therefore be numbered after, and float near, the two new figures. Moving
+it also fixes the stray period after the closing brace of the caption.
+
+#### 3.11.1 [ ] Remove the environment from its current position
+**Where:** end of "Robust Operating-Envelope Bounds Across Information Conditions", before `\subsection{Evaluation of Additional Fitting Parameters}` (~l. 3817)
+**Find:**
+```latex
+\begin{figure*}
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo_04.png}
+    \caption{Metabolite quantification errors $\Delta$ and the RMSE $\sigma$ as a function of the inverse spectral SNR. Lower SNR values yield wider error dispersions. Adapted from Rizzo et al.~\cite{Rizzo2023}}.
+    \label{fig:SNR dependence}
+\end{figure*}
+```
+**Replace with:**
+```latex
+(delete)
+```
+
+#### 3.11.2 [ ] Insert it at the start of the SNR subsection
+**Where:** "Dependence of Prediction Quality on SNR" (~l. 3111)
+**Find:**
+```latex
+\label{sec:Analy&Visual:subsec:SNR dependence}
+```
+**Replace with:**
+```latex
+\label{sec:Analy&Visual:subsec:SNR dependence}
+\begin{figure*}
+    \centering
+    \includegraphics[width=\textwidth,keepaspectratio=True]{images/Rizzo_04.png}
+    \caption{Metabolite quantification errors $\Delta$ and the RMSE $\sigma$ as a function of the inverse spectral SNR. Lower SNR values yield wider error dispersions. Adapted from Rizzo et al.~\cite{Rizzo2023}.}
+    \label{fig:SNR dependence}
+\end{figure*}
+```
 
 ---
 
@@ -1241,7 +1626,16 @@ All *(verify)*.
   volume  = {57}, number = {2}, pages = {307--333}, year = {1989},
   doi     = {10.2307/1912557}
 }
+
+@article{Oeltzschner2020,
+  author  = {Oeltzschner, Georg and Z{\"o}llner, Helge J. and Hui, Steve C. N. and Mikkelsen, Mark and Saleh, Muhammad G. and Tapper, Sofie and Edden, Richard A. E.},
+  title   = {Osprey: Open-source processing, reconstruction \& estimation of magnetic resonance spectroscopy data},
+  journal = {Journal of Neuroscience Methods},
+  volume  = {343}, pages = {108827}, year = {2020},
+  doi     = {10.1016/j.jneumeth.2020.108827}
+}
 ```
+Cited by: `Oeltzschner2020` → 3.9, only if Osprey is the illustrated estimator.
 Cited by: `Durbin1973`, `Stute1998` → 2.4 (draft l. 4261); `Efron1987` → BCa
 sentence (draft l. 1075); `Morris2019` → Monte Carlo SE convention in the
 simulation supplement (`assets/publication/simulations/supplement_simulations.tex`); `Theil1950b`, `Theil1950c` → 1.12.8 (draft l. 4269); `Harvey1976` → 1.25.1; `Vuong1989` → D5, only if the formal test is mentioned.
@@ -1387,7 +1781,7 @@ No number quoted in the draft; the appendix keeps them as commented stubs.
 `Rousseeuw1993` (l. 1243, 3842), `Bland1999` and the Hájek reference
 (l. 2242) are cited; (k) is two-line algebra in 1.8.
 
-#### 5.3.5 [ ] Remove the "supporting material" `\todo` (rows a, c)
+#### 5.3.5 [x] Remove the "supporting material" `\todo` (rows a, c)
 The constants are textbook results cited in the next paragraph
 (`Rousseeuw1993`, `Bland1999`); no appendix needed.
 **Where:** end of the `\todo[inline]{For the parametric estimators, …}`
