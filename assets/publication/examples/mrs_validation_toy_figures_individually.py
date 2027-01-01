@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate data and standalone per-subplot figures for eight validation toy examples.
+"""Generate data and standalone per-subplot figures for nine validation toy examples.
 
 This is a companion to ``mrs_validation_toy_figures.py`` that does NOT render
-the eight composite multi-panel figures (that script already does, and owns
+the nine composite multi-panel figures (that script already does, and owns
 those combined PNGs). Instead, every individual subplot ("panel") of each
 composite figure is rendered as its own self-contained Matplotlib figure --
 with its own axis labels, legend, and title, independent of any sibling
@@ -33,7 +33,7 @@ external results::
         --figures 1 2 6 7 8
 
 After the statistics library has populated the files in
-``toy_outputs/analysis/``, export panels for all eight figures::
+``toy_outputs/analysis/``, export panels for all nine figures::
 
     python mrs_validation_toy_figures_individually.py plot --savedir ./toy_outputs \
         --figures all
@@ -99,6 +99,9 @@ by the ``generate`` command. Empty cells mean "not yet analyzed".
 * figure08_metrics.csv: dataset, corr_metabolite_a_b, covariance_a_b,
   joint_distance, joint_test_p, ellipse_center_a, ellipse_center_b,
   ellipse_width, ellipse_height, ellipse_angle_deg.
+* figure09_metrics.csv, figure09_curves.csv, figure09_diagnostic_points.csv,
+  figure09_diagnostic_bins.csv: scale-model sensitivity analysis (see
+  ``mrs_validation_toy_figures.py``).
 
 Relevant metrics (state them; calculate them elsewhere)
 -------------------------------------------------------
@@ -155,6 +158,13 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mrs_validation_toy_figures import (  # noqa: E402
+    ANALYSIS_TEMPLATES as _COMPOSITE_ANALYSIS_TEMPLATES,
+    FIGURE09_PANEL_TITLES,
+    FIGURE09_SCENARIOS,
+    _draw_figure09_bland_altman,
+    _draw_figure09_diagnostic,
+    _figure09_inputs,
+    generate_figure09,
     _draw_figure05_association,
     _draw_figure05_bland_altman,
     _draw_figure05_fit_for_use,
@@ -187,6 +197,7 @@ DATA_FILENAMES = {
     6: "figure06_matching_marginals_wrong_pairing.csv",
     7: "figure07_bias_variance_equal_rmse.csv",
     8: "figure08_correct_marginals_wrong_joint_structure.csv",
+    9: "figure09_scale_model_sensitivity.csv",
 }
 
 
@@ -247,6 +258,9 @@ ANALYSIS_TEMPLATES: dict[str, list[str]] = {
         "ellipse_angle_deg",
     ],
 }
+ANALYSIS_TEMPLATES.update(
+    {k: v for k, v in _COMPOSITE_ANALYSIS_TEMPLATES.items() if k.startswith("figure09_")}
+)
 
 
 @dataclass(frozen=True)
@@ -675,6 +689,8 @@ def generate_all(savedir: Path, settings: Settings) -> None:
     generate_figure06(rng, data_dir / DATA_FILENAMES[6])
     generate_figure07(rng, data_dir / DATA_FILENAMES[7])
     generate_figure08(rng, data_dir / DATA_FILENAMES[8])
+    # Toy 9 draws last so that figures 1-8 keep their data for a given seed.
+    generate_figure09(rng, data_dir / DATA_FILENAMES[9])
     write_mrs_fit_export_template(data_dir / "figures03_04_fitter_export_template.csv")
     write_analysis_templates(analysis_dir)
     provenance = {
@@ -1119,17 +1135,46 @@ def plot_figure08(data_dir: Path, analysis_dir: Path, panels_dir: Path, settings
     return saved
 
 
-VALID_FIGURES = frozenset(range(1, 9))
+def plot_figure09(data_dir: Path, analysis_dir: Path, panels_dir: Path, settings: Settings) -> list[Path]:
+    # Drawing shared with the composite script (same reasoning as Figure 5).
+    d = _figure09_inputs(data_dir, analysis_dir)
+    slugs = {"SD linear in c": ("a_linear_sd_limits", "b_linear_sd_diagnostic"),
+             "SD log-linear in c": ("c_loglinear_sd_limits", "d_loglinear_sd_diagnostic")}
+
+    def panel(draw, scenario: str, title: str) -> Callable[[plt.Axes], None]:
+        diagnostic = draw is _draw_figure09_diagnostic
+
+        def wrapped(ax: plt.Axes) -> None:
+            draw(ax, d[scenario], title)
+            ax.grid(color=LIGHT_GREY, linewidth=0.7)
+            if diagnostic:
+                ax.legend(frameon=False, fontsize=7.5, loc="lower right")
+            else:
+                ax.legend(frameon=False, fontsize=7.5, loc="upper left", ncol=2)
+        return wrapped
+
+    saved: list[Path] = []
+    for scenario in FIGURE09_SCENARIOS:
+        ba_title, diag_title = FIGURE09_PANEL_TITLES[scenario]
+        ba_slug, diag_slug = slugs[scenario]
+        saved += save_panel(panels_dir, 9, ba_slug, panel(_draw_figure09_bland_altman, scenario, ba_title),
+                            figsize=(5.6, 4.6), dpi=settings.dpi, fixed_size=True)
+        saved += save_panel(panels_dir, 9, diag_slug, panel(_draw_figure09_diagnostic, scenario, diag_title),
+                            figsize=(5.6, 4.6), dpi=settings.dpi, fixed_size=True)
+    return saved
+
+
+VALID_FIGURES = frozenset(range(1, 10))
 
 
 def parse_figure_selection(values: Sequence[str]) -> list[int]:
     if len(values) == 1 and values[0].lower() == "all":
-        return list(range(1, 9))
+        return list(range(1, 10))
     figures: list[int] = []
     for value in values:
         figure = int(value)
         if figure not in VALID_FIGURES:
-            raise ValueError("Figure numbers must be between 1 and 8.")
+            raise ValueError("Figure numbers must be between 1 and 9.")
         figures.append(figure)
     return sorted(set(figures))
 
@@ -1147,6 +1192,7 @@ def plot_selected(savedir: Path, figures: Sequence[int], settings: Settings,
         6: lambda: plot_figure06(data_dir, analysis_dir, panels_dir, settings),
         7: lambda: plot_figure07(data_dir, analysis_dir, panels_dir, settings),
         8: lambda: plot_figure08(data_dir, analysis_dir, panels_dir, settings),
+        9: lambda: plot_figure09(data_dir, analysis_dir, panels_dir, settings),
     }
     made: list[Path] = []
     skipped: list[int] = []
@@ -1170,7 +1216,7 @@ def describe() -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Generate datasets/manifests and export standalone per-subplot panels "
-                     "for eight MRS validation toy figures."
+                     "for nine MRS validation toy figures."
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     generate_parser = subparsers.add_parser("generate", help="Generate toy data and templates.")
@@ -1184,7 +1230,7 @@ def build_parser() -> argparse.ArgumentParser:
     plot_parser.add_argument("--savedir", type=Path, required=True,
                              help="Root containing data/ and analysis/ directories.")
     plot_parser.add_argument("--figures", nargs="+", default=["all"],
-                             help="Figure numbers 1..8 or 'all'.")
+                             help="Figure numbers 1..9 or 'all'.")
     plot_parser.add_argument("--dpi", type=int, default=Settings.dpi)
     plot_parser.add_argument("--metabolite", default=None,
                              help="Figure-4 metabolite slice; default is first available.")

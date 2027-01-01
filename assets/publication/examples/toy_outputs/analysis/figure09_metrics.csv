@@ -1,0 +1,3 @@
+scenario,n,acceptable_lower_mM,acceptable_upper_mM,confidence_level,primary_scale_model,sensitivity_scale_model,primary_within_acceptable,sensitivity_within_acceptable,conclusions_agree,max_abs_loa_difference_mM,max_abs_loa_difference_at_mM,diagnostic_bin_statistic
+SD linear in c,500,-2.75,2.75,0.95,loglinear,linear,False,True,False,0.5338,11.9912,median
+SD log-linear in c,500,-2.75,2.75,0.95,loglinear,linear,True,True,True,0.2822,11.9959,median

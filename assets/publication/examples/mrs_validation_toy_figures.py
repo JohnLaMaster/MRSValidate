@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data and Matplotlib figures for eight validation toy examples.
+"""Generate data and Matplotlib figures for nine validation toy examples.
 
 This is intentionally a DATA-GENERATION AND PLOTTING script, not a statistics
 implementation.  It does not calculate Pearson r, R-squared, Lin's CCC, RMSE,
@@ -21,7 +21,7 @@ Plot figures whose raw-data panels do not require external results::
         --figures 1 2 6 7 8
 
 After the statistics library has populated the files in
-``toy_outputs/analysis/``, plot all eight figures::
+``toy_outputs/analysis/``, plot all nine figures::
 
     python mrs_validation_toy_figures.py plot --savedir ./toy_outputs \
         --figures all
@@ -87,6 +87,14 @@ by the ``generate`` command. Empty cells mean "not yet analyzed".
 * figure08_metrics.csv: dataset, corr_metabolite_a_b, covariance_a_b,
   joint_distance, joint_test_p, ellipse_center_a, ellipse_center_b,
   ellipse_width, ellipse_height, ellipse_angle_deg.
+* figure09_metrics.csv: one row per scenario with the acceptable limits,
+  both scale models, each model's acceptability decision, whether they
+  agree, and the largest difference between the two sets of limits.
+* figure09_curves.csv: per scenario, a reference_mM grid with the bias,
+  both models' limits of agreement and confidence bands, and both fitted
+  scale models as the expected log|r|.
+* figure09_diagnostic_points.csv / figure09_diagnostic_bins.csv: per
+  scenario, the log|r_n| diagnostic points and their binned summaries.
 
 Relevant metrics (state them; calculate them elsewhere)
 -------------------------------------------------------
@@ -116,6 +124,10 @@ Relevant metrics (state them; calculate them elsewhere)
 8. Multivariate structure: per-variable marginal summaries/distances, covariance
    and correlation matrices, plus a justified joint-distribution statistic such
    as energy distance or MMD and, if used, uncertainty for those quantities.
+9. Scale-model sensitivity (supplementary): regression-based limits of
+   agreement with the log-linear scale model (primary) and the linear scale
+   model (pre-specified sensitivity analysis), each judged against the same
+   acceptable limits, plus the log|r_n| versus c_n residual diagnostic.
 
 The plotting functions consume the results above. They never derive them.
 """
@@ -161,6 +173,7 @@ FIGURE_FILENAMES = {
     6: "06_matching_marginals_do_not_imply_samplewise_accuracy.png",
     7: "07_equal_rmse_can_hide_bias_or_variance.png",
     8: "08_correct_marginals_can_hide_wrong_joint_structure.png",
+    9: "09_scale_model_sensitivity_analysis.png",
 }
 
 
@@ -171,6 +184,7 @@ DATA_FILENAMES = {
     6: "figure06_matching_marginals_wrong_pairing.csv",
     7: "figure07_bias_variance_equal_rmse.csv",
     8: "figure08_correct_marginals_wrong_joint_structure.csv",
+    9: "figure09_scale_model_sensitivity.csv",
 }
 
 
@@ -230,7 +244,43 @@ ANALYSIS_TEMPLATES: dict[str, list[str]] = {
         "ellipse_center_b", "ellipse_width", "ellipse_height",
         "ellipse_angle_deg",
     ],
+    "figure09_metrics.csv": [
+        "scenario", "n", "acceptable_lower_mM", "acceptable_upper_mM",
+        "confidence_level", "primary_scale_model", "sensitivity_scale_model",
+        "primary_within_acceptable", "sensitivity_within_acceptable",
+        "conclusions_agree", "max_abs_loa_difference_mM",
+        "max_abs_loa_difference_at_mM", "diagnostic_bin_statistic",
+    ],
+    "figure09_curves.csv": [
+        "scenario", "reference_mM", "bias_mM",
+        "primary_loa_lower_mM", "primary_loa_upper_mM",
+        "primary_loa_lower_ci_low_mM", "primary_loa_lower_ci_high_mM",
+        "primary_loa_upper_ci_low_mM", "primary_loa_upper_ci_high_mM",
+        "sensitivity_loa_lower_mM", "sensitivity_loa_upper_mM",
+        "sensitivity_loa_lower_ci_low_mM", "sensitivity_loa_lower_ci_high_mM",
+        "sensitivity_loa_upper_ci_low_mM", "sensitivity_loa_upper_ci_high_mM",
+        "primary_expected_log_abs_residual", "sensitivity_expected_log_abs_residual",
+    ],
+    "figure09_diagnostic_points.csv": [
+        "scenario", "reference_mM", "log_abs_residual",
+    ],
+    "figure09_diagnostic_bins.csv": [
+        "scenario", "reference_mM", "log_abs_residual",
+    ],
 }
+
+# Toy 9 scenarios: standard deviation of the differences as a function of
+# the reference concentration c (mM), chosen so that, at the acceptable
+# limits set in compute_toy_analysis.py, the two scale models usually lead
+# to different conclusions in the first scenario and to the same one in
+# the second. How often: assets/publication/simulations/
+# sim_ba_scale_sensitivity.py (Appendix supp:sim:ba_scale_sensitivity).
+FIGURE09_SCENARIOS = {
+    "SD linear in c": (0.02, 0.08),        # SD(c) = 0.02 + 0.08 c
+    "SD log-linear in c": (0.08, 0.17),    # SD(c) = 0.08 exp(0.17 c)
+}
+FIGURE09_N = 500
+FIGURE09_CONSTANT_BIAS_MM = 0.2
 
 
 @dataclass(frozen=True)
@@ -591,6 +641,35 @@ def generate_figure08(rng: np.random.Generator, path: Path) -> None:
     )
 
 
+def figure09_true_sd(scenario: str, c: np.ndarray) -> np.ndarray:
+    """Generating SD of the differences (data-generation input, not a statistic)."""
+    a, b = FIGURE09_SCENARIOS[scenario]
+    if scenario == "SD linear in c":
+        return a + b * c
+    return a * np.exp(b * c)
+
+
+def generate_figure09(rng: np.random.Generator, path: Path) -> None:
+    rows = []
+    for scenario in FIGURE09_SCENARIOS:
+        reference = rng.uniform(1.0, 12.0, FIGURE09_N)
+        candidate = reference + FIGURE09_CONSTANT_BIAS_MM + rng.normal(0.0, figure09_true_sd(scenario, reference))
+        tag = "LIN" if scenario == "SD linear in c" else "LOG"
+        for i, (x, y) in enumerate(zip(reference, candidate, strict=True)):
+            rows.append(
+                {
+                    "pair_id": f"F09-{tag}-{i:04d}",
+                    "scenario": scenario,
+                    "reference_mM": f"{x:.8f}",
+                    "candidate_mM": f"{y:.8f}",
+                    # Plot coordinate, not an inferential statistic.
+                    "candidate_minus_reference_mM": f"{y - x:.8f}",
+                }
+            )
+    write_csv(path, rows, ["pair_id", "scenario", "reference_mM", "candidate_mM",
+                           "candidate_minus_reference_mM"])
+
+
 def write_mrs_fit_export_template(path: Path) -> None:
     fields = [
         "job_id", "sample_id", "condition", "cell_id", "replicate",
@@ -622,6 +701,8 @@ def generate_all(savedir: Path, settings: Settings) -> None:
     generate_figure06(rng, data_dir / DATA_FILENAMES[6])
     generate_figure07(rng, data_dir / DATA_FILENAMES[7])
     generate_figure08(rng, data_dir / DATA_FILENAMES[8])
+    # Toy 9 draws last so that figures 1-8 keep their data for a given seed.
+    generate_figure09(rng, data_dir / DATA_FILENAMES[9])
     write_mrs_fit_export_template(data_dir / "figures03_04_fitter_export_template.csv")
     write_analysis_templates(analysis_dir)
     provenance = {
@@ -1087,14 +1168,127 @@ def plot_figure08(data_dir: Path, analysis_dir: Path, output: Path, settings: Se
     save_figure(fig, output, settings.dpi)
 
 
+def _figure09_inputs(data_dir: Path, analysis_dir: Path) -> dict[str, object]:
+    """Read every input of Figure 9, per scenario; values are rendered, never computed."""
+    rows = read_csv(data_dir / DATA_FILENAMES[9])
+    metrics = index_rows(read_csv(analysis_dir / "figure09_metrics.csv"), "scenario")
+    curves = read_csv(analysis_dir / "figure09_curves.csv")
+    points = read_csv(analysis_dir / "figure09_diagnostic_points.csv")
+    bins = read_csv(analysis_dir / "figure09_diagnostic_bins.csv")
+    if not metrics or not curves or not points or not bins:
+        raise ValueError("Figure 9 results are empty; run the stats library first.")
+
+    def column(table: Sequence[Mapping[str, str]], scenario: str, field: str) -> np.ndarray:
+        return np.array([as_float(r[field], field=field, allow_blank=True)
+                         for r in table if r["scenario"] == scenario])
+
+    out: dict[str, object] = {}
+    for scenario in FIGURE09_SCENARIOS:
+        curve_fields = ANALYSIS_TEMPLATES["figure09_curves.csv"][1:]
+        out[scenario] = {
+            "m": metrics[scenario],
+            "reference": column(rows, scenario, "reference_mM"),
+            "difference": column(rows, scenario, "candidate_minus_reference_mM"),
+            "curve": {f: column(curves, scenario, f) for f in curve_fields},
+            "point_c": column(points, scenario, "reference_mM"),
+            "point_y": column(points, scenario, "log_abs_residual"),
+            "bin_c": column(bins, scenario, "reference_mM"),
+            "bin_y": column(bins, scenario, "log_abs_residual"),
+        }
+    return out
+
+
+def _figure09_decision(m: Mapping[str, str]) -> str:
+    def word(field: str) -> str:
+        return "within" if m[field] == "True" else "outside"
+    agree = "agree" if m["conclusions_agree"] == "True" else "differ"
+    return (f"log-linear (primary): {word('primary_within_acceptable')}\n"
+            f"linear (sensitivity): {word('sensitivity_within_acceptable')}\n"
+            f"conclusions {agree}")
+
+
+def _draw_figure09_bland_altman(ax: plt.Axes, d: Mapping[str, object], title: str) -> None:
+    m, cv = d["m"], d["curve"]
+    c = cv["reference_mM"]
+    lower = as_float(m["acceptable_lower_mM"], field="acceptable_lower_mM")
+    upper = as_float(m["acceptable_upper_mM"], field="acceptable_upper_mM")
+    level = round(100 * as_float(m["confidence_level"], field="confidence_level"))
+    ax.scatter(d["reference"], d["difference"], s=12, color=ORANGE, alpha=0.45)
+    for model, color, style, label in (("primary", RED, "--", "log-linear SD (primary)"),
+                                       ("sensitivity", BLUE, "-.", "linear SD (sensitivity)")):
+        for side in ("lower", "upper"):
+            ax.fill_between(c, cv[f"{model}_loa_{side}_ci_low_mM"], cv[f"{model}_loa_{side}_ci_high_mM"],
+                            color=color, alpha=0.13, linewidth=0)
+        ax.plot(c, cv[f"{model}_loa_lower_mM"], color=color, linestyle=style, linewidth=1.5, label=label)
+        ax.plot(c, cv[f"{model}_loa_upper_mM"], color=color, linestyle=style, linewidth=1.5)
+    ax.plot(c, cv["bias_mM"], color=NAVY, linewidth=1.8, label="Bias (median)")
+    ax.axhline(lower, color=TEAL, linewidth=1.4, linestyle=":")
+    ax.axhline(upper, color=TEAL, linewidth=1.4, linestyle=":", label="Acceptable limits")
+    ax.axhline(0, color=DARK_GREY, linewidth=0.8)
+    ax.fill_between([], [], [], color=DARK_GREY, alpha=0.13, linewidth=0, label=f"{level} % confidence bands")
+    ax.set(xlabel="Reference (mM)", ylabel="Candidate − reference (mM)", title=title)
+    # Headroom above the data and the acceptable limits for the legend
+    # (axis geometry only).
+    content = np.concatenate([d["difference"], [lower, upper]] + [
+        cv[f"{model}_loa_{side}_ci_{end}_mM"]
+        for model in ("primary", "sensitivity") for side in ("lower", "upper") for end in ("low", "high")
+    ])
+    low, high = float(np.nanmin(content)), float(np.nanmax(content))
+    span = high - low
+    ax.set_ylim(low - 0.05 * span, high + 0.32 * span)
+    # Decision box just above the lower acceptable limit (axes fraction).
+    y_min, y_max = ax.get_ylim()
+    box_y = (lower - y_min) / (y_max - y_min) + 0.03
+    add_metric_box(ax, _figure09_decision(m), x=0.03, y=box_y, ha="left", va="bottom")
+
+
+def _draw_figure09_diagnostic(ax: plt.Axes, d: Mapping[str, object], title: str) -> None:
+    m, cv = d["m"], d["curve"]
+    stat = "medians" if m["diagnostic_bin_statistic"] == "median" else "means"
+    ax.scatter(d["point_c"], d["point_y"], s=10, color="#98A2B3", alpha=0.45, label=r"$\log|r_n|$")
+    ax.plot(d["bin_c"], d["bin_y"], "o-", color=DARK_GREY, markersize=4.5, linewidth=1.2,
+            label=f"Binned {stat}")
+    ax.plot(cv["reference_mM"], cv["primary_expected_log_abs_residual"], color=RED, linestyle="--",
+            linewidth=1.6, label="log-linear SD (primary)")
+    ax.plot(cv["reference_mM"], cv["sensitivity_expected_log_abs_residual"], color=BLUE, linestyle="-.",
+            linewidth=1.6, label="linear SD (sensitivity)")
+    ax.set(xlabel="Reference (mM)", ylabel=r"$\log|r_n|$", title=title)
+
+
+FIGURE09_PANEL_TITLES = {
+    "SD linear in c": ("A. SD linear in c: limits of agreement", "B. SD linear in c: scale diagnostic"),
+    "SD log-linear in c": ("C. SD log-linear in c: limits of agreement",
+                           "D. SD log-linear in c: scale diagnostic"),
+}
+
+
+def plot_figure09(data_dir: Path, analysis_dir: Path, output: Path, settings: Settings) -> None:
+    d = _figure09_inputs(data_dir, analysis_dir)
+    fig, axes = plt.subplots(2, 2, figsize=(11.0, 8.4))
+    for row, scenario in enumerate(FIGURE09_SCENARIOS):
+        ba_title, diag_title = FIGURE09_PANEL_TITLES[scenario]
+        _draw_figure09_bland_altman(axes[row, 0], d[scenario], ba_title)
+        _draw_figure09_diagnostic(axes[row, 1], d[scenario], diag_title)
+    for ax in axes.flat:
+        ax.grid(color=LIGHT_GREY, linewidth=0.7)
+    for ax in axes[:, 0]:
+        ax.legend(frameon=False, fontsize=7.5, loc="upper left", ncol=2)
+    for ax in axes[:, 1]:
+        ax.legend(frameon=False, fontsize=7.5, loc="lower right")
+    fig.suptitle("A pre-specified scale-model sensitivity analysis and its residual diagnostic",
+                 fontweight="bold")
+    fig.tight_layout()
+    save_figure(fig, output, settings.dpi)
+
+
 def parse_figure_selection(values: Sequence[str]) -> list[int]:
     if len(values) == 1 and values[0].lower() == "all":
-        return list(range(1, 9))
+        return list(range(1, 10))
     figures: list[int] = []
     for value in values:
         figure = int(value)
         if figure not in FIGURE_FILENAMES:
-            raise ValueError("Figure numbers must be between 1 and 8.")
+            raise ValueError("Figure numbers must be between 1 and 9.")
         figures.append(figure)
     return sorted(set(figures))
 
@@ -1123,6 +1317,8 @@ def plot_selected(savedir: Path, figures: Sequence[int], settings: Settings,
             plot_figure07(data_dir, analysis_dir, output, settings)
         elif figure == 8:
             plot_figure08(data_dir, analysis_dir, output, settings)
+        elif figure == 9:
+            plot_figure09(data_dir, analysis_dir, output, settings)
         made.append(output)
     return made
 
@@ -1133,7 +1329,7 @@ def describe() -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Generate datasets/manifests and plot eight MRS validation toy figures."
+        description="Generate datasets/manifests and plot nine MRS validation toy figures."
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     generate_parser = subparsers.add_parser("generate", help="Generate toy data and templates.")
@@ -1145,7 +1341,7 @@ def build_parser() -> argparse.ArgumentParser:
     plot_parser.add_argument("--savedir", type=Path, required=True,
                              help="Root containing data/ and analysis/ directories.")
     plot_parser.add_argument("--figures", nargs="+", default=["all"],
-                             help="Figure numbers 1..8 or 'all'.")
+                             help="Figure numbers 1..9 or 'all'.")
     plot_parser.add_argument("--dpi", type=int, default=Settings.dpi)
     plot_parser.add_argument("--format", choices=["png", "pdf", "svg"], default="png",
                              help="Output image format for the composite figures.")

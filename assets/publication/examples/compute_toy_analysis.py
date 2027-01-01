@@ -7,14 +7,14 @@ and blank ``analysis/*.csv`` templates, and its plotting functions only
 render whichever numbers already exist in those templates. This script is
 the missing "live" piece — it reads the raw data CSVs that script already
 generated and calls into ``mrsvalidate`` to fill in every analysis CSV for
-figures 1, 2, 5, 6, 7, and 8 (figures 3 and 4 need real simulated/fitted
+figures 1, 2, 5, 6, 7, 8, and 9 (figures 3 and 4 need real simulated/fitted
 MRS-Sim spectra that do not exist yet, per the user).
 
 Run order::
 
     python mrs_validation_toy_figures.py generate --savedir toy_outputs
     python compute_toy_analysis.py --savedir toy_outputs
-    python mrs_validation_toy_figures.py plot --savedir toy_outputs --figures 1 2 5 6 7 8
+    python mrs_validation_toy_figures.py plot --savedir toy_outputs --figures 1 2 5 6 7 8 9
 
 Every number below is either a direct mrsvalidate result field, or -- where
 explicitly noted in a comment -- a plain descriptive/geometric quantity
@@ -39,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mrs_validation_toy_figures import (  # noqa: E402
     ANALYSIS_TEMPLATES,
     DATA_FILENAMES,
+    FIGURE09_SCENARIOS,
     as_float,
     ensure_directories,
     read_csv,
@@ -62,6 +63,12 @@ from mrsvalidate.analysis import (  # noqa: E402
 DEMING_REFERENCE_ERROR_VARIANCE = 0.01  # small but nonzero; reference is ~exact in this toy set
 DEMING_TEST_ERROR_VARIANCE = 0.3025  # matches the simulated candidate noise scale, 0.55**2
 ACCEPTABLE_LIMIT_MM = 1.0  # pre-specified limits of acceptability for the limits of agreement, +/- mM
+# Toy 9 (2027-01-01): acceptable limits for the scale-model sensitivity
+# example, fixed from a preliminary design study before any toy dataset was
+# analyzed. How often the two conclusions differ at these limits:
+# assets/publication/simulations/sim_ba_scale_sensitivity.py (Appendix
+# supp:sim:ba_scale_sensitivity).
+FIGURE09_ACCEPTABLE_LIMIT_MM = 2.75
 
 
 def _round(value, ndigits: int = 4):
@@ -460,6 +467,76 @@ def compute_figure08(data_dir: Path, analysis_dir: Path) -> None:
     write_csv(analysis_dir / "figure08_metrics.csv", [_round_row(r) for r in out_rows], ANALYSIS_TEMPLATES["figure08_metrics.csv"])
 
 
+def compute_figure09(data_dir: Path, analysis_dir: Path) -> None:
+    """Scale-model sensitivity analysis for regression-based limits of agreement.
+
+    Per scenario: robust regression-based limits of agreement against the
+    reference with the log-linear scale model (primary) and the linear
+    scale model (pre-specified sensitivity analysis), same bootstrap
+    resamples, each judged on its outer confidence bands against the same
+    acceptable limits; plus the log|r_n| versus c_n diagnostic.
+    """
+    rows = read_csv(data_dir / DATA_FILENAMES[9])
+    metric_rows, curve_rows, point_rows, bin_rows = [], [], [], []
+    limits = (-FIGURE09_ACCEPTABLE_LIMIT_MM, FIGURE09_ACCEPTABLE_LIMIT_MM)
+    for scenario in FIGURE09_SCENARIOS:
+        selected = [r for r in rows if r["scenario"] == scenario]
+        reference = _col(selected, "reference_mM")
+        candidate = _col(selected, "candidate_mM")
+        ids = _ids(selected, "pair_id")
+        res = method_comparison.bland_altman_scale_sensitivity(
+            reference, candidate, ids, acceptable_limits=limits, x_axis="reference", seed=0,
+        )
+        primary, sensitivity, grid = res.primary, res.sensitivity, res.grid
+        metric_rows.append({
+            "scenario": scenario,
+            "n": str(len(selected)),
+            "acceptable_lower_mM": limits[0],
+            "acceptable_upper_mM": limits[1],
+            "confidence_level": primary.confidence_level,
+            "primary_scale_model": primary.scale_model,
+            "sensitivity_scale_model": sensitivity.scale_model,
+            "primary_within_acceptable": res.primary_within_acceptable,
+            "sensitivity_within_acceptable": res.sensitivity_within_acceptable,
+            "conclusions_agree": res.conclusions_agree,
+            "max_abs_loa_difference_mM": res.max_abs_loa_difference,
+            "max_abs_loa_difference_at_mM": res.max_abs_loa_difference_at,
+            "diagnostic_bin_statistic": res.meta.configuration["diagnostic_bin_statistic"],
+        })
+        # The bias model is shared; the limits are bias(c) -/+ 1.96 * SD(c)
+        # from each result's own fitted coefficients, on the library's grid.
+        b0, b1 = primary.conditional_bias_coefficients
+        bias = b0 + b1 * grid
+        sd = {"primary": primary.conditional_sd(grid), "sensitivity": sensitivity.conditional_sd(grid)}
+        bands = {"primary": primary, "sensitivity": sensitivity}
+        for k, c in enumerate(grid):
+            row = {"scenario": scenario, "reference_mM": c, "bias_mM": bias[k]}
+            for model in ("primary", "sensitivity"):
+                r = bands[model]
+                row[f"{model}_loa_lower_mM"] = bias[k] - 1.96 * sd[model][k]
+                row[f"{model}_loa_upper_mM"] = bias[k] + 1.96 * sd[model][k]
+                row[f"{model}_loa_lower_ci_low_mM"] = r.conditional_loa_low_band[0][k]
+                row[f"{model}_loa_lower_ci_high_mM"] = r.conditional_loa_low_band[1][k]
+                row[f"{model}_loa_upper_ci_low_mM"] = r.conditional_loa_high_band[0][k]
+                row[f"{model}_loa_upper_ci_high_mM"] = r.conditional_loa_high_band[1][k]
+            fit_p, fit_s = res.diagnostic_primary_fit[k], res.diagnostic_sensitivity_fit[k]
+            row["primary_expected_log_abs_residual"] = fit_p
+            row["sensitivity_expected_log_abs_residual"] = fit_s if np.isfinite(fit_s) else ""
+            curve_rows.append(row)
+        point_rows += [
+            {"scenario": scenario, "reference_mM": c, "log_abs_residual": y}
+            for c, y in zip(res.diagnostic_x, res.diagnostic_log_abs_residuals, strict=True)
+        ]
+        bin_rows += [
+            {"scenario": scenario, "reference_mM": c, "log_abs_residual": y}
+            for c, y in zip(res.diagnostic_bin_x, res.diagnostic_bin_y, strict=True)
+        ]
+    for name, table in (("figure09_metrics.csv", metric_rows), ("figure09_curves.csv", curve_rows),
+                        ("figure09_diagnostic_points.csv", point_rows),
+                        ("figure09_diagnostic_bins.csv", bin_rows)):
+        write_csv(analysis_dir / name, [_round_row(r) for r in table], ANALYSIS_TEMPLATES[name])
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--savedir", type=Path, required=True)
@@ -472,7 +549,8 @@ def main(argv: list[str] | None = None) -> int:
     compute_figure06(data_dir, analysis_dir)
     compute_figure07(data_dir, analysis_dir)
     compute_figure08(data_dir, analysis_dir)
-    print(f"Populated analysis CSVs (figures 1,2,5,6,7,8) under: {analysis_dir}")
+    compute_figure09(data_dir, analysis_dir)
+    print(f"Populated analysis CSVs (figures 1,2,5,6,7,8,9) under: {analysis_dir}")
     return 0
 
 
