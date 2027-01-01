@@ -1,4 +1,4 @@
-"""Bland-Altman plot.
+"""Bland-Altman plots and the scale-model diagnostic.
 
 Renders a difference-vs-axis scatter with bias and limits-of-agreement
 (or conditional location/scale lines) from a precomputed
@@ -23,9 +23,12 @@ if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
 
-    from ..analysis.method_comparison import BlandAltmanResult
+    from ..analysis.method_comparison import (
+        BlandAltmanResult,
+        BlandAltmanScaleSensitivityResult,
+    )
 
-__all__ = ["plot_bland_altman"]
+__all__ = ["plot_ba_scale_diagnostic", "plot_ba_scale_sensitivity", "plot_bland_altman"]
 
 
 def plot_bland_altman(result: BlandAltmanResult, *, ax: Axes | None = None) -> tuple[Figure, Axes]:
@@ -106,6 +109,132 @@ def plot_bland_altman(result: BlandAltmanResult, *, ax: Axes | None = None) -> t
         ax.axhline(result.loa_high, color="r", linestyle="--", linewidth=1)
 
     ax.set_xlabel(f"x-axis ({result.x_axis})")
+    ax.set_ylabel("candidate - reference")
+    ax.legend(loc="best", fontsize=8)
+    return fig, ax
+
+
+def plot_ba_scale_diagnostic(
+    result: BlandAltmanScaleSensitivityResult, *, ax: Axes | None = None
+) -> tuple[Figure, Axes]:
+    r"""Plot the :math:`\log|r_n|` versus :math:`c_n` scale-model diagnostic.
+
+    Draws the log absolute bias-model residuals against concentration,
+    their binned summaries, and both fitted scale models (log-linear
+    primary, linear sensitivity) as the expected :math:`\log|r|`. Under a
+    correct log-linear model the binned summaries follow the straight
+    line; a standard deviation linear in :math:`c` shows as a concave
+    trend that the linear-model curve follows. Judge the shape from the
+    binned summaries: :math:`\log|Z|` has a long lower tail, so the raw
+    points spread far below the curves even when the model is correct.
+
+    Parameters
+    ----------
+    result : BlandAltmanScaleSensitivityResult
+        From :func:`mrsvalidate.analysis.method_comparison.bland_altman_scale_sensitivity`.
+        Every plotted quantity is read from it.
+    ax : matplotlib.axes.Axes or None, optional
+        Axes to draw on; a new figure and axes if ``None``.
+
+    Returns
+    -------
+    fig : matplotlib.figure.Figure
+    ax : matplotlib.axes.Axes
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import numpy as np
+    >>> from mrsvalidate.analysis.method_comparison import bland_altman_scale_sensitivity
+    >>> from mrsvalidate.viz import plot_ba_scale_diagnostic
+    >>> rng = np.random.default_rng(0)
+    >>> ref = rng.uniform(1.0, 12.0, size=100)
+    >>> cand = ref + rng.normal(0.0, 0.1 + 0.05 * ref)
+    >>> ids = np.array([f"s{i}" for i in range(100)])
+    >>> res = bland_altman_scale_sensitivity(ref, cand, ids, ci_method="none")
+    >>> fig, ax = plot_ba_scale_diagnostic(res)
+    >>> type(fig).__name__
+    'Figure'
+    """
+
+    import matplotlib.pyplot as plt
+
+    if ax is None:
+        fig, ax = plt.subplots()
+    else:
+        fig = ax.figure
+
+    bin_label = "binned median" if result.primary.scale_method == "robust_sd" else "binned mean"
+    ax.scatter(result.diagnostic_x, result.diagnostic_log_abs_residuals, s=10, alpha=0.35, color="0.5",
+               label=r"$\log|r_n|$")
+    ax.plot(result.diagnostic_bin_x, result.diagnostic_bin_y, "ko-", markersize=4, linewidth=1, label=bin_label)
+    ax.plot(result.grid, result.diagnostic_primary_fit, "r-", linewidth=1.5, label="log-linear SD (primary)")
+    ax.plot(result.grid, result.diagnostic_sensitivity_fit, "b--", linewidth=1.5, label="linear SD (sensitivity)")
+    ax.set_xlabel(f"c ({result.primary.x_axis})")
+    ax.set_ylabel(r"$\log|r_n|$")
+    ax.legend(loc="best", fontsize=8)
+    return fig, ax
+
+
+def plot_ba_scale_sensitivity(
+    result: BlandAltmanScaleSensitivityResult, *, ax: Axes | None = None
+) -> tuple[Figure, Axes]:
+    """Plot a Bland-Altman scatter with the limits of both scale models.
+
+    Draws the differences, the shared bias line, the log-linear (primary)
+    limits of agreement, the linear (sensitivity) limits, and, if given,
+    the pre-specified acceptable limits.
+
+    Parameters
+    ----------
+    result : BlandAltmanScaleSensitivityResult
+        From :func:`mrsvalidate.analysis.method_comparison.bland_altman_scale_sensitivity`.
+    ax : matplotlib.axes.Axes or None, optional
+        Axes to draw on; a new figure and axes if ``None``.
+
+    Returns
+    -------
+    fig : matplotlib.figure.Figure
+    ax : matplotlib.axes.Axes
+
+    Examples
+    --------
+    >>> import matplotlib
+    >>> matplotlib.use("Agg")
+    >>> import numpy as np
+    >>> from mrsvalidate.analysis.method_comparison import bland_altman_scale_sensitivity
+    >>> from mrsvalidate.viz import plot_ba_scale_sensitivity
+    >>> rng = np.random.default_rng(0)
+    >>> ref = rng.uniform(1.0, 12.0, size=100)
+    >>> cand = ref + rng.normal(0.0, 0.1 + 0.05 * ref)
+    >>> ids = np.array([f"s{i}" for i in range(100)])
+    >>> res = bland_altman_scale_sensitivity(ref, cand, ids, ci_method="none", acceptable_limits=(-2, 2))
+    >>> fig, ax = plot_ba_scale_sensitivity(res)
+    >>> type(fig).__name__
+    'Figure'
+    """
+
+    import matplotlib.pyplot as plt
+
+    if ax is None:
+        fig, ax = plt.subplots()
+    else:
+        fig = ax.figure
+
+    primary, sensitivity, grid = result.primary, result.sensitivity, result.grid
+    ax.scatter(primary.x_values, primary.differences, s=12, alpha=0.6)
+    b0, b1 = primary.conditional_bias_coefficients
+    bias = b0 + b1 * grid
+    ax.plot(grid, bias, "k-", linewidth=1.5, label="bias(c)")
+    for res, style, label in ((primary, "r-", "log-linear LoA (primary)"), (sensitivity, "b--", "linear LoA (sensitivity)")):
+        sd = res.conditional_sd(grid)
+        ax.plot(grid, bias + 1.96 * sd, style, linewidth=1.2, label=label)
+        ax.plot(grid, bias - 1.96 * sd, style, linewidth=1.2)
+    if result.acceptable_limits is not None:
+        ax.axhline(result.acceptable_limits[0], color="0.3", linestyle=":", linewidth=1, label="acceptable limits")
+        ax.axhline(result.acceptable_limits[1], color="0.3", linestyle=":", linewidth=1)
+    ax.set_xlabel(f"x-axis ({primary.x_axis})")
     ax.set_ylabel("candidate - reference")
     ax.legend(loc="best", fontsize=8)
     return fig, ax

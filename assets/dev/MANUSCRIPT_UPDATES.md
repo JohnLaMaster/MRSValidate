@@ -608,7 +608,8 @@ If D4 is decided as "CR2 always", the CR1 sentence of 2.7 changes too (see D4).
 Decided 2026-12-11: model the standard deviation of the differences as
 log-linear in $c$, in both the parametric and the robust branch (option 2).
 Library work is in 1.25.8; the choice between a fixed log-linear model and
-an adaptive one is D5.
+an adaptive one is D5 (decided 2027-01-01: fixed log-linear plus a
+pre-specified linear-scale sensitivity analysis; text in 1.25.9).
 
 **Correction to the earlier motivation.** The 90 % coverage quoted for the
 linear Theil–Sen scale model came mostly from a library defect, not from the
@@ -686,7 +687,7 @@ No edit needed: `eqn:median absolute deviation` (the constant-variance robust
 limits) keeps 1.4826 × MAD. Listed so it is not changed by mistake.
 
 #### 1.25.8 [x] Library (`method_comparison.bland_altman`, `conditional=True`)
-*Done 2026-12-11:* (a), (b), (c), (d), (f); (e) only if D5 → adaptive.
+*Done 2026-12-11:* (a), (b), (c), (d), (f). *2027-01-01:* (g); (e) dropped (D5).
 `scale_model="loglinear"` is the default; `"linear"` keeps the old model.
 New `BlandAltmanResult.scale_model` and `.conditional_sd(c)`;
 `viz.plot_bland_altman` uses it. 331 tests and the doctests pass.
@@ -708,10 +709,44 @@ log-linear model), `LIBRARY_IMPLEMENTATION_SPEC.md`, CHANGELOG.
 $\sigma(c)$); a coverage test: log-linear truth → pointwise coverage of the
 95 % limits within Monte Carlo error at the ends of the range; linear truth
 with the linear model and the fixed intercept → likewise.
-(e) If D5 is decided as adaptive: the selection step inside `_ba_core`, so
-that the bootstrap repeats it in every resample.
+(e) ~~If D5 is decided as adaptive: the selection step inside `_ba_core`, so
+that the bootstrap repeats it in every resample.~~ Not needed (D5 → fixed
+log-linear with a sensitivity analysis).
 (f) Regenerate the toy outputs (`compute_toy_analysis.py`, then the figure
 scripts) → 1.25.6.
+(g) *Done 2027-01-01 (D5):* `method_comparison.bland_altman_scale_sensitivity`
+runs `bland_altman` with `scale_model="loglinear"` (primary) and `"linear"`
+(sensitivity) on the same data, settings and seed. It returns both results,
+the difference between the two sets of limits on the concentration grid and
+its maximum, the diagnostic data ($c_n$, $\log\lvert r_n\rvert$, equal-count
+binned medians, or means for `scale="sd"`, and both fitted models as the
+expected $\log\lvert r\rvert$), and, with `acceptable_limits=(low, high)`,
+whether each model's limits lie inside them over the data range (outer
+bootstrap bands, else point limits) and whether the two conclusions agree.
+Plots: `viz.plot_ba_scale_diagnostic`, `viz.plot_ba_scale_sensitivity`.
+Tests cover shared bias, agreement with direct calls, the diagnostic
+tracking the true shape (log-linear and linear truth, n = 4000), the
+acceptability check and argument validation.
+
+#### 1.25.9 [ ] Pre-specified sensitivity analysis for the scale model (D5)
+**Where:** first paragraph of "Regression-Based Limits of Agreement", the
+sentence from 1.25.3 (~l. 4336 of the 12/22 flattened draft). Apply after
+1.25.3. If 1.25.3 has not been applied yet, use the old sentence ("A linear
+model in $c$ is used as the default, with residual diagnostics used to
+assess adequacy.") as the Find text instead.
+**Find:**
+```latex
+By default, the bias is modeled as linear in $c$ and the standard deviation as log-linear in $c$, and adequacy is assessed from residual diagnostics, in particular a plot of $\log\lvert r_n\rvert$ against $c_n$.
+```
+**Replace with:**
+```latex
+By default, the bias is modeled as linear in $c$ and the standard deviation as log-linear in $c$. Because the shape of $\sigma_d(c)$ is difficult to identify from data at typical sample sizes, and choosing it after inspecting the data would invalidate the nominal coverage of the confidence bands, the functional form is specified in advance: the log-linear limits are the primary result, and limits computed with a standard deviation linear in $c$~\cite{Bland1999} are reported as a pre-specified sensitivity analysis. Where both sets of limits lead to the same conclusion relative to the acceptable limits, the choice of scale model does not affect the conclusion. Where they differ, a plot of $\log\lvert r_n\rvert$ against $c_n$ indicates which model is supported at a given concentration: under the log-linear model, $\log\lvert r_n\rvert$ scatters about a straight line, whereas a standard deviation linear in $c$ produces a concave trend. Because $\log\lvert Z\rvert$ has a long lower tail, the shape is judged from binned medians of $\log\lvert r_n\rvert$ rather than from the individual points.
+```
+The first sentence keeps 1.25.3's default; "adequacy is assessed from
+residual diagnostics" is now covered by the last three sentences. The rest
+of the paragraph ("Confidence bands on both functions are reported, …")
+is unchanged. `Bland1999` is already cited in the draft (~l. 4353); its
+entry is listed in section 4.
 
 ## 2. New text needed (library behavior the manuscript does not yet describe)
 
@@ -1980,7 +2015,12 @@ estimator (CR2) … is used" with "The bias-reduced estimator (CR2) … is
 used", delete the CR1 sentence, and change the library default in
 `mixed_effects.py`.
 
-**D5. [ ] Scale model of the regression-based limits of agreement: fixed log-linear or adaptive.**
+**D5. [x] Scale model of the regression-based limits of agreement: fixed log-linear or adaptive.**
+*Decided and implemented 2027-01-01: (a) fixed log-linear as the primary
+analysis, plus the linear scale model as a pre-specified sensitivity
+analysis, with the $\log\lvert r_n\rvert$ diagnostic used to interpret any
+disagreement. Manuscript text: 1.25.9. Library: 1.25.8 (g).*
+
 Context: 1.25. Exploratory simulation 2026-12-11 (robust branch, Theil–Sen
 with the median-of-residuals intercept, $c \sim \mathcal U(1, 12)$, normal
 differences, 300 datasets per cell; pointwise coverage of nominal 95 %
@@ -2001,17 +2041,38 @@ have the smallest spread of tertile medians. Each fixed model is calibrated
 when it matches the truth and off by 3–5 points at the ends when it does
 not; adaptive selection lands in between and never matches the correct
 fixed model, because with $n \le 300$ over this range the two shapes are
-hard to tell apart. Options: (a) fixed log-linear (as now on Overleaf;
-simplest; exact for log-linear SD; positive SD); (b) adaptive (closer to
-nominal on average; selection must be inside the bootstrap; harder to
-describe); (c) fixed linear with the corrected intercept (matches Bland &
-Altman 1999; can go negative at extrapolation). Formal tests exist for the
-parametric branch (both are normal models with two scale parameters, so
-compare their maximised likelihoods; Vuong's test gives a $p$-value for
-non-nested models~\cite{Vuong1989}); there is no standard rank-based test
-for the robust branch. Recommendation: (a), plus the $\log\lvert r_n\rvert$
-diagnostic plot (1.25.3). If a coverage claim is quoted, add a script and
-appendix subsection (section 5, kind B).
+hard to tell apart.
+
+Options considered: (a) fixed log-linear (simplest; exact for log-linear
+SD; positive SD); (b) adaptive (selection must be inside the bootstrap;
+harder to describe; in the simulation still not nominal at the ends);
+(c) fixed linear with the corrected intercept (matches Bland & Altman 1999;
+can go negative when extrapolated). Formal tests exist for the parametric
+branch (Vuong's test for non-nested models~\cite{Vuong1989}), but there is
+no standard rank-based test for the robust branch.
+
+**Why (a) alone was not enough.** The diagnostic plot can show that the
+log-linear model fits poorly, but (a) as first written gave no action to
+take. Switching to the linear model after inspecting the plot is the same
+data-driven selection as (b), done by eye, and the bootstrap bands would
+not account for it. The decision therefore pre-specifies both models:
+
+1. **Primary:** log-linear limits with bootstrap bands (reported as the
+   result).
+2. **Sensitivity:** linear-scale limits on the same data, settings and
+   bootstrap resamples (always reported, never switched to).
+3. **Interpretation:** if both lead to the same conclusion relative to
+   the acceptable limits, the scale model is immaterial. If they differ,
+   the diagnostic ($\log\lvert r_n\rvert$ against $c_n$, with binned
+   medians) shows which model is supported at which concentrations, and
+   the acceptability conclusion is reported with that caveat. A straight
+   binned trend supports log-linear; a concave trend supports linear.
+
+Library: `bland_altman_scale_sensitivity` (runs both, returns the limit
+differences, the diagnostic data and the acceptability check) with
+`viz.plot_ba_scale_diagnostic` and `viz.plot_ba_scale_sensitivity`; see
+1.25.8 (g). `Vuong1989` is not needed unless the formal test is mentioned.
+No coverage claim is quoted, so no new simulation script is required.
 
 **D6. [x] Kolmogorov–Smirnov test in `normality_test_suite`.** Context: 2.11.
 *Decided and implemented 2027-01-01: option (b). Lilliefors is the default

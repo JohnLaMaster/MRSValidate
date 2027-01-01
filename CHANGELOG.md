@@ -207,6 +207,19 @@ corresponding manuscript edits are tracked in
   with large between-metabolite spread and unequal precision, rejection
   at nominal 5 % is 4.0-5.0 % (300 datasets per scenario).
 
+### Added (Bland-Altman scale-model sensitivity analysis)
+
+- `method_comparison.bland_altman_scale_sensitivity`: regression-based
+  limits of agreement with the log-linear scale model as the pre-specified
+  primary analysis and the linear scale model as a pre-specified
+  sensitivity analysis (same data, settings and bootstrap seed). Returns
+  both `BlandAltmanResult`s, the difference between the two sets of limits
+  on the concentration grid, the data for the `log|r_n|` versus `c_n`
+  residual diagnostic (points, equal-count binned medians or means, and
+  both fitted models), and, with `acceptable_limits`, whether each
+  analysis's limits lie inside them and whether the conclusions agree.
+- `viz.plot_ba_scale_diagnostic` and `viz.plot_ba_scale_sensitivity`.
+
 ### Changed (normality tests)
 
 - `normality_test_suite` no longer runs the classical Kolmogorov-Smirnov

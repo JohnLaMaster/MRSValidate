@@ -34,6 +34,7 @@ from ..results import AnalysisResult, ResultStatus, build_meta
 
 __all__ = [
     "BlandAltmanResult",
+    "BlandAltmanScaleSensitivityResult",
     "DemingResult",
     "EquivalenceTest1Result",
     "EquivalenceTest2Result",
@@ -41,6 +42,7 @@ __all__ = [
     "PassingBablokResult",
     "TheilSenResult",
     "bland_altman",
+    "bland_altman_scale_sensitivity",
     "deming",
     "equivalence_test_1",
     "equivalence_test_2",
@@ -767,6 +769,315 @@ def bland_altman(
         conditional_loa_low_band=loa_low_band,
         conditional_loa_high_band=loa_high_band,
         scale_model=scale_model,
+    )
+
+
+@dataclass(frozen=True)
+class BlandAltmanScaleSensitivityResult(AnalysisResult):
+    r"""Result of :func:`bland_altman_scale_sensitivity`.
+
+    Attributes
+    ----------
+    meta : AnalysisMeta
+        Provenance record. Its warnings combine those of both analyses.
+    primary : BlandAltmanResult
+        Regression-based analysis with the log-linear scale model (the
+        pre-specified primary analysis).
+    sensitivity : BlandAltmanResult
+        The same analysis with the linear scale model. Same data, same
+        settings, same bootstrap resamples (common seed); only
+        ``scale_model`` differs.
+    grid : ndarray of float
+        Concentration grid spanning the data on which the two sets of
+        limits are compared (``primary.ci_grid`` when available).
+    loa_low_difference, loa_high_difference : ndarray of float
+        ``sensitivity - primary`` for the lower and upper limit on `grid`.
+        The bias model is identical in both analyses, so these are
+        ``-/+ 1.96 * (SD_linear(c) - SD_loglinear(c))``.
+    max_abs_loa_difference : float
+        Largest absolute difference between the two analyses' limits over
+        `grid` (either limit).
+    max_abs_loa_difference_at : float
+        Grid value of `c` at which `max_abs_loa_difference` occurs.
+    diagnostic_x : ndarray of float
+        `c_n` for the samples with a nonzero bias-model residual.
+    diagnostic_log_abs_residuals : ndarray of float
+        :math:`\log|r_n|` for those samples, with
+        :math:`r_n = d_n - \hat\beta(c_n)`.
+    diagnostic_bin_x, diagnostic_bin_y : ndarray of float
+        Equal-count bins of the diagnostic points: median `c` per bin and
+        the bin's median (``scale="robust_sd"``) or mean (``"sd"``) of
+        :math:`\log|r_n|`. Under a correct scale model these track the
+        fitted curves; a systematic departure indicates a misspecified
+        shape.
+    diagnostic_primary_fit, diagnostic_sensitivity_fit : ndarray of float
+        The two fitted scale models on `grid`, expressed as the expected
+        :math:`\log|r|` under conditional normality:
+        :math:`\log\hat\sigma_d(c) + \log 0.6745` (robust; the median of
+        :math:`\log|Z|`) or :math:`\log\hat\sigma_d(c) - (\gamma_E + \log
+        2)/2` (parametric; the mean of :math:`\log|Z|`). NaN where the
+        linear model gives :math:`\hat\sigma_d(c) \le 0`.
+    acceptable_limits : tuple of (float, float) or None
+        The pre-specified acceptable limits, if supplied.
+    primary_within_acceptable, sensitivity_within_acceptable : bool or None
+        Whether each analysis's limits lie inside `acceptable_limits` over
+        the whole `grid`, judged on the outer confidence bands when they
+        exist and on the point limits otherwise. None without
+        `acceptable_limits` or when undefined.
+    conclusions_agree : bool or None
+        Whether the two acceptability conclusions agree. None without
+        `acceptable_limits`.
+    """
+
+    primary: BlandAltmanResult
+    sensitivity: BlandAltmanResult
+    grid: NDArray[np.float64]
+    loa_low_difference: NDArray[np.float64]
+    loa_high_difference: NDArray[np.float64]
+    max_abs_loa_difference: float
+    max_abs_loa_difference_at: float
+    diagnostic_x: NDArray[np.float64]
+    diagnostic_log_abs_residuals: NDArray[np.float64]
+    diagnostic_bin_x: NDArray[np.float64]
+    diagnostic_bin_y: NDArray[np.float64]
+    diagnostic_primary_fit: NDArray[np.float64]
+    diagnostic_sensitivity_fit: NDArray[np.float64]
+    acceptable_limits: tuple[float, float] | None = None
+    primary_within_acceptable: bool | None = None
+    sensitivity_within_acceptable: bool | None = None
+    conclusions_agree: bool | None = None
+
+
+def _limits_on_grid(result: BlandAltmanResult, grid: NDArray[np.float64]):
+    b0, b1 = result.conditional_bias_coefficients
+    bias = b0 + b1 * grid
+    sd = result.conditional_sd(grid)
+    return bias - _Z95 * sd, bias + _Z95 * sd
+
+
+def _within_acceptable(
+    result: BlandAltmanResult, grid: NDArray[np.float64], limits: tuple[float, float]
+) -> bool | None:
+    if result.conditional_loa_low_band is not None and result.conditional_loa_high_band is not None:
+        low = result.conditional_loa_low_band[0]
+        high = result.conditional_loa_high_band[1]
+    else:
+        low, high = _limits_on_grid(result, grid)
+    if not (np.all(np.isfinite(low)) and np.all(np.isfinite(high))):
+        return None
+    return bool(np.all(low >= limits[0]) and np.all(high <= limits[1]))
+
+
+def bland_altman_scale_sensitivity(
+    reference: NDArray[np.float64],
+    candidate: NDArray[np.float64],
+    sample_ids: NDArray[np.str_],
+    *,
+    acceptable_limits: tuple[float, float] | None = None,
+    n_diagnostic_bins: int = 10,
+    **bland_altman_kwargs,
+) -> BlandAltmanScaleSensitivityResult:
+    r"""Regression-based limits of agreement with a scale-model sensitivity analysis.
+
+    Runs :func:`bland_altman` twice with ``conditional=True``: the
+    log-linear scale model as the pre-specified primary analysis and the
+    linear scale model as a pre-specified sensitivity analysis. Both are
+    always reported, so no model is selected after looking at the data.
+    Also returns the data for the :math:`\log|r_n|` versus :math:`c_n`
+    residual diagnostic, which shows which scale model the data support
+    at a given concentration (see
+    :func:`mrsvalidate.viz.plot_ba_scale_diagnostic`).
+
+    Parameters
+    ----------
+    reference, candidate, sample_ids : ndarray
+        As for :func:`bland_altman`.
+    acceptable_limits : tuple of (float, float) or None, optional
+        Pre-specified acceptable limits ``(low, high)`` for the
+        differences. If given, each analysis is checked for whether its
+        limits lie inside them over the data range (on the outer
+        confidence bands when ``ci_method="bootstrap"``, otherwise on the
+        point limits), and whether the two conclusions agree.
+    n_diagnostic_bins : int, default 10
+        Maximum number of equal-count bins for the diagnostic summary;
+        reduced so that every bin holds at least 5 points.
+    **bland_altman_kwargs
+        Passed to both :func:`bland_altman` calls (e.g. ``location``,
+        ``scale``, ``x_axis``, ``ci_method``, ``n_bootstrap``, ``seed``).
+        ``conditional`` and ``scale_model`` are set here and may not be
+        given. With a fixed ``seed``, both analyses use the same
+        bootstrap resamples.
+
+    Returns
+    -------
+    BlandAltmanScaleSensitivityResult
+        Both analyses, the difference between their limits, the
+        diagnostic data, and (if requested) the acceptability check.
+
+    Raises
+    ------
+    ValueError
+        If ``conditional`` or ``scale_model`` is passed, if
+        ``n_diagnostic_bins < 1``, or if `acceptable_limits` is not an
+        increasing pair; otherwise as for :func:`bland_altman`.
+
+    Notes
+    -----
+    Both analyses share the bias model, so they differ only in
+    :math:`\hat\sigma_d(c)`. When the two sets of limits are close over
+    the data range, the choice of scale model does not affect the
+    conclusion. When they differ materially (in particular when
+    `conclusions_agree` is False), the diagnostic indicates which model
+    is supported at a given concentration: under the log-linear model
+    the binned :math:`\log|r_n|` summaries scatter around a straight
+    line, whereas a standard deviation linear in :math:`c` appears as a
+    concave curve. :math:`\log|Z|` has a long lower tail, so judge the
+    shape from the binned summaries rather than from the raw points.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from mrsvalidate.analysis.method_comparison import bland_altman_scale_sensitivity
+    >>> rng = np.random.default_rng(1)
+    >>> reference = rng.uniform(1.0, 12.0, size=200)
+    >>> candidate = reference + rng.normal(0.0, 0.1 + 0.05 * reference)
+    >>> ids = np.array([f"s{i}" for i in range(200)])
+    >>> res = bland_altman_scale_sensitivity(
+    ...     reference, candidate, ids, acceptable_limits=(-3.0, 3.0), n_bootstrap=200, seed=0,
+    ... )
+    >>> res.primary.scale_model, res.sensitivity.scale_model
+    ('loglinear', 'linear')
+    >>> res.grid.shape == res.loa_high_difference.shape
+    True
+    >>> res.conclusions_agree
+    True
+    """
+
+    for key in ("conditional", "scale_model"):
+        if key in bland_altman_kwargs:
+            raise ValueError(f"{key!r} is set by bland_altman_scale_sensitivity and may not be passed")
+    if n_diagnostic_bins < 1:
+        raise ValueError(f"n_diagnostic_bins must be >= 1, got {n_diagnostic_bins!r}")
+    if acceptable_limits is not None:
+        lo, hi = (float(v) for v in acceptable_limits)
+        if not lo < hi:
+            raise ValueError(f"acceptable_limits must be an increasing pair, got {acceptable_limits!r}")
+        acceptable_limits = (lo, hi)
+
+    primary = bland_altman(
+        reference, candidate, sample_ids, conditional=True, scale_model="loglinear", **bland_altman_kwargs,
+    )
+    sensitivity = bland_altman(
+        reference, candidate, sample_ids, conditional=True, scale_model="linear", **bland_altman_kwargs,
+    )
+    warnings = tuple(f"primary (log-linear): {w}" for w in primary.meta.warnings) + tuple(
+        f"sensitivity (linear): {w}" for w in sensitivity.meta.warnings
+    )
+    status = primary.meta.status
+    if status is ResultStatus.VALID and sensitivity.meta.status is not ResultStatus.VALID:
+        status = sensitivity.meta.status
+    if status is ResultStatus.VALID and (
+        np.any(np.isnan(primary.conditional_scale_coefficients))
+        or np.any(np.isnan(sensitivity.conditional_scale_coefficients))
+    ):
+        status = ResultStatus.UNDEFINED
+
+    scale = primary.scale_method
+    configuration = {
+        "primary_scale_model": "loglinear",
+        "sensitivity_scale_model": "linear",
+        "bland_altman_kwargs": dict(bland_altman_kwargs),
+        "acceptable_limits": acceptable_limits,
+        "acceptability_judged_on": (
+            None
+            if acceptable_limits is None
+            else ("outer_confidence_bands" if primary.conditional_loa_low_band is not None else "point_limits")
+        ),
+        "n_diagnostic_bins": n_diagnostic_bins,
+        "diagnostic_bin_statistic": "median" if scale == "robust_sd" else "mean",
+    }
+    meta = build_meta(
+        status=status,
+        all_ids=primary.meta.included_ids + primary.meta.excluded_ids,
+        included_ids=primary.meta.included_ids,
+        exclusion_reasons=primary.meta.exclusion_reasons,
+        warnings=warnings,
+        method="bland_altman_scale_sensitivity",
+        configuration=configuration,
+        random_seed=bland_altman_kwargs.get("seed"),
+    )
+
+    empty = np.asarray([], dtype=np.float64)
+    if status is not ResultStatus.VALID:
+        return BlandAltmanScaleSensitivityResult(
+            meta=meta, primary=primary, sensitivity=sensitivity, grid=empty,
+            loa_low_difference=empty, loa_high_difference=empty,
+            max_abs_loa_difference=float("nan"), max_abs_loa_difference_at=float("nan"),
+            diagnostic_x=empty, diagnostic_log_abs_residuals=empty,
+            diagnostic_bin_x=empty, diagnostic_bin_y=empty,
+            diagnostic_primary_fit=empty, diagnostic_sensitivity_fit=empty,
+            acceptable_limits=acceptable_limits,
+        )
+
+    c = primary.x_values
+    if primary.ci_grid is not None:
+        grid = primary.ci_grid
+    else:
+        grid = np.linspace(float(np.min(c)), float(np.max(c)), bland_altman_kwargs.get("n_ci_grid", 50))
+
+    low_p, high_p = _limits_on_grid(primary, grid)
+    low_s, high_s = _limits_on_grid(sensitivity, grid)
+    low_diff, high_diff = low_s - low_p, high_s - high_p
+    abs_diff = np.maximum(np.abs(low_diff), np.abs(high_diff))
+    with np.errstate(invalid="ignore"):
+        i_max = int(np.nanargmax(abs_diff)) if np.any(np.isfinite(abs_diff)) else 0
+
+    b0, b1 = primary.conditional_bias_coefficients
+    abs_resid = np.abs(primary.differences - (b0 + b1 * c))
+    nonzero = abs_resid > 0
+    diag_x = c[nonzero]
+    diag_y = np.log(abs_resid[nonzero])
+
+    order = np.argsort(diag_x, kind="stable")
+    n_bins = max(1, min(n_diagnostic_bins, diag_x.size // 5))
+    stat = np.median if scale == "robust_sd" else np.mean
+    bins = [b for b in np.array_split(order, n_bins) if b.size]
+    bin_x = np.asarray([np.median(diag_x[b]) for b in bins], dtype=np.float64)
+    bin_y = np.asarray([stat(diag_y[b]) for b in bins], dtype=np.float64)
+
+    # Expected log|r| given SD(c): log SD(c) + centre of log|Z| (median for
+    # the robust fit, mean for the parametric one).
+    log_z_centre = -np.log(_MAD_CONSISTENCY) if scale == "robust_sd" else -np.log(_GAUSSIAN_MEAN_LOG_ABS_CORRECTION)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        fit_p = np.log(primary.conditional_sd(grid)) + log_z_centre
+        sd_s = sensitivity.conditional_sd(grid)
+        fit_s = np.where(sd_s > 0, np.log(np.where(sd_s > 0, sd_s, 1.0)), np.nan) + log_z_centre
+
+    within_p = within_s = agree = None
+    if acceptable_limits is not None:
+        within_p = _within_acceptable(primary, grid, acceptable_limits)
+        within_s = _within_acceptable(sensitivity, grid, acceptable_limits)
+        agree = None if within_p is None or within_s is None else within_p == within_s
+
+    return BlandAltmanScaleSensitivityResult(
+        meta=meta,
+        primary=primary,
+        sensitivity=sensitivity,
+        grid=grid,
+        loa_low_difference=low_diff,
+        loa_high_difference=high_diff,
+        max_abs_loa_difference=float(abs_diff[i_max]),
+        max_abs_loa_difference_at=float(grid[i_max]),
+        diagnostic_x=diag_x,
+        diagnostic_log_abs_residuals=diag_y,
+        diagnostic_bin_x=bin_x,
+        diagnostic_bin_y=bin_y,
+        diagnostic_primary_fit=fit_p,
+        diagnostic_sensitivity_fit=fit_s,
+        acceptable_limits=acceptable_limits,
+        primary_within_acceptable=within_p,
+        sensitivity_within_acceptable=within_s,
+        conclusions_agree=agree,
     )
 
 

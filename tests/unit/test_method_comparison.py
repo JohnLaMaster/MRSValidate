@@ -194,6 +194,88 @@ def test_bland_altman_robust_limits_calibrated_when_scale_model_matches():
         assert np.all((cov > 0.92) & (cov < 0.975)), cov
 
 
+def _sensitivity_data(sd_fn, n, seed):
+    rng = np.random.default_rng(seed)
+    ref = rng.uniform(1.0, 12.0, size=n)
+    cand = ref + 0.2 + rng.normal(0.0, sd_fn(ref))
+    return ref, cand, _ids(n)
+
+
+def test_ba_scale_sensitivity_runs_both_models_with_shared_bias():
+    ref, cand, ids = _sensitivity_data(lambda c: 0.1 + 0.05 * c, 200, 3)
+    res = mc.bland_altman_scale_sensitivity(ref, cand, ids, n_bootstrap=100, seed=0)
+    assert res.meta.status is ResultStatus.VALID
+    assert res.primary.scale_model == "loglinear"
+    assert res.sensitivity.scale_model == "linear"
+    assert res.primary.conditional_bias_coefficients == res.sensitivity.conditional_bias_coefficients
+    np.testing.assert_allclose(res.grid, res.primary.ci_grid)
+    # Differences are -/+1.96 * (SD_lin - SD_loglin), so the two limits mirror each other.
+    sd_diff = res.sensitivity.conditional_sd(res.grid) - res.primary.conditional_sd(res.grid)
+    np.testing.assert_allclose(res.loa_high_difference, 1.96 * sd_diff)
+    np.testing.assert_allclose(res.loa_low_difference, -1.96 * sd_diff)
+    assert res.max_abs_loa_difference == pytest.approx(np.max(np.abs(1.96 * sd_diff)))
+    assert res.acceptable_limits is None and res.conclusions_agree is None
+
+
+def test_ba_scale_sensitivity_matches_direct_calls():
+    ref, cand, ids = _sensitivity_data(lambda c: 0.3, 80, 4)
+    res = mc.bland_altman_scale_sensitivity(ref, cand, ids, location="mean", scale="sd", ci_method="none")
+    direct = mc.bland_altman(ref, cand, ids, location="mean", scale="sd", ci_method="none", scale_model="linear")
+    assert res.sensitivity.conditional_scale_coefficients == pytest.approx(direct.conditional_scale_coefficients)
+    assert res.meta.configuration["diagnostic_bin_statistic"] == "mean"
+    assert res.grid.shape == (50,)
+
+
+@pytest.mark.parametrize(
+    "sd_fn, closer",
+    [(lambda c: 0.15 * np.exp(0.15 * c), "primary"), (lambda c: 0.02 + 0.08 * c, "sensitivity")],
+)
+def test_ba_scale_diagnostic_bins_track_the_true_shape(sd_fn, closer):
+    ref, cand, ids = _sensitivity_data(sd_fn, 4000, 5)
+    res = mc.bland_altman_scale_sensitivity(ref, cand, ids, ci_method="none")
+    # Expected log|r| for the robust branch: log SD(c) + log 0.6745.
+    truth = np.log(sd_fn(res.diagnostic_bin_x)) + np.log(stats.norm.ppf(0.75))
+    np.testing.assert_allclose(res.diagnostic_bin_y, truth, atol=0.15)
+    fits = {
+        "primary": np.interp(res.diagnostic_bin_x, res.grid, res.diagnostic_primary_fit),
+        "sensitivity": np.interp(res.diagnostic_bin_x, res.grid, res.diagnostic_sensitivity_fit),
+    }
+    err = {k: np.mean((v - res.diagnostic_bin_y) ** 2) for k, v in fits.items()}
+    other = "sensitivity" if closer == "primary" else "primary"
+    assert err[closer] < err[other]
+
+
+def test_ba_scale_sensitivity_acceptability():
+    ref, cand, ids = _sensitivity_data(lambda c: 0.1 + 0.05 * c, 150, 6)
+    wide = mc.bland_altman_scale_sensitivity(ref, cand, ids, acceptable_limits=(-5, 5), n_bootstrap=100, seed=0)
+    assert wide.primary_within_acceptable is True
+    assert wide.sensitivity_within_acceptable is True
+    assert wide.conclusions_agree is True
+    assert wide.meta.configuration["acceptability_judged_on"] == "outer_confidence_bands"
+    narrow = mc.bland_altman_scale_sensitivity(ref, cand, ids, acceptable_limits=(-0.1, 0.1), ci_method="none")
+    assert narrow.primary_within_acceptable is False
+    assert narrow.conclusions_agree is True
+    assert narrow.meta.configuration["acceptability_judged_on"] == "point_limits"
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"conditional": False}, {"scale_model": "linear"}, {"acceptable_limits": (1.0, -1.0)}, {"n_diagnostic_bins": 0}],
+)
+def test_ba_scale_sensitivity_rejects_bad_arguments(kwargs):
+    ref, cand, ids = _sensitivity_data(lambda c: 0.3, 20, 7)
+    with pytest.raises(ValueError):
+        mc.bland_altman_scale_sensitivity(ref, cand, ids, ci_method="none", **kwargs)
+
+
+def test_ba_scale_sensitivity_undefined_with_constant_axis():
+    ref = np.full(10, 3.0)
+    cand = ref + np.linspace(-0.2, 0.2, 10)
+    res = mc.bland_altman_scale_sensitivity(ref, cand, _ids(10), ci_method="none")
+    assert res.meta.status is ResultStatus.UNDEFINED
+    assert res.grid.size == 0 and np.isnan(res.max_abs_loa_difference)
+
+
 def test_bland_altman_robust_sd_is_normal_consistent():
     rng = np.random.default_rng(6)
     n = 20000

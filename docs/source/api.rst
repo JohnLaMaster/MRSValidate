@@ -295,6 +295,7 @@ Analysis: method comparison
    :nosignatures:
 
    bland_altman
+   bland_altman_scale_sensitivity
    passing_bablok
    deming
    equivalence_test_1
@@ -356,6 +357,8 @@ Visualization
 
    plot_regression_result
    plot_bland_altman
+   plot_ba_scale_diagnostic
+   plot_ba_scale_sensitivity
    plot_calibration_result
    plot_operating_envelope
    plot_response_curve

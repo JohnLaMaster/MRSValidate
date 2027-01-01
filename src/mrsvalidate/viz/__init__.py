@@ -38,13 +38,19 @@ Examples
 
 from __future__ import annotations
 
-from .agreement import plot_bland_altman
+from .agreement import (
+    plot_ba_scale_diagnostic,
+    plot_ba_scale_sensitivity,
+    plot_bland_altman,
+)
 from .calibration import plot_calibration_result
 from .information import plot_operating_envelope
 from .response_curves import plot_response_curve
 from .scatter import plot_regression_result
 
 __all__ = [
+    "plot_ba_scale_diagnostic",
+    "plot_ba_scale_sensitivity",
     "plot_bland_altman",
     "plot_calibration_result",
     "plot_operating_envelope",
