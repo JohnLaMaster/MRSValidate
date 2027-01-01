@@ -1009,7 +1009,7 @@ New bibliography entries: `Lilliefors1967`, `Stephens1974`, `DAgostino1973`,
 Related library issue: `normality_test_suite` runs the Kolmogorov–Smirnov test
 with the sample's own mean and SD, which is exactly the misuse the draft warns
 against. It should either drop KS from the suite or require the parameters to
-be supplied (decision pending).
+be supplied (decision pending; see D6).
 
 ### 2.12 [x] Include the simulation appendix
 The appendix is drafted, compiled and filled from the full runs:
@@ -1162,9 +1162,9 @@ In such settings, strong overall correlation does not necessarily imply consiste
 ```
 Numbers checked against `toy_outputs/analysis/figure01_metrics.csv`.
 
-### 3.5 [ ] Toy 8: correct marginals, wrong joint structure (`fig:marginals ignore covariance`)
+### 3.5 [x] Toy 8: correct marginals, wrong joint structure (`fig:marginals ignore covariance`)
 
-#### 3.5.1 [ ] Cite the figure where the multivariate analyses are motivated
+#### 3.5.1 [x] Cite the figure where the multivariate analyses are motivated
 **Where:** "Extension to Multivariate Analyses", first paragraph (~l. 2349). Replaces the whole paragraph so the existing Simpson's-paradox sentence stays directly before "The transformations below address this directly".
 **Find:**
 ```latex
@@ -1178,7 +1178,7 @@ Leave the trailing `%The first governs error analysis; the latter two govern poo
 
 The wording says "distributional comparisons" on purpose. In this example the B values are reassigned between samples, so per-metabolite *agreement* metrics for B ($r$, $\rho_C$) would detect the error. Only checks of each marginal distribution miss it. The old caption's "checking each metabolite separately would miss the error entirely" overstated this, and 3.5.2 corrects it.
 
-#### 3.5.2 [ ] Clean up the caption and match the panel letters
+#### 3.5.2 [x] Clean up the caption and match the panel letters
 **Where:** `\label{fig:marginals ignore covariance}` (~l. 2672). The subfigures are lettered (a)–(d), but the caption refers to "Top" and "Bottom".
 **Find:**
 ```latex
@@ -1192,7 +1192,7 @@ Numbers checked against `toy_outputs/analysis/figure08_metrics.csv`.
 
 ### 3.6 [ ] Toy 6: matching marginals, wrong pairing (panel (b) of `fig:recalibration`)
 
-#### 3.6.1 [ ] Cite both panels in the point-estimate recalibration paragraph
+#### 3.6.1 [x] Cite both panels in the point-estimate recalibration paragraph
 **Where:** "Model Recalibration", paragraph "Point-Estimate Recalibration" (~l. 2926)
 **Find:**
 ```latex
@@ -1203,7 +1203,7 @@ While such methods enforce a statistical property on the aggregate distribution,
 While such methods enforce a statistical property on the aggregate distribution, they do so without regard for the correspondence between individual predicted values and their ground truths. That effectively redistributes predictions without improving their local accuracy. Figure~\ref{fig:recalibration} illustrates this failure mode. Naive recalibration of lactate predictions restores a uniform marginal distribution and a nearly ideal reliability diagram, yet individual estimates remain far from the identity line (Figure~\ref{fig:Rizzo recal}). Figure~\ref{fig:recal neq correct individ preds} shows the limiting case, in which the predictions are a random permutation of the ground-truth values. The two marginal distributions are then identical, and no comparison of marginal distributions can detect a difference, although the correspondence between individual predictions and their ground truths is lost entirely ($r = -0.05$, $RMSE = 3.59$~mM).
 ```
 
-#### 3.6.2 [ ] Replace the placeholder subcaptions
+#### 3.6.2 [x] Replace the placeholder subcaptions
 **Where:** inside `\begin{figure*}` with `\label{fig:recalibration}` (~l. 2938–2945)
 **Find:**
 ```latex
@@ -1230,7 +1230,7 @@ While such methods enforce a statistical property on the aggregate distribution,
         \label{fig:recal neq correct individ preds}
 ```
 
-#### 3.6.3 [ ] Replace the main caption so that it covers both panels
+#### 3.6.3 [x] Replace the main caption so that it covers both panels
 **Where:** `\label{fig:recalibration}` (~l. 2947)
 **Find:**
 ```latex
@@ -1242,10 +1242,10 @@ While such methods enforce a statistical property on the aggregate distribution,
 ```
 Two things to check before applying. (1) **Which Rizzo paper is it?** The recalibration text cites `Rizzo2022` (MICCAI) for naive corrections, but the old caption cites `Rizzo2023` (MRM). Use whichever paper `Rizzo_03.png` comes from. (2) **Direction of the miscalibration.** The old caption called the model *overconfident* below 0.4 and *underconfident* above 0.6. The calibration paragraph (~l. 2913) says the reverse for Asp and Lac. The new caption leaves the direction out. If you want it back, take it from the source paper. Toy numbers checked against `toy_outputs/analysis/figure06_metrics.csv`.
 
-### 3.7 [ ] Toy 5: method comparison (`fig:method comparison`)
+### 3.7 [x] Toy 5: method comparison (`fig:method comparison`)
 Apply after 3.1 (new image and caption). The text below matches the 3.1.2 caption.
 
-#### 3.7.1 [ ] Cite the figure in the opening paragraph of "Method Comparison Studies"
+#### 3.7.1 [x] Cite the figure in the opening paragraph of "Method Comparison Studies"
 **Where:** first paragraph of "Method Comparison Studies" (~l. 4275)
 **Find:**
 ```latex
@@ -1256,7 +1256,7 @@ Method comparisons characterize the \textit{structure} of disagreement on a per-
 Method comparisons characterize the \textit{structure} of disagreement on a per-metabolite basis, decomposing it into systematic bias, proportional bias, and residual variability as a function of concentration. These components address distinct questions, and evidence for one does not imply evidence for another. Figure~\ref{fig:method comparison} illustrates this with a single paired dataset in which the two methods are strongly associated, yet both constant and proportional bias are present and the limits of agreement exceed the prespecified acceptable limits.
 ```
 
-#### 3.7.2 [ ] Cite panel B in "Confidence Intervals and Clinical Acceptability" (optional)
+#### 3.7.2 [x] Cite panel B in "Confidence Intervals and Clinical Acceptability" (optional)
 **Where:** "Confidence Intervals and Clinical Acceptability", third paragraph (~l. 4355)
 **Find:**
 ```latex
@@ -1267,7 +1267,7 @@ Results are reported as the estimated limits of agreement with their confidence 
 Results are reported as the estimated limits of agreement with their confidence bands alongside the pre-specified acceptable limits, enabling a direct assessment of whether the \DL model meets the required standard (Figure~\ref{fig:method comparison}B).
 ```
 
-#### 3.7.3 [ ] Cite panel C at the end of "Theil--Sen Regression" (optional)
+#### 3.7.3 [x] Cite panel C at the end of "Theil--Sen Regression" (optional)
 **Where:** last sentence of "Theil--Sen Regression" (~l. 4847)
 **Find:**
 ```latex
@@ -1278,7 +1278,7 @@ The reference values $\beta_0=0$ and $\beta_1=1$, the accompanying Passing--Babl
 The reference values $\beta_0=0$ and $\beta_1=1$, the accompanying Passing--Bablok CUSUM assessment of linearity, and the $95\%$ reporting level follow the convention specified in Section~\ref{sec:Reg:subsec:comparison:subsubsec:passing-bablok}. Figure~\ref{fig:method comparison}C shows an \textit{in silico} example in which the confidence intervals for both the slope and the intercept exclude their reference values, indicating proportional and constant bias, while the CUSUM test does not indicate a departure from linearity.
 ```
 
-#### 3.7.4 [ ] Cite panel D in "Equivalence Testing" (optional)
+#### 3.7.4 [x] Cite panel D in "Equivalence Testing" (optional)
 **Where:** "Equivalence Testing", end of the first paragraph (~l. 4660)
 **Find:**
 ```latex
@@ -1289,7 +1289,7 @@ The three tests, together with their structural and functional null hypotheses a
 The three tests, together with their structural and functional null hypotheses and their corresponding regression formulations, are summarized in Table~\ref{tab:Silveira_table}. Figure~\ref{fig:method comparison}D illustrates the protocol for a candidate method that is strongly associated with the reference but does not satisfy any of the three conditions.
 ```
 
-#### 3.8 [ ] Toy 2: clean up the effective-sample-size caption (`fig:neff`)
+#### 3.8 [x] Toy 2: clean up the effective-sample-size caption (`fig:neff`)
 **Where:** `\label{fig:neff}` (~l. 963). The figure is already cited ("Effective Sample Size Calculations"). The draft has two caption versions run together.
 **Find:**
 ```latex
@@ -1417,13 +1417,13 @@ Predicted concentrations within this envelope satisfy the required lower reliabi
 Predicted concentrations within this envelope satisfy the required lower reliability bound across all characterized oracle information strata rather than only on average over the synthetic characterization distribution. Figure~\ref{fig:operating envelope}(b) contrasts the two bounds for a single tolerance. The robust envelope is generally narrower than the concentration-stratified envelope because it is determined by the least favorable information stratum, which contains fewer samples and is evaluated at the adjusted level $\alpha/G$. Concentration strata that satisfy the concentration-stratified criterion but not the robust criterion are those in which acceptable average reliability depends on the relative frequency of the more favorable information conditions.
 ```
 
-### 3.11 [ ] Move the Rizzo SNR figure to the subsection that cites it (`fig:SNR dependence`)
+### 3.11 [x] Move the Rizzo SNR figure to the subsection that cites it (`fig:SNR dependence`)
 This figure is cited in "Dependence of Prediction Quality on SNR" (~l. 3116),
 but its environment sits at the end of the operating-envelope subsection. It
 would therefore be numbered after, and float near, the two new figures. Moving
 it also fixes the stray period after the closing brace of the caption.
 
-#### 3.11.1 [ ] Remove the environment from its current position
+#### 3.11.1 [x] Remove the environment from its current position
 **Where:** end of "Robust Operating-Envelope Bounds Across Information Conditions", before `\subsection{Evaluation of Additional Fitting Parameters}` (~l. 3817)
 **Find:**
 ```latex
@@ -1439,7 +1439,7 @@ it also fixes the stray period after the closing brace of the caption.
 (delete)
 ```
 
-#### 3.11.2 [ ] Insert it at the start of the SNR subsection
+#### 3.11.2 [x] Insert it at the start of the SNR subsection
 **Where:** "Dependence of Prediction Quality on SNR" (~l. 3111)
 **Find:**
 ```latex
@@ -1798,7 +1798,7 @@ block before "where the constant $1/\Phi^{-1}(0.75)$" (~l. 3833).
 The preceding `\todo[inline]{For the parametric estimators, …}` wraps real
 text; unwrap it if that paragraph is meant to stay.
 
-#### 5.3.6 [ ] Step 5: code and data availability for (l) and the appendix
+#### 5.3.6 [x] Step 5: code and data availability for (l) and the appendix
 The Figure 5 numbers (kind C) and the simulation tables need the scripts and
 the release they were produced with. Fill `vX.Y.Z` and the DOI when the
 release is cut (Zenodo archives a GitHub release and issues the DOI). Also
@@ -1814,13 +1814,13 @@ Detailed library documentation is available at \url{https://readthedocs.io/MRSVa
 Detailed library documentation is available at \url{https://mrsvalidate.readthedocs.io}. The scripts that generate the toy examples shown in the figures and the simulation studies in Appendix~\ref{supp:sim}, together with their numerical outputs, are in the same repository under \texttt{assets/publication/}; all reported values were produced with release \texttt{vX.Y.Z}, archived at \url{https://doi.org/10.5281/zenodo.XXXXXXX}.
 ```
 
-#### 5.3.7 [ ] Appendix: script names and float placement (`appendix/app_simulations.tex`)
+#### 5.3.7 [x] Appendix: script names and float placement (`appendix/app_simulations.tex`)
 Two script names were broken by hand to avoid overfull lines; `\path`
 breaks at the underscores without changing the name (from the `url`
 package, which `hyperref` loads via `cas-dc.cls`; no new package needed). `table*` ignores `b`
 in two-column mode, so `[hb!]` floats are deferred; use `[t!]`.
 
-##### 5.3.7.1 [ ] PB CUSUM script name (~l. 98)
+##### 5.3.7.1 [x] PB CUSUM script name (~l. 98)
 **Find:**
 ```latex
 \noindent Script: \texttt{assets/publication/simulations/sim\_pb\_cusum\_calib ration.py}; \\
@@ -1830,7 +1830,7 @@ in two-column mode, so `[hb!]` floats are deferred; use `[t!]`.
 \noindent Script: \path{assets/publication/simulations/sim_pb_cusum_calibration.py}; \\
 ```
 
-##### 5.3.7.2 [ ] Cluster-robust script name (~l. 295)
+##### 5.3.7.2 [x] Cluster-robust script name (~l. 295)
 **Find:**
 ```latex
 \noindent Script: \texttt{assets/publication/simulations/sim\_cluster\_robu \\st.py}; \\
@@ -1840,7 +1840,7 @@ in two-column mode, so `[hb!]` floats are deferred; use `[t!]`.
 \noindent Script: \path{assets/publication/simulations/sim_cluster_robust.py}; \\
 ```
 
-##### 5.3.7.3 [ ] Float placement (all `table*` environments with `[hb!]`)
+##### 5.3.7.3 [x] Float placement (all `table*` environments with `[hb!]`)
 **Find (each occurrence):**
 ```latex
 \begin{table*}[hb!]
@@ -1877,7 +1877,7 @@ Draft for the population reading (if chosen): replace the last sentence of
 bootstrap~\cite{Owen2007}) and note that the effective number of units is then
 the number of metabolites.
 
-**D2. [ ] Calibration of the Passing–Bablok CUSUM test.** The asymptotic
+**D2. [x] Calibration of the Passing–Bablok CUSUM test.** The asymptotic
 Kolmogorov critical value ignores that the line is estimated from the same
 data, which makes the test very conservative (0–1 % rejection at nominal 5 %)
 and weak: at $n = 200$ it detects mild curvature in 3 % of datasets, against
@@ -1966,7 +1966,7 @@ points); tables in Appendix `supp:sim:pb_cusum_calibration` and
 
 Library follow-up: see 2.4 ("Library (to do)").
 
-**D3. [ ] Figure 5 redesign.** *Decided and implemented 2026-10-10; see section 3.1.*
+**D3. [x] Figure 5 redesign.** *Decided and implemented 2026-10-10; see section 3.1.*
 
 **D4. [ ] Cluster-robust correction for $G \geq 50$.** The library (and the
 2.7 text) switch from CR2 + Bell–McCaffrey to CR1 + $t_{G-1}$ at
@@ -2012,3 +2012,22 @@ non-nested models~\cite{Vuong1989}); there is no standard rank-based test
 for the robust branch. Recommendation: (a), plus the $\log\lvert r_n\rvert$
 diagnostic plot (1.25.3). If a coverage claim is quoted, add a script and
 appendix subsection (section 5, kind B).
+
+**D6. [ ] Kolmogorov–Smirnov test in `normality_test_suite`.** Context: 2.11.
+The suite (`src/mrsvalidate/analysis/normality.py`) passes the sample's own
+mean and SD ($\text{ddof}=1$) to `kolmogorov_smirnov`, which then uses the
+classical Kolmogorov critical value. That is the misuse the 2.11 text warns
+against: with estimated parameters the classical KS test is very
+conservative~\cite{Lilliefors1967, Stephens1974}. The docstring admits the
+"self-referential null", but the suite still returns a `valid` result with
+`reject_null` computed from the wrong critical value. `lilliefors` is
+already in the suite and covers the estimated-parameter case. Options:
+(a) drop KS from the suite, leaving four tests (recommended; Lilliefors is
+the correct form of the same statistic);
+(b) keep KS only when the caller supplies `mean` and `std` (new optional
+keywords), and omit it otherwise;
+(c) keep it as is but mark the result as not valid (warning status) and
+set `reject_null` to `None`.
+Whichever is chosen: update the suite docstring and doctest (the key list),
+the tests, and `CHANGELOG.md`. The manuscript text (2.11) needs no change
+under any option.
