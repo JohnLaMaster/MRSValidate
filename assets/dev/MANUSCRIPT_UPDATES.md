@@ -629,7 +629,7 @@ For the parametric estimators, $\hat{\beta}(c)$ is obtained by ordinary least sq
 If it is still inside `\todo[inline]{…}`, remove the wrapper and its closing
 `}`.
 
-#### 1.25.2 [ ] Interpretation of $\hat\gamma_1$
+#### 1.25.2 [x] Interpretation of $\hat\gamma_1$
 **Where:** end of the paragraph in 1.25.1.
 **Find:**
 ```latex
@@ -640,7 +640,7 @@ Residuals equal to zero are excluded from the scale fit.
 Residuals equal to zero are excluded from the scale fit. Under this model, $\exp(\hat{\gamma}_1)$ is the factor by which the standard deviation of the differences changes per unit of $c$; $\hat{\gamma}_1 = 0$ corresponds to constant variance, and the limits of agreement are curved rather than straight lines.
 ```
 
-#### 1.25.3 [ ] Default functional form
+#### 1.25.3 [x] Default functional form
 **Where:** first paragraph of "Regression-Based Limits of Agreement", after
 the equation (~l. 3830).
 **Find:**
@@ -652,7 +652,7 @@ A linear model in $c$ is used as the default, with residual diagnostics used to 
 By default, the bias is modeled as linear in $c$ and the standard deviation as log-linear in $c$, and adequacy is assessed from residual diagnostics, in particular a plot of $\log\lvert r_n\rvert$ against $c_n$.
 ```
 
-#### 1.25.4 [ ] Equation: show the scale model
+#### 1.25.4 [x] Equation: show the scale model
 Optional. `equations/eqn_ba_loa_heteroscedastic.tex` shows only
 $\hat\beta(c) \pm 1.96\,\hat\sigma_d(c)$; the log-linear form is defined in
 the text (1.25.1). If a displayed form is wanted:
@@ -670,7 +670,7 @@ the `\noindent where …` sentence.
 #### 1.25.5 [ ] Bibliography: `Harvey1976`
 Entry in section 4.
 
-#### 1.25.6 [ ] Figure 5 panel B and caption
+#### 1.25.6 [x] Figure 5 panel B and caption
 *2026-12-11:* regenerated in the repository (log-linear limits, corrected
 intercept). Bias now 0.43 → 1.59 mM, so the caption's "from about 0.4 to
 1.6~mM" and "outside the acceptable limits" still hold; no caption change.
@@ -1050,13 +1050,13 @@ reference is exact (*in silico*). The image in the draft (`images/05_…png`,
 30 Oct) is the old version: panel A still has a regression line, B the
 classical mean ± 1.96 SD limits, C Deming, D a single equivalence interval.
 
-#### 3.1.1 [ ] Replace the image file on Overleaf
+#### 3.1.1 [x] Replace the image file on Overleaf
 Upload
 `assets/publication/examples/toy_outputs/figures/05_same_data_different_method_comparison_questions.png`
 over `images/05_same_data_different_method_comparison_questions.png`
 (same name, so `\includegraphics` stays unchanged).
 
-#### 3.1.2 [ ] Replace the caption
+#### 3.1.2 [x] Replace the caption
 **Where:** `\begin{figure*}` directly after the opening paragraph of
 "Method Comparison Studies", `\label{fig:method comparison}` (~l. 3809).
 **Find:**
@@ -1099,9 +1099,9 @@ All new text follows the manuscript's conventions: American spelling, no
 semicolons, `\SNR`, `\CRLB` and `\DL` macros, and `Figure~\ref{}` for
 citations.
 
-### 3.3 [ ] Toy 7: equal RMSE, different failure mechanisms (`fig:rmse hides bias var`)
+### 3.3 [x] Toy 7: equal RMSE, different failure mechanisms (`fig:rmse hides bias var`)
 
-#### 3.3.1 [ ] Toy 7: cite the RMSE figure in the RMSE paragraph
+#### 3.3.1 [x] Toy 7: cite the RMSE figure in the RMSE paragraph
 **Where:** "Errors", paragraph "Root Mean Squared Error", before "For these reasons, $RMSE$ should not be used as the sole evaluation metric." (~l. 1407)
 **Find:**
 ```latex
@@ -1112,7 +1112,7 @@ Furthermore, $RMSE$ alone does not characterize asymmetry, tail behavior, or oth
 Furthermore, $RMSE$ alone does not characterize asymmetry, tail behavior, or other distributional structure in non-Gaussian error distributions. It also does not distinguish between the sources of error. Because the mean squared error decomposes into the squared bias and the error variance, $MSE = \textnormal{Bias}^2 + \sigma^2$, estimators that fail through different mechanisms can yield nearly identical $RMSE$ values (Figure~\ref{fig:rmse hides bias var}). A systematic offset may be correctable through recalibration, whereas random dispersion can only be reduced, for example, by increasing the \SNR or by signal averaging.
 ```
 
-#### 3.3.2 [ ] Toy 7: clean up the caption
+#### 3.3.2 [x] Toy 7: clean up the caption
 **Where:** `\label{fig:rmse hides bias var}` (~l. 1644). Removes the "Caption ::" prefix. The remedy sentences moved to the text in 3.3.1.
 **Find:**
 ```latex
@@ -1125,9 +1125,9 @@ Furthermore, $RMSE$ alone does not characterize asymmetry, tail behavior, or oth
 ```
 Numbers checked against `toy_outputs/analysis/figure07_metrics.csv`.
 
-### 3.4 [ ] Toy 1: high correlation with poor agreement (`fig:correlation neq agreement`)
+### 3.4 [x] Toy 1: high correlation with poor agreement (`fig:correlation neq agreement`)
 
-#### 3.4.1 [ ] Cite the figure in the Lin's $\rho_C$ subsection
+#### 3.4.1 [x] Cite the figure in the Lin's $\rho_C$ subsection
 **Where:** "Lin's Concordance Correlation Coefficient", first paragraph (~l. 1854)
 **Find:**
 ```latex
@@ -1138,7 +1138,7 @@ This is distinct from correlation: two methods can be highly correlated yet syst
 This is distinct from correlation: two methods can be highly correlated yet systematically disagree due to differences in mean or scale. Figure~\ref{fig:correlation neq agreement} illustrates this distinction for three estimators with identical random error. A constant offset leaves Pearson's $r$ unchanged, and a proportional bias even increases it slightly, whereas $\rho_C$ decreases in both cases because it penalizes departures from the line of perfect agreement.
 ```
 
-#### 3.4.2 [ ] Cite the figure in the Pearson's $r$ subsection (optional)
+#### 3.4.2 [x] Cite the figure in the Pearson's $r$ subsection (optional)
 **Where:** "Pearson's Correlation Coefficient", end of the second paragraph (~l. 1679)
 **Find:**
 ```latex
@@ -1149,7 +1149,7 @@ In such settings, strong overall correlation does not necessarily imply consiste
 In such settings, strong overall correlation does not necessarily imply consistent performance throughout the parameter space, as poor predictions in some regions may be masked by better performance elsewhere. More fundamentally, $r$ is invariant to changes in the location and scale of either variable, so a high correlation is compatible with substantial constant or proportional bias (Figure~\ref{fig:correlation neq agreement}).
 ```
 
-#### 3.4.3 [ ] Clean up the caption
+#### 3.4.3 [x] Clean up the caption
 **Where:** `\label{fig:correlation neq agreement}` (~l. 2130). The draft has two versions of the caption run together. This keeps the detailed one.
 **Find:**
 ```latex
@@ -1165,15 +1165,17 @@ Numbers checked against `toy_outputs/analysis/figure01_metrics.csv`.
 ### 3.5 [ ] Toy 8: correct marginals, wrong joint structure (`fig:marginals ignore covariance`)
 
 #### 3.5.1 [ ] Cite the figure where the multivariate analyses are motivated
-**Where:** "Extension to Multivariate Analyses", first paragraph (~l. 2349)
+**Where:** "Extension to Multivariate Analyses", first paragraph (~l. 2349). Replaces the whole paragraph so the existing Simpson's-paradox sentence stays directly before "The transformations below address this directly".
 **Find:**
 ```latex
-The metrics defined above are most informative on a per-metabolite basis. Nevertheless, extending these analyses to the joint metabolite set provides complementary, model-level information that makes it easier to compare multiple methods.
+The metrics defined above are most informative on a per-metabolite basis. Nevertheless, extending these analyses to the joint metabolite set provides complementary, model-level information that makes it easier to compare multiple methods. Na\"{\i}ve pooling of the data across metabolites could introduce Simpson's paradox \cite{Blyth1972, Simpson1951}, in which an association present within each subgroup is obscured or reversed upon aggregation, when inter-metabolite variance dominates the pooled statistic. The transformations below address this directly, each encoding distinct information about model behavior across the joint set.
 ```
 **Replace with:**
 ```latex
-The metrics defined above are most informative on a per-metabolite basis. Nevertheless, extending these analyses to the joint metabolite set provides complementary, model-level information that makes it easier to compare multiple methods. Distributional comparisons performed separately for each metabolite, such as the two-sample tests of Section~\ref{sec:Eval:subsec:DistSim}, evaluate only the marginal distributions and are therefore insensitive to errors in the dependence between metabolites. Figure~\ref{fig:marginals ignore covariance} illustrates a case in which the predicted marginal distributions of two metabolites are identical to the ground truth, but the correlation between them is lost entirely. Applications that rely on relationships between metabolites, such as metabolite ratios or multivariate classification, therefore require analyses of the joint metabolite set.
+The metrics defined above are most informative on a per-metabolite basis. Nevertheless, extending these analyses to the joint metabolite set provides complementary, model-level information that makes it easier to compare multiple methods. Distributional comparisons performed separately for each metabolite, such as the two-sample tests of Section~\ref{sec:Eval:subsec:DistSim}, evaluate only the marginal distributions and are therefore insensitive to errors in the dependence between metabolites. Figure~\ref{fig:marginals ignore covariance} illustrates a case in which the predicted marginal distributions of two metabolites are identical to the ground truth, but the correlation between them is lost entirely. Applications that rely on relationships between metabolites, such as metabolite ratios or multivariate classification, therefore require analyses of the joint metabolite set. However, na\"{\i}ve pooling of the data across metabolites could introduce Simpson's paradox~\cite{Blyth1972, Simpson1951}, in which an association present within each subgroup is obscured or reversed upon aggregation, when inter-metabolite variance dominates the pooled statistic. The transformations below address this directly, each encoding distinct information about model behavior across the joint set.
 ```
+Leave the trailing `%The first governs error analysis; the latter two govern pooled correlation.` comment after the paragraph unchanged. The order of the argument is: per-metabolite marginal checks miss dependence errors (the figure), so joint analyses are needed; naïve pooling risks Simpson's paradox; the transformations below avoid it. Your Simpson's-paradox sentence is kept verbatim apart from "However," at the start and a non-breaking space before `\cite`.
+
 The wording says "distributional comparisons" on purpose. In this example the B values are reassigned between samples, so per-metabolite *agreement* metrics for B ($r$, $\rho_C$) would detect the error. Only checks of each marginal distribution miss it. The old caption's "checking each metabolite separately would miss the error entirely" overstated this, and 3.5.2 corrects it.
 
 #### 3.5.2 [ ] Clean up the caption and match the panel letters
