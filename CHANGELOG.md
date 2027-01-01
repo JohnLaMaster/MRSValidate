@@ -207,6 +207,17 @@ corresponding manuscript edits are tracked in
   with large between-metabolite spread and unequal precision, rejection
   at nominal 5 % is 4.0-5.0 % (300 datasets per scenario).
 
+### Changed (normality tests)
+
+- `normality_test_suite` no longer runs the classical Kolmogorov-Smirnov
+  test with the sample's own mean and SD. That null is not specified
+  independently of the data, so the classical critical values did not
+  apply and the test was very conservative. Lilliefors is now the default
+  KS-type test. The classical KS test is kept for completeness: it runs
+  only when the caller supplies `ks_mean` and `ks_std` (both, from outside
+  the sample), and passing only one raises `ValueError`. By default the
+  returned dict therefore has four keys instead of five.
+
 ### Known scientific-definition notes
 
 - **Deming regression**: the manuscript's displayed slope equation, if

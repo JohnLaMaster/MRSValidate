@@ -1006,10 +1006,10 @@ New bibliography entries: `Lilliefors1967`, `Stephens1974`, `DAgostino1973`,
 `DAgostino1990`, `Razali2011` (section 4). Already present: `Shapiro1965`,
 `Anderson1952`, `Kolmogorov1933`, `Smirnov1948`, `Massey1951`.
 
-Related library issue: `normality_test_suite` runs the Kolmogorov–Smirnov test
-with the sample's own mean and SD, which is exactly the misuse the draft warns
-against. It should either drop KS from the suite or require the parameters to
-be supplied (decision pending; see D6).
+Related library issue (resolved, D6): `normality_test_suite` used to run the
+Kolmogorov–Smirnov test with the sample's own mean and SD, which is exactly the
+misuse the draft warns against. It now runs KS only with a user-supplied null
+(`ks_mean`, `ks_std`); Lilliefors is the default.
 
 ### 2.12 [x] Include the simulation appendix
 The appendix is drafted, compiled and filled from the full runs:
@@ -2013,7 +2013,12 @@ for the robust branch. Recommendation: (a), plus the $\log\lvert r_n\rvert$
 diagnostic plot (1.25.3). If a coverage claim is quoted, add a script and
 appendix subsection (section 5, kind B).
 
-**D6. [ ] Kolmogorov–Smirnov test in `normality_test_suite`.** Context: 2.11.
+**D6. [x] Kolmogorov–Smirnov test in `normality_test_suite`.** Context: 2.11.
+*Decided and implemented 2027-01-01: option (b). Lilliefors is the default
+KS-type test; the classical KS test is kept for completeness and runs only
+when the caller supplies both `ks_mean` and `ks_std` (from outside the
+sample); giving only one raises `ValueError`. Docstrings, doctests, tests and
+`CHANGELOG.md` updated. No manuscript change needed.*
 The suite (`src/mrsvalidate/analysis/normality.py`) passes the sample's own
 mean and SD ($\text{ddof}=1$) to `kolmogorov_smirnov`, which then uses the
 classical Kolmogorov critical value. That is the misuse the 2.11 text warns

@@ -3,6 +3,10 @@
 This module implements five normality tests: Shapiro-Wilk,
 Kolmogorov-Smirnov (fully specified null), Lilliefors (KS with
 estimated parameters), Anderson-Darling, and D'Agostino-Pearson.
+Lilliefors is the default KS-type test; the classical KS test is kept
+for completeness and requires the caller to supply the null's mean and
+standard deviation (it is run by :func:`normality_test_suite` only
+when ``ks_mean`` and ``ks_std`` are given).
 
 Notes
 -----
@@ -669,12 +673,14 @@ def normality_test_suite(
     *,
     alpha: float = 0.05,
     seed: int | None = None,
+    ks_mean: float | None = None,
+    ks_std: float | None = None,
 ) -> dict[str, NormalityTestResult]:
-    """Run all five normality tests on the same sample.
+    """Run the normality tests on the same sample.
 
-    Convenience wrapper around :func:`shapiro_wilk`,
-    :func:`kolmogorov_smirnov`, :func:`lilliefors`,
-    :func:`anderson_darling`, and :func:`dagostino_pearson`.
+    Convenience wrapper around :func:`shapiro_wilk`, :func:`lilliefors`,
+    :func:`anderson_darling`, and :func:`dagostino_pearson`, plus
+    :func:`kolmogorov_smirnov` when a fully specified null is supplied.
 
     Parameters
     ----------
@@ -691,23 +697,38 @@ def normality_test_suite(
         Seed passed through to :func:`shapiro_wilk`'s Monte Carlo
         critical-value simulation. Recorded in that sub-result so it
         is exactly reproducible.
+    ks_mean, ks_std : float or None, optional
+        Mean and standard deviation of the fully specified normal null
+        for the classical Kolmogorov-Smirnov test. Both must be given,
+        and they must come from outside ``x`` (e.g. a reference
+        population or a previous study). If both are omitted (default),
+        the Kolmogorov-Smirnov test is not run. Giving only one raises
+        ``ValueError``.
 
     Returns
     -------
     dict of str to NormalityTestResult
-        Keyed by test name: ``"shapiro_wilk"``, ``"kolmogorov_smirnov"``,
-        ``"lilliefors"``, ``"anderson_darling"``, ``"dagostino_pearson"``.
+        Keyed by test name: ``"shapiro_wilk"``, ``"lilliefors"``,
+        ``"anderson_darling"``, ``"dagostino_pearson"``, and
+        ``"kolmogorov_smirnov"`` only when ``ks_mean`` and ``ks_std``
+        are supplied.
+
+    Raises
+    ------
+    ValueError
+        If exactly one of ``ks_mean`` and ``ks_std`` is given.
 
     Notes
     -----
-    ``kolmogorov_smirnov`` uses the sample's own mean and standard
-    deviation as the "fully specified" null purely for this convenience
-    wrapper. This is a self-referential null, not a genuine external
-    specification; for the classical KS test in its intended sense
-    (parameters known independently of ``x``), call
-    :func:`kolmogorov_smirnov` directly with the true ``mean``/``std``,
-    or prefer :func:`lilliefors` for an estimated-parameter test whose
-    critical values already account for the parameter estimation.
+    Lilliefors' test is the default Kolmogorov-Smirnov-type test: it
+    uses the same statistic with the mean and standard deviation
+    estimated from ``x``, and its critical values account for that
+    estimation (Lilliefors 1967). The classical Kolmogorov-Smirnov test
+    is valid only when the null distribution is specified independently
+    of the data; with parameters estimated from the same sample, its
+    critical values are far too large and the test is very conservative.
+    It is therefore run only when the caller supplies ``ks_mean`` and
+    ``ks_std``. The suite never estimates them from ``x``.
 
     Examples
     --------
@@ -718,21 +739,34 @@ def normality_test_suite(
     >>> ids = np.array([f"r{i}" for i in range(30)])
     >>> results = normality_test_suite(x, ids, seed=0)
     >>> sorted(results.keys())
-    ['anderson_darling', 'dagostino_pearson', 'kolmogorov_smirnov', 'lilliefors', 'shapiro_wilk']
+    ['anderson_darling', 'dagostino_pearson', 'lilliefors', 'shapiro_wilk']
     >>> all(r.meta.status.value == 'valid' for r in results.values())
     True
     >>> any(r.reject_null for r in results.values())
     False
+
+    With an externally specified null (here the known generating
+    distribution), the classical Kolmogorov-Smirnov test is included:
+
+    >>> results = normality_test_suite(x, ids, seed=0, ks_mean=5.0, ks_std=2.0)
+    >>> sorted(results.keys())
+    ['anderson_darling', 'dagostino_pearson', 'kolmogorov_smirnov', 'lilliefors', 'shapiro_wilk']
     """
 
-    _all_ids, _report, (valid_x,) = valid_subset(sample_ids, x)
-    mean = float(np.mean(valid_x)) if valid_x.size else float("nan")
-    std = float(np.std(valid_x, ddof=1)) if valid_x.size > 1 else float("nan")
+    if (ks_mean is None) != (ks_std is None):
+        raise ValueError(
+            "Supply both ks_mean and ks_std to run the classical Kolmogorov-Smirnov test, "
+            "or neither to omit it (use the Lilliefors result for an estimated-parameter test)."
+        )
 
-    return {
+    results = {
         "shapiro_wilk": shapiro_wilk(x, sample_ids, alpha=alpha, seed=seed),
-        "kolmogorov_smirnov": kolmogorov_smirnov(x, sample_ids, mean=mean, std=std, alpha=alpha),
         "lilliefors": lilliefors(x, sample_ids, alpha=alpha),
         "anderson_darling": anderson_darling(x, sample_ids, alpha=alpha),
         "dagostino_pearson": dagostino_pearson(x, sample_ids, alpha=alpha),
     }
+    if ks_mean is not None and ks_std is not None:
+        results["kolmogorov_smirnov"] = kolmogorov_smirnov(
+            x, sample_ids, mean=ks_mean, std=ks_std, alpha=alpha,
+        )
+    return results
